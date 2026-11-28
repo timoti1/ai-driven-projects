@@ -201,7 +201,9 @@ Three rules, all enforced or checkable:
   аудио».  A diagram is drawn at 3860 s, so that row is «Диаграмма: этапы и объём
   работ», not «объём работы».
 - **Industry terms stay in English and are never translated or transliterated:**
-  `Data Lake`, `ETL`, `Spark`, `Power BI` — not «Дейта Лейк», not «озеро данных».
+  `Data Lake`, `ETL`, `Spark`, `Power BI` — not «Дейта Лейк», not «озеро данных».  An abbreviation is spelled out where there is room for it: the row reads
+  «ETL: Extract, Transform, Load», not «ETL: E · T · L» — three bare letters
+  teach nothing, and the expansion is still the term, not a translation.
   (The earlier fix in the other direction — «Пруд vs океан» → «Лейк и оушен» — was
   still wrong: the field says Data Lake.)
 - **Every row carries an `anchor`** — a word the lecturer really says inside its
@@ -400,3 +402,54 @@ recording needs the seconds form back.  And a verifier that re-states the
 numbers it is supposed to check has stopped checking them: the panel geometry
 used to be copy-pasted into `verify_output.py`, which is why it kept measuring
 the bottom strip after the dashboard moved to the right column.
+
+---
+
+## 18. The YouTube description is generated from the edit, not written
+
+**Decision.**  `scripts/make_description.py` builds the upload description from
+`edit/topics_edited.json` and `style.json/publish`: the topic list with
+timestamps, the AI credit line, the links (Telegram, course materials, GitHub),
+then duration and what was cut.  Descriptions are never typed by hand.
+
+**Why.**  Two failure modes this removes:
+
+- *Wrong timestamps.*  The uploaded file is ~338 s shorter than the source.  A
+  description written from source seconds points at the wrong minute of the
+  uploaded video — and it looks perfectly plausible while doing so.  The
+  generator reads the edited timeline, the same one the dashboard draws, so the
+  two cannot disagree.
+- *Three lists that drift.*  The panel, the outro recap and the description all
+  enumerate the topics.  Written separately, they drift the first time a topic is
+  renamed or deleted.  Derived from `edit/topics.json`, agreement is the only
+  possible outcome; the script also reports how many recap rows appear in the
+  list, so a recap that silently dropped out becomes visible.
+
+Links are a key → URL map with an explicit order.  An empty value prints as a
+visible placeholder instead of being skipped, so "we forgot the Telegram link"
+becomes a line in the description rather than an absent section nobody notices.
+The script refuses to emit more than YouTube's 10 000 characters.
+
+**Breaks if you change it.**  Hand-written timestamps are the bug this exists to
+prevent.  And dropping the placeholder for missing links turns a configuration
+gap into a content gap.
+
+---
+
+## 19. The edited episode replaces the lesson; the source recording survives
+
+**Decision.**  Upload the edited episode **unlisted**, into the **same playlist**
+as the source lesson, and set the **original to private/unlisted — never delete
+it** (`style.json/publish.visibility`, `publish.keep_original`).
+
+**Why.**  Unlisted because an edited cut is a reviewable deliverable, not a public
+release: no default discoverability, but anyone with the link can watch it.  The
+same playlist because a course is an ordering — a replacement that lands in a
+different playlist leaves two competing copies of one lesson in two orders.  The
+source is kept because it is the only copy of the unedited take and the raw
+material for every future re-cut (new topic map, new panel style, shorter edit);
+deleting it makes the episode irreproducible and the pipeline a one-shot.
+
+**Breaks if you change it.**  Public-by-default publishes unreviewed cuts.
+Deleting the source means a style fix later requires re-downloading and re-analysing
+from a platform that rate-limits (GOTCHAS 21) and may take the video down.

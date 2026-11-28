@@ -482,3 +482,62 @@ size-limited copy (e-mail, Telegram) re-encode with the `style.json/delivery`
 parameters — `libx264 -crf 28 -preset slow -pix_fmt yuv420p -c:a aac -b:a 128k
 -movflags +faststart` — 6256 s in ~45 min on CPU, ~1.2 GB, dashboard unchanged
 because the overlay is already burned into the master.
+
+## 15. Publish (YouTube)
+
+Two rules, both because an episode is a *series* and the raw recording is the
+only copy of it.
+
+**1. The edited episode is uploaded `unlisted`, into the same playlist as the
+source lesson.**  `publish.visibility` in `style.json` is `unlisted`: the edited
+cut is a work-in-progress deliverable, not a public release, so it must not be
+discoverable by default, while still being playable by anyone with the link (that
+is how it gets reviewed and shared).  Same playlist, so the course order survives
+the substitution — a new video in a different playlist silently becomes a second,
+competing copy of the lesson.
+
+**2. The original is kept, not deleted — set it `private` (or unlisted).**
+`publish.keep_original` is `private`.  The source recording is the raw material
+for every future re-cut (a new topic map, a different panel style, a shorter
+edit) and the only copy of the unedited take; deleting it makes the pipeline
+irreproducible.  We *replace* the lesson in the playlist, we do not destroy the
+source.
+
+Uploading and changing visibility/playlist needs the channel's own credentials —
+YouTube Data API (`videos.update` for visibility and snippet, `playlists` for the
+playlist item) or a signed-in browser session.  There is no anonymous path, so
+this step is done as the channel owner.
+
+### The description is generated, never written
+
+```bash
+.venv/bin/python scripts/make_description.py                  # print
+.venv/bin/python scripts/make_description.py --out work/desc.txt
+```
+
+`make_description.py` builds it from `edit/topics_edited.json` +
+`style.json/publish`.  It must be generated for two reasons:
+
+- **the timestamps are the edited timeline.**  The uploaded file is ~338 s shorter
+  than the source; a description written from source timestamps points at the
+  wrong minute of the uploaded video.  The dashboard and the description are both
+  derived from `edit/cuts.json`, so they cannot disagree.
+- **the topic list must match the panel and the outro recap.**  Deriving all three
+  from `edit/topics.json` makes agreement the only possible outcome (the recap
+  rows are the `"recap": true` subset, and the script reports how many of them are
+  in the list).
+
+Contents, in order: the topic list with clickable timestamps (starting at `00:00`,
+otherwise YouTube does not turn them into chapter markers), the AI credit line,
+then **Ссылки** — Telegram, course materials, the GitHub project — then duration
+and what was cut.
+
+Links live in `style.json/publish/links` (a key → URL map, order in
+`link_order`).  An empty value is printed as a visible placeholder
+`<не задано — заполните publish.links…>`, not dropped: a missing Telegram link
+must not be able to ship as a quietly missing section.  The script refuses to emit
+a description over YouTube's 10 000-character limit.
+
+The same GitHub URL appears twice on purpose — in the outro card (burned into the
+video, so it survives re-encoding and re-uploading) and in the description
+(clickable).  A viewer who shares only the file still gets the credit.

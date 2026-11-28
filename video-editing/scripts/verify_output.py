@@ -110,7 +110,8 @@ def main():
     # drift away from what was actually drawn.
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     import render as RD
-    from probe_dashboard import crop_raw, ocr_row, readable, row_glyph
+    from probe_dashboard import (crop_raw, ocr_row, readable, fold,
+                           row_glyph, row_glyph as RP_row_glyph)
 
     gates = json.load(open(os.path.join(ROOT, "edit/panel_gates.json"),
                            encoding="utf-8"))
@@ -402,13 +403,63 @@ def main():
         # from the same font metrics the renderer used, so it is a tighter view of
         # the same pixels, not a different assumption.
         w = max(int(RD.text_w("\u00b7  " + p["title"], RD.FONT_R, rfs)) + 48, 220)
-        line, ink = ocr_row(a.final, RD.RECAP_X, int(y) - 2, w, int(rfs * RD.RECAP_LINE_MULT) + 6,
+        # Crop to one line, not to one PITCH.  The line's ink measures 24-27 px at
+        # 26 px font while the pitch is 37.7 px, so a crop as tall as the pitch
+        # catches the ascenders of the next line -- tesseract then reads the pair
+        # as one smudged band (one recap line came back as "22 P Mariel Babin eX
+        # В ЦЕпок": the tail right, the head invented).  Cap the height below the
+        # pitch so the window ends in the gap.
+        lh = min(int(rfs * 1.25) + 4, int(rfs * RD.RECAP_LINE_MULT) - 4)
+        line, ink = ocr_row(a.final, RD.RECAP_X, int(y) - 2, w, lh,
                             f"{TMP}/verify_recap.png", t=t_out)
         ok = readable(p["title"], line, ink, any_token=True)
         got += ok
         if not ok:
             miss.append(f"{p['title']!r} -> {line.strip()[:28]!r}")
+    # The credit line at the bottom of the card.  It is deliberately smaller and
+    # dimmer than the recap list, so it gets its own bar: ink present, contrast
+    # against the card background above the floor, and at least one word of it
+    # readable.  The box is taken from render.outro_footer(), so the check measures
+    # the line the renderer actually draws (same reason make_plate.py imports
+    # RULE_Y: two places computing one position is how they drift).
+    foot = RD.outro_footer()
+    foot_state = "none configured"
+    if foot:
+        ftxt, ffs, fy, fcol = foot
+        fw = max(int(RD.text_w(ftxt, RD.FONT_R, ffs)) + 60, 300)
+        fimg = crop_raw(a.final, RD.RECAP_X, int(fy) - 2, fw, int(ffs) + 10, t=t_out)
+        if fimg is None:
+            foot_state = "NOT DRAWN (crop failed)"
+            fails.append("outro footer: could not read the credit line region")
+        else:
+            flum = fimg.max(axis=2)
+            fbase = float(np.median(flum))
+            g75, nink = RP_row_glyph(flum, 0, flum.shape[0], 0, flum.shape[1])
+            fcontrast = (g75 + 1) / (fbase + 1) if nink else 0.0
+            fline, fink = ocr_row(a.final, RD.RECAP_X, int(fy) - 2, fw, int(ffs) + 10,
+                                  f"{TMP}/verify_footer.png", t=t_out)
+            # the URL is what a viewer acts on, so its host has to survive OCR;
+            # the Russian half is checked as one readable word
+            # fold() maps latin lookalikes onto cyrillic (H->Н, O->О ...) so that
+            # OCR and label compare in one alphabet -- so the needle has to be
+            # folded too.  Testing the literal "github" against folded text can
+            # never match: "github" folds to "git\u043dub".
+            url_ok = fold("github") in fold(fline)
+            word_ok = readable(ftxt.split(":")[0], fline, fink, any_token=True)
+            foot_state = (f"{ffs}px contrast {fcontrast:.2f}:1 ink {nink} "
+                          f"url={'ok' if url_ok else 'MISS'} words={'ok' if word_ok else 'MISS'}")
+            if nink < 300:
+                fails.append("outro footer: no credit line drawn where render says it is")
+            if fcontrast < 4.0:
+                fails.append(f"outro footer contrast {fcontrast:.2f}:1 below 4:1")
+            if not url_ok:
+                fails.append(f"outro footer: the repository URL is not readable ({fline.strip()[:40]!r})")
+            if not word_ok:
+                fails.append(f"outro footer: the credit text is not readable ({fline.strip()[:40]!r})")
+            facts["outro_footer"] = {"fontsize": ffs, "y": fy, "contrast": round(fcontrast, 2),
+                                     "ink_px": nink, "ocr": fline.strip()[:60]}
     word = "выпуск" in outro_txt.lower()
+    print(f"  outro footer: {foot_state}")
     print(f"  outro: {got}/{len(picks)} recap lines drawn and readable at {rfs}px, "
           f"heading word 'выпуск' {'present' if word else 'MISSING'}")
     for m in miss:

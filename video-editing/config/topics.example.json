@@ -12,16 +12,19 @@
     "earlier pass invented titles such as 'LLM и текст' and 'Роли и зарплаты'",
     "for windows where neither an LLM nor a salary is ever mentioned."
   ],
-  "video_id": "F6fCcoNNdEE",
-  "channel": "LearnToCode",
-  "lesson": "Теоретическая часть - 01",
-  "title": "Процесс обработки данных. Жизненный цикл данных. Понятие ETL-процесса",
-  "group": "Группа курса: t.me/LearnToCode",
+  "video_id": "dQw4w9WgXcQ",
+  "channel": "«Название канала»",
+  "lesson": "01.",
+  "title": "«Тема выпуска»",
+  "group": "«Группа»",
   "snap": 30,
   "vocabulary_ok": [
     "Data",
     "Lake",
     "ETL",
+    "Extract",
+    "Transform",
+    "Load",
     "Spark",
     "Power",
     "BI",
@@ -30,28 +33,24 @@
     "Выводы"
   ],
   "topics": [
-    { "t": 0, "title": "Введение: данные и их структура", "short": "Введение", "anchor": "структура", "recap": false },
-    { "t": 150, "title": "Структурированные данные", "short": "Структ. данные", "anchor": "таблица", "recap": true },
-    { "t": 455, "title": "Полуструктурированные данные", "short": "Полуструктура", "anchor": "полуструктурировать", "recap": false },
-    { "t": 630, "title": "Data Lake: озеро против океана", "short": "Data Lake", "anchor": "океан", "recap": true },
-    { "t": 760, "title": "Неструктурированные данные", "short": "Неструкт. данные", "anchor": "структура", "recap": false },
-    { "t": 1000, "title": "Формат данных и трудность обработки", "short": "Формат и обработка", "anchor": "текст", "recap": false },
-    { "t": 1230, "title": "Регулярные выражения и шаблоны", "short": "Регулярные выражения", "anchor": "шаблон", "recap": false },
-    { "t": 1450, "title": "Форматы данных в цепочке обработки", "short": "Форматы в цепочке", "anchor": "формат", "recap": true },
-    { "t": 1740, "title": "ETL: извлечение, обработка, загрузка", "short": "ETL: E · T · L", "anchor": "трансформация", "recap": true },
-    { "t": 2050, "title": "Фильтрация и декомпозиция задачи", "short": "Фильтрация", "anchor": "фильтрация", "recap": true },
-    { "t": 2350, "title": "Аналогии, объясняющие ETL", "short": "Аналогии ETL", "anchor": "перегородки", "recap": true },
-    { "t": 2620, "title": "Очистка данных", "short": "Очистка данных", "anchor": "адрес", "recap": false },
-    { "t": 2880, "title": "Токенизация текста", "short": "Токенизация", "anchor": "токены", "recap": true },
-    { "t": 3300, "title": "Скраппинг и обогащение данными", "short": "Скраппинг", "anchor": "скраппинг", "recap": false },
-    { "t": 3560, "title": "Агрегация данных", "short": "Агрегация", "anchor": "агрегация", "recap": false },
-    { "t": 3860, "title": "Диаграмма: этапы и объём работ", "short": "Диаграмма этапов", "anchor": "объем", "recap": true },
-    { "t": 4550, "title": "Этапы обработки S1…Sn", "short": "Этапы S1…Sn", "anchor": "этап", "recap": false },
-    { "t": 4900, "title": "Структуры больше, данных меньше", "short": "Порядок и объём", "anchor": "структура", "recap": true },
-    { "t": 5250, "title": "Базы данных и большие объёмы", "short": "БД и объёмы", "anchor": "база", "recap": false },
-    { "t": 5560, "title": "Инструменты: Spark и Power BI", "short": "Spark, Power BI", "anchor": "визуализировать", "recap": false },
-    { "t": 5900, "title": "Стек инструментов по этапам", "short": "Стек инструментов", "anchor": "проект", "recap": false },
-    { "t": 6250, "title": "Выводы", "short": "Выводы", "anchor": "итог", "recap": false }
+    {
+      "t": 0,
+      "title": "Введение: данные и их структура",
+      "short": "Введение",
+      "recap": false
+    },
+    {
+      "t": 150,
+      "title": "Структурированные данные",
+      "short": "Структ. данные",
+      "recap": true
+    },
+    {
+      "t": 455,
+      "title": "Полуструктурированные данные",
+      "short": "Полуструктура",
+      "recap": false
+    }
   ],
   "_topic_naming": [
     "the panel is a data-engineering table of contents, not a transcript.",
@@ -70,5 +69,7 @@
     "scripts/audit_titles.py checks the anchor is really there -- that is what",
     "keeps a general name from becoming a guess.",
     "recap: true marks the topics the outro card lists."
-  ]
+  ],
+  "source_url": "",
+  "_example": "Три строки вместо двадцати двух. Ключи: t (секунда исходника), title/short (одна и та же тема, короткая версия для строки панели), anchor (слово, реально произнесённое в этом окне: audit_titles.py проверяет, что абстрактное название ряда опирается на настоящее содержание), recap (попадает ли тема в список перечитываемых в титрах), note (комментарий редактора)."
 }

@@ -167,13 +167,20 @@ def dilate(mask, size):
 
 def local_contrast(lum):
     """
-    Contrast of the glyphs against the surface they are actually drawn on.
+    Edge contrast: the glyph against the dark band immediately around it.
 
-    The glyphs sit on their own dark pill, not on bare plate, and a viewer reads
-    the glyph against that pill.  So: take bright pixels as the glyph mask, look
-    at the neighbourhood, keep the pixels the pill darkened (clearly below the
-    bare-plate median) and compare the glyph brightness with that.  Falling back
-    to the plate median is what a style without pills would measure.
+    This is NOT text-against-plate contrast (that is `row_glyph`, 2.3:1 for a
+    finished row) and it never was, whatever the label on it used to say.  In the
+    pill era (text_box=true) the band was the chip the text sat on; now the band
+    is the 2 px black outline around every glyph.  Both are the thing the eye
+    actually resolves -- a light glyph is read against the dark edge next to it,
+    which is exactly why the outline exists and why 1 px instead of 2 px drops this
+    from 4.8:1 to 3.59:1 -- but it must be named for what it measures, or a
+    2.3:1 text/plate number and a 4.8:1 number in the same document read as a
+    contradiction (GOTCHAS 41).
+
+    So the bar this feeds is "the edge is strong enough to resolve", and the bar
+    for "can it be read at all" is the OCR of the row, which is measured too.
     """
     mask = lum > 200
     if not mask.any():
@@ -374,7 +381,8 @@ def main():
         # clearly stronger than a row that has not been reached yet
         hierarchy = med_bright >= 2.0 and med_up <= 0.8 * med_bright
         print(f"plate base luminance {plate_base:.0f}/255, glyph luminance "
-              f"{glyphs:.0f}/255 vs its own local background -> contrast {contrast:.2f}:1")
+              f"{glyphs:.0f}/255 -> edge contrast {contrast:.2f}:1 "
+              f"(glyph against the 2 px outline around it, not against the plate)")
         print(f"row states at t=1.5 s: {live} done, 1 current, {n_up} upcoming")
         print(f"  glyph/plate contrast: current+done {med_bright:.2f}:1, "
               f"upcoming {med_up:.2f}:1  (hierarchy "
@@ -404,8 +412,9 @@ def main():
           and not c["dim_bad"] and c["hierarchy"]
           and 100 * (1 - applied.mean()) > 0.05)
     print(f"\nVERDICT: {'PASS' if ok else 'FAIL'}"
-          f"  (rounded corners, alpha within 0.05 of {want_alpha:.2f}, "
-          f">=4:1 for the rows you read, upcoming rows dim but above the floor, "
+          f"  (rounded corners, alpha within 0.05 of {want_alpha:.2f}, edge contrast "
+          f">=4:1 -- glyph against its own outline, text/plate is the lower number "
+          f"in the row-state line, upcoming rows dim but above the floor, "
           f"current/done labels OCR-readable, corners clear)")
     for f in sum([[f"{WORK}/probe_{k}_on.mp4", f"{WORK}/probe_{k}_off.mp4"]
                   for k in BACKGROUNDS], []):

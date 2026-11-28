@@ -635,6 +635,34 @@ def outro_layout(tops):
     return picks, fs, ys
 
 
+def outro_footer():
+    """
+    The credit line at the bottom of the outro card: how the episode was made and
+    where the pipeline lives.
+
+    Returns (text, fontsize, y, color), or None when cards.footer_text is empty.
+    verify_output.py measures this same box, so the line it checks is the line
+    that is drawn -- the same reason make_plate.py imports RULE_Y from here
+    instead of recomputing it (GOTCHAS 30).
+
+    It is deliberately smaller and dimmer than the recap list: it is a credit, not
+    content, and it must not compete with the topics above it.  The colour is still
+    held to a legible contrast against the card (measured 7.9:1 against 0x0b0f16 at
+    20 px), because "small and dim" that nobody can read is not a credit.
+    """
+    txt = _C.get("footer_text", "")
+    if not txt:
+        return None
+    fs = int(_C.get("footer_fontsize", 20))
+    while fs > 12 and text_w(txt, FONT_R, fs) > CARD_W:
+        fs -= 1
+    y = int(_C.get("footer_y", H_CANVAS - 72))
+    if y + fs >= H_CANVAS:
+        raise SystemExit(f"cards.footer_y={y} with fontsize={fs} falls off the card "
+                         f"({H_CANVAS} px tall)")
+    return txt, fs, y, _C.get("footer_color", "0x9aa8b6")
+
+
 def outro(meta):
     """Recap card. 'выпуск', not 'урок': these are episodes of a course."""
     d = OUTRO_DUR
@@ -657,10 +685,20 @@ def outro(meta):
              f":fontcolor={TXT_MAIN}:fontsize=38:x={RECAP_X}:y={y}")
     v.append(f"drawtext=fontfile={FONT_R}:text='{esc(meta.get('group', ''))}'"
              f":fontcolor={TXT_META}:fontsize={RECAP_FS}:x={RECAP_X}:y={y + 58}")
+    foot = outro_footer()
+    if foot:
+        ftxt, ffs, fy, fcol = foot
+        if fy < y + 58 + RECAP_FS:
+            raise SystemExit(f"cards.footer_y={fy} collides with the card text above "
+                             f"it (ends at {y + 58 + RECAP_FS})")
+        v.append(f"drawtext=fontfile={FONT_R}:text='{esc(ftxt)}'"
+                 f":fontcolor={fcol}:fontsize={ffs}:x={RECAP_X}:y={fy}")
     v.append("fade=t=in:st=0:d=%.1f,fade=t=out:st=%.1f:d=%.1f"
              % (_T.get("outro_fade_in", 0.6), d - _T.get("outro_fade_out", 1.6),
                 _T.get("outro_fade_out", 1.6)))
-    print(f"outro: {len(picks)} recap lines at {fs}px, list ends y={y}")
+    print(f"outro: {len(picks)} recap lines at {fs}px, list ends y={y}"
+          + (f", footer at y={foot[2]} in {foot[1]}px ({text_w(foot[0], FONT_R, foot[1]):.0f}px)"
+             if foot else ", no footer"))
     card(v, d, os.path.join(R, "outro.mp4"))
 
 

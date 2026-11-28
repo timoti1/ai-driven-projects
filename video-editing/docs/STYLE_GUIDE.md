@@ -46,12 +46,16 @@ by brightness alone:
 
 | state    | weight | colour               | extra                        |
 |----------|--------|----------------------|------------------------------|
-| current  | bold   | white                | accent dot + accent row bar  |
-| done     | regular| 0xe8eef5 (lightest)  | accent ✓, full row bar       |
-| upcoming | regular| 0xdde8f2 (dimmest)   | nothing but its own bar      |
+| current  | bold   | white `text_primary`        | accent dot + accent row bar  |
+| done     | regular| 0xe8eef5 `text_done` (lightest) | accent ✓, full row bar       |
+| upcoming | regular| 0x8a95a2 `text_upcoming` (dimmest) | nothing but its own bar  |
 
-Brightness order is upcoming < done < current, and the dimmest colour is chosen
-so it still clears 4:1 against the plate itself (see "Legibility").  A row gets
+Brightness order is upcoming < done < current.  The dim colour is not chosen to
+clear 4:1 against the plate — nothing at that size does — it is chosen to stay
+*findable*: `palette.min_upcoming_contrast` (1.35:1) is the floor, and the probe
+also requires upcoming rows to measure at most 0.8× a finished row, so the
+recession is measured rather than declared (see "Row states" and "Legibility").
+A row gets
 a mark only for something that happened: a dot while it is on screen, a tick
 once it is over.  An upcoming row has no mark at all — a row of empty markers
 carries no information and reads as noise.
@@ -121,12 +125,24 @@ dashboard.text_border_w    2
 dashboard.text_border_color 0x000000@0.60  outline that stops anti-aliased edges from glowing
 ```
 
-Legibility then comes from the plate colour plus a 2 px outline, and it is
-measured, not assumed: **4.80:1** on a flat canvas and **4.93:1** over a busy
-moving pattern (glyph against the surface it is actually drawn on), and every
-label a viewer is meant to read is read back by tesseract
-(`probe_dashboard.py`).  The outline is doing real work — with a 1 px outline at
-the same plate settings the same text measured 3.59:1.
+Legibility then comes from the plate colour plus a 2 px outline, and both numbers
+are measured, not assumed — **and they are two different numbers, which is easy to
+get wrong**:
+
+| what is measured | flat canvas | busy slide | bar |
+|---|---|---|---|
+| text against the plate (`row_glyph`, per row) | 2.30:1 finished / 2.50:1 live | 2.25:1 / 2.5:1 | hierarchy ≥ 2.0 and upcoming ≤ 0.8× finished |
+| glyph against the 2 px outline around it (`local_contrast`) | **4.79:1** | **4.93:1** | ≥ 4:1 |
+| can the row actually be read (tesseract, current + done) | 9/9 | 9/9 | every row read back |
+
+The 4.8:1 is *edge* contrast: a light glyph is resolved against the dark band
+immediately around it, and that band is the outline.  It is the number the outline
+is judged by — with a 1 px outline at the same plate settings it drops to 3.59:1 —
+while the plate itself is only 2.3:1 behind the text.  Neither number alone says
+"readable": the OCR is what proves it, and it is run on every current and finished
+row.  (An earlier version of this document called the 4.8:1 "contrast against the
+surface the text is drawn on"; that was the pill-era wording and it made the two
+numbers look like a contradiction — GOTCHAS 41.)
 
 ## Row states: dim, bright, live
 
@@ -161,7 +177,8 @@ to `true`; the plate does not have to get more opaque to fix that.
 ```
 dashboard.layout    right_column
 dashboard.panel_x   1600     plate left edge
-dashboard.panel_w   320      plate width
+dashboard.panel_w   290      plate width (right edge x=1890, i.e. 30 px of margin
+                             to the screen edge -- see "Margin to the frame edge")
 dashboard.panel_y   77       plate top edge (lowered 15 px on request; the plate
                              still covers the same 340.4 s of browser activity)
 dashboard.panel_h   896      plate height
@@ -183,6 +200,20 @@ dashboard.progress_steps 8   per-row bar quantisation
 dashboard.global_steps 40    overall rail quantisation
 dashboard.global_bar_w  4
 ```
+
+### Margin to the frame edge
+
+The plate used to run to `x = 1920`, flush against the right edge of the frame.
+It is now 290 px wide and stops at 1890.  Nothing in the panel needs the last
+30 px: the widest label is 175 px of the 248 px text column, and the header band
+(clock + divider + total duration) needs 195 px of the plate.  A panel that
+touches the frame edge reads as part of the video player's own chrome; a 30 px
+gap reads as an object floating over the picture.
+
+Re-measured after the change: the widest label still fits at the wanted 15 px
+(no font shrink), the header band fits with 95 px spare, and `panel_gates.py`
+reports the same 340.4 s of hidden browser activity — narrowing the plate did not
+expose anything the lecturer uses.
 
 Why the right column: this is a screen recording of MS Paint, and Paint's
 canvas stops short of the screen edge.  Below the ribbon (`y > 110`) and above
@@ -276,6 +307,33 @@ above `recap_bottom`, the font shrinks and the spacing shrinks with it.  (The ol
 key `recap_line_h: 46` was an absolute height that nothing read — a style key that
 looks like a setting but is never used is worse than no key.)
 
+### The credit line
+
+At the bottom of the outro card, in smaller type and a different colour:
+
+```
+cards.footer_text      "Видео обработано с помощью ИИ: https://github.com/…/video-editing"
+cards.footer_fontsize  20      vs 26 px for the recap list above it
+cards.footer_color     0x9aa8b6
+cards.footer_y         1008    bottom of the card, clear of the card text
+```
+
+Three properties, and each is a rule rather than a taste:
+
+- **smaller than the recap list and a different colour** — it is a credit, not
+  content, and it must not compete with the topics above it.  20 px against 26 px
+  and a desaturated grey does that.
+- **still legible** — 7.9:1 against the card background (`0x0b0f16`).  "Small and
+  dim" that nobody can read is not a credit; the colour is measured, not eyeballed.
+- **burned into the video, not added as metadata** — a description can be stripped
+  by re-encoding or re-uploading; a burned line survives.  The same URL is also in
+  the generated YouTube description, where it is clickable.
+
+`render.outro_footer()` computes the box (text, size, y, colour) and
+`verify_output.py` measures that same box, so a footer that moved off the card or
+shrank into illegibility fails the run instead of shipping.  `footer_y` is checked
+against both the frame height and the card text above it.
+
 ---
 
 ## Motion and sound
@@ -319,8 +377,10 @@ and asserts:
 
 - corners of the plate are actually transparent (rounded, not square);
 - effective alpha measured from a clean patch within 0.05 of `plate_alpha`;
-- glyph contrast ≥ 4:1 against the surface it is drawn on, on both backgrounds
-  (this is what broke when the pills went away, and it is what keeps it fixed);
+- edge contrast ≥ 4:1 — the glyph against the 2 px outline around it — on both
+  backgrounds (this is what broke when the pills went away, and what the outline
+  buys: 1 px instead of 2 px gives 3.59:1).  It is not the text/plate number, which
+  is 2.3:1; see "Legibility" for why both are reported;
 - for the rows a viewer reads — the live row and the finished ones above it —
   tesseract reads the label back, on both backgrounds;
 - for rows not reached yet: there is ink, it is above
