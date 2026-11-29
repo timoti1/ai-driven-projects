@@ -81,9 +81,40 @@ class App:
                             "error": f"{type(exc).__name__}: {exc}"})
         self.errors[:] = self.errors[-20:]
 
+    def effective_defaults(self) -> dict:
+        """Form defaults resolved exactly like an empty run request would be."""
+        try:
+            p = plan_mod.build({}, self.cfg, self.presets, root=HERE,
+                               config_path=self.config_path, out_root=self.roots[0])
+            if not self.cfg.get("out"):
+                p.out_dir = self.roots[0]
+            t = p.targets[0]
+            return {
+                "host": t.get("host", "127.0.0.1"),
+                "port": t.get("port", 8080),
+                "scheme": t.get("scheme", "http"),
+                "path_prefix": t.get("path_prefix", ""),
+                "model": t.get("model", ""),
+                "api_key_env": t.get("api_key_env", ""),
+                "tests": [s.name for s in p.suites],
+                "tag": p.tag,
+                "depths": p.params["depths"],
+                "pp_sizes": p.params["pp_sizes"],
+                "prompt_tokens": p.params["prompt_tokens"],
+                "out": p.out_dir,
+                "gpu": p.gpu,
+                "repeat": p.params["repeat"],
+                "timeout": p.timeout,
+            }
+        except Exception:
+            d = dict(options.DEFAULTS)
+            d["out"] = self.roots[0]
+            return d
+
     def public_config(self) -> dict:
         safe = _redact(self.cfg)
         return {"path": self.config_path, "values": safe,
+                "defaults": self.effective_defaults(),
                 "roots": self.roots, "profiles": profiles.discover(self.profile_roots),
                 "presets": self.presets}
 

@@ -11,17 +11,24 @@ from perfbench import options  # noqa: E402
 class FrontendContractTests(unittest.TestCase):
     def setUp(self):
         path = os.path.join(ROOT, "perfbench", "clients", "web", "static", "js", "app.js")
-        self.js = open(path, encoding="utf-8").read()
-        self.html = open(os.path.join(ROOT, "perfbench", "clients", "web", "static",
-                                      "index.html"), encoding="utf-8").read()
+        with open(path, encoding="utf-8") as f:
+            self.js = f.read()
+        with open(os.path.join(ROOT, "perfbench", "clients", "web", "static",
+                               "index.html"), encoding="utf-8") as f:
+            self.html = f.read()
 
     def test_run_form_exposes_every_option(self):
         # dry_run is represented by the Preview plan button, which calls /api/plan.
         for o in options.OPTIONS:
-            if o.name == "dry_run":
+            if o.name in ("dry_run", "targets"):
                 continue
             self.assertTrue(f"name=\"{o.name}\"" in self.js or f"'{o.name}'" in self.js,
                             f"web form is missing {o.name}")
+
+    def test_history_features_are_present(self):
+        for marker in ("HISTORY_COLS", "historical", "col-menu", "col-when",
+                       "Settings", "Effective form defaults"):
+            self.assertIn(marker, self.js if marker != "Settings" else self.html + self.js)
 
     def test_no_external_assets(self):
         self.assertNotIn("http://", self.html)

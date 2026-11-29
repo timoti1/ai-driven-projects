@@ -53,6 +53,18 @@ class CliTests(unittest.TestCase):
             self.assertEqual(data["targets"][0]["model"], "cfg-model")
             self.assertEqual(data["tag"], "nightly")
 
+    def test_config_top_level_host_is_used(self):
+        with tempfile.TemporaryDirectory() as d:
+            cfg = os.path.join(d, "cfg.json")
+            with open(cfg, "w", encoding="utf-8") as f:
+                json.dump({"host": "10.0.0.2", "port": 1235, "model": "cfg-model",
+                           "tests": ["health"]}, f)
+            p = run("--config", cfg, "--dry-run")
+            self.assertEqual(p.returncode, 0, p.stderr)
+            data = json.loads(p.stdout)
+            self.assertEqual(data["targets"][0]["host"], "10.0.0.2")
+            self.assertEqual(data["targets"][0]["port"], 1235)
+
     def test_invalid_suite_exits_2(self):
         p = run("--host", "127.0.0.1", "--model", "m", "--tests", "nope", "--dry-run")
         self.assertEqual(p.returncode, 2)

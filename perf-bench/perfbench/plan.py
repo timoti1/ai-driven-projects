@@ -124,6 +124,10 @@ def resolve_targets(req: dict, cfg: dict, presets: dict) -> list[dict]:
         out.append(base)
     if not out and isinstance(cfg.get("target"), dict):
         out.append(dict(cfg["target"]))
+    elif not out and cfg.get("host"):
+        out.append({"host": cfg["host"], **{k: cfg[k] for k in
+                    ("port", "scheme", "model", "api_key_env", "api_key", "path_prefix")
+                    if cfg.get(k)}})
     defaults = {
         "host": "127.0.0.1",
         "port": 8080,

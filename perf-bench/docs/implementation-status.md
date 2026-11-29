@@ -27,7 +27,7 @@ the plan to the code and records deliberate gaps so the next increment is explic
 
 ## Verified
 
-- 32 automated tests pass with no third-party packages:
+- 35 automated tests pass with no third-party packages:
   `python3 -m unittest discover -s tests/python -v` or `make test`.
 - The CLI still prints usage and exits `2` with no arguments, lists suites and
   targets, and emits the legacy dry-run shape.

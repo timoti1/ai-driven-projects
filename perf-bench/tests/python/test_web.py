@@ -115,6 +115,23 @@ class WebTests(unittest.TestCase):
         code, body, _ = self._req(f"/api/runs/{nested_run['root']}/n1")
         self.assertEqual(code, 200)
 
+    def test_config_returns_effective_defaults(self):
+        from perfbench.clients.web.server import App
+        with tempfile.TemporaryDirectory() as d:
+            app = App({"target": {"host": "192.168.1.104", "port": 5908,
+                                  "model": "from-config"}, "tests": ["health"]},
+                      None, [d])
+            cfg = app.public_config()
+            self.assertEqual(cfg["defaults"]["host"], "192.168.1.104")
+            self.assertEqual(cfg["defaults"]["port"], 5908)
+            self.assertEqual(cfg["defaults"]["model"], "from-config")
+            self.assertEqual(cfg["defaults"]["tests"], ["health"])
+            app2 = App({"host": "192.168.1.104", "port": 5908, "model": "cfg-model",
+                        "tests": ["health"]}, None, [d])
+            cfg2 = app2.public_config()
+            self.assertEqual(cfg2["defaults"]["host"], "192.168.1.104")
+            self.assertEqual(cfg2["defaults"]["model"], "cfg-model")
+
     def test_models(self):
         code, body, _ = self._req(f"/api/models?host=127.0.0.1&port={self.fake.port}")
         self.assertEqual(code, 200)

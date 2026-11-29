@@ -29,9 +29,11 @@ async function boot() {
     ]);
     state.targets = state.targets.targets || [];
     state.suites = state.suites.suites || [];
+    state.defaults = state.config.defaults || state.options.defaults || {};
     $('#status-version').textContent = `perf-bench ${state.options.version ? '0.2' : ''}`;
     $('#status-roots').textContent = `roots: ${(state.config.roots || []).map(r => r.split('/').pop()).join(', ') || '—'}`;
     if (state.config.profiles?.length) state.profiles = state.config.profiles;
+    state.historyColumns = historyColumnState();
     window.addEventListener('hashchange', route);
     route();
   } catch (e) { toast(`Failed to load options: ${e.message}`, true); }
@@ -47,10 +49,27 @@ function field(name, label, type = 'text', value = '', extra = '') {
     <input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${extra}></div>`;
 }
 
+function modelSelect(id, name, value, label = 'Model id') {
+  const current = value ? `<option value="${esc(value)}" selected>${esc(value)}</option>` : '';
+  return `<div class="field"><label for="${id}">${esc(label)}</label>
+    <select id="${id}" name="${name}" class="model-select">
+      <option value="">Select a model…</option>${current}
+    </select></div>`;
+}
+
+function setModelOptions(select, models, current) {
+  if (!select) return;
+  const values = Array.from(new Set([current, ...(models || []).map(m => m.id)].filter(Boolean)));
+  select.innerHTML = '<option value="">Select a model…</option>' +
+    values.map(v => `<option value="${esc(v)}" ${v === current ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  select.value = current || '';
+}
+
 function runForm() {
-  const d = state.options?.defaults || {};
+  const d = state.defaults || state.options?.defaults || {};
   const suites = state.suites || [];
-  const testBoxes = suites.map(s => `<label class="chip"><input type="checkbox" name="tests" value="${esc(s.name)}" ${s.name === 'full' ? 'checked' : ''}> ${esc(s.name)}</label>`).join('');
+  const selectedTests = new Set(d.tests?.length ? d.tests : ['full']);
+  const testBoxes = suites.map(s => `<label class="chip"><input type="checkbox" name="tests" value="${esc(s.name)}" ${selectedTests.has(s.name) ? 'checked' : ''}> ${esc(s.name)}</label>`).join('');
   return `<div class="page-head"><div><h1>Run a benchmark</h1>
     <p>Measure prefill, decode, cache and speculative decoding. Every CLI option is available here; open Advanced for the less common ones.</p></div>
     <div class="row" style="flex:0 0 auto"><button class="btn" id="preview">Preview plan</button>
@@ -60,16 +79,14 @@ function runForm() {
       <div class="card-head"><h2 style="margin:0">Target</h2><span class="muted">models refresh from the selected server</span></div>
       <div class="row">
         <div class="field"><label for="preset">Preset</label><select id="preset"><option value="">Custom target</option>${state.targets.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')}</select></div>
-        ${field('targets', 'Target(s): preset name or host:port, comma separated', 'text', '')}
         ${field('host', 'Host', 'text', d.host)}
         ${field('port', 'Port', 'number', d.port)}
         ${field('scheme', 'Scheme', 'text', d.scheme)}
         ${field('path_prefix', 'Path prefix', 'text', d.path_prefix)}
       </div>
       <div class="row">
-        ${field('model', 'Model id', 'text', d.model, 'list="model-list"')}
+        ${modelSelect('f-model', 'model', d.model)}
         <div class="field" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn" id="refresh-models" type="button">Refresh models</button></div>
-        <datalist id="model-list"></datalist>
         ${field('api_key_env', 'API key environment variable', 'text', d.api_key_env)}
         ${field('api_key', 'Literal API key (less secure)', 'password', '')}
       </div>
@@ -118,11 +135,6 @@ function readRunForm() {
   }
   req.tests = fd.getAll('tests');
   if (!req.tests.length) req.tests = ['full'];
-  // A preset already carries its connection details; do not append the default
-  // host as a second target. An explicitly edited host still wins.
-  if (req.targets?.length && req.host === '127.0.0.1' && Number(req.port) === 8080) {
-    delete req.host; delete req.port; delete req.scheme; delete req.path_prefix;
-  }
   return req;
 }
 
@@ -139,6 +151,7 @@ async function route() {
   else if (parts[0] === 'load') { loadView(); }
   else if (parts[0] === 'targets') { targetsView(); }
   else if (parts[0] === 'suites') { suitesView(); }
+  else if (parts[0] === 'settings') { settingsView(); }
   else if (parts[0] === 'about') { aboutView(); }
   else { main.innerHTML = `<div class="card"><h1>Not found</h1><p><a href="#/run">Start a benchmark</a></p></div>`; }
   main.focus();
@@ -150,8 +163,8 @@ function wireRun() {
     if (!t) return;
     const set = (n, v) => { const el = $(`#f-${n}`); if (el && v != null) el.value = v; };
     set('host', t.host); set('port', t.port); set('scheme', t.scheme || 'http');
-    set('path_prefix', t.path_prefix || ''); set('model', t.model || '');
-    set('api_key_env', t.api_key_env || '');
+    set('path_prefix', t.path_prefix || ''); set('api_key_env', t.api_key_env || '');
+    setModelOptions($('#f-model'), [], t.model || '');
   };
   $('#refresh-models').onclick = async () => {
     const b = $('#refresh-models'); b.disabled = true; b.textContent = 'Loading…';
@@ -160,8 +173,8 @@ function wireRun() {
         scheme: $('#f-scheme').value, path_prefix: $('#f-path_prefix').value,
         api_key_env: $('#f-api_key_env').value });
       const r = await api('/api/models?' + params);
-      $('#model-list').innerHTML = (r.models || []).map(m => `<option value="${esc(m.id)}"></option>`).join('');
-      if (r.loaded?.id) $('#f-model').value = r.loaded.id;
+      const current = r.loaded?.id || $('#f-model').value;
+      setModelOptions($('#f-model'), r.models || [], current);
       status(r.error || `${r.models.length} model(s) found`);
       if (r.error) toast(r.error, true);
     } catch (e) { toast(e.message, true); }
@@ -232,29 +245,109 @@ function finishLive(statusText, rows) {
   status(statusText);
 }
 
+const HISTORY_COLS = [
+  {key: 'select', label: '', always: true},
+  {key: 'run', label: 'Run'},
+  {key: 'root', label: 'Root'},
+  {key: 'when', label: 'When', cls: 'col-when'},
+  {key: 'tag', label: 'Tag'},
+  {key: 'model', label: 'Model'},
+  {key: 'status', label: 'Status'},
+  {key: 'decode', label: 'Decode tok/s', num: true},
+  {key: 'prefill', label: 'Prefill tok/s', num: true},
+  {key: 'mtp', label: 'MTP acc', num: true},
+];
+
+function historyColumnState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('pb.history.columns') || 'null');
+    if (Array.isArray(saved)) return saved;
+  } catch {}
+  return HISTORY_COLS.map(c => c.key);
+}
+
+function applyHistoryColumns() {
+  const visible = new Set(state.historyColumns || []);
+  HISTORY_COLS.filter(c => c.always).forEach(c => visible.add(c.key));
+  document.querySelectorAll('#history-table [data-col]').forEach(el => {
+    el.hidden = !visible.has(el.dataset.col);
+  });
+  document.querySelectorAll('.col-toggle').forEach(cb => { cb.checked = visible.has(cb.value); });
+}
+
 async function historyView() {
   const main = $('#main');
+  const menu = HISTORY_COLS.filter(c => !c.always).map(c =>
+    `<label><input type="checkbox" class="col-toggle" value="${c.key}"> ${esc(c.label)}</label>`).join('');
   main.innerHTML = `<div class="page-head"><div><h1>History</h1><p>Read-only view over every configured results root, including nested experiment directories.</p></div></div>
-    <div class="card"><div class="row"><div class="field"><label for="h-q">Search</label><input id="h-q" placeholder="run id, tag, model, engine"></div>
-    <div class="field"><label for="h-status">Status</label><select id="h-status"><option value="">all</option><option>completed</option><option>partial</option><option>cancelled</option><option>legacy</option></select></div>
-    <div class="field" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn" id="h-refresh">Refresh</button></div></div>
-    <div id="history-warnings"></div><div style="overflow:auto"><table><thead><tr><th></th><th>run</th><th>root</th><th>when</th><th>tag</th><th>model</th><th>status</th><th>decode</th><th>prefill</th><th>mtp</th></tr></thead><tbody id="history-rows"></tbody></table></div></div>`;
+    <div class="card">
+      <div class="row history-toolbar">
+        <div class="field"><label for="h-q">Search</label><input id="h-q" placeholder="run id, tag, model, engine"></div>
+        <div class="field"><label for="h-status">Status</label><select id="h-status"><option value="">all</option><option>completed</option><option>partial</option><option>cancelled</option><option value="legacy">historical</option></select></div>
+        <div class="field" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn" id="h-refresh">Refresh</button></div>
+        <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
+          <div class="col-menu-wrap">
+            <button class="btn" id="col-btn" aria-expanded="false" aria-controls="col-menu">Columns ▾</button>
+            <div class="col-menu" id="col-menu" hidden>${menu}</div>
+          </div>
+        </div>
+      </div>
+      <div id="history-warnings"></div>
+      <div class="table-scroll"><table id="history-table" class="data-table">
+        <thead><tr>${HISTORY_COLS.map(c => `<th data-col="${c.key}" class="${c.cls || ''} ${c.num ? 'num' : ''}">${esc(c.label)}</th>`).join('')}</tr></thead>
+        <tbody id="history-rows"></tbody>
+      </table></div>
+    </div>`;
   const load = async () => {
     const p = new URLSearchParams({ limit: '200' });
     if ($('#h-q').value) p.set('q', $('#h-q').value);
     if ($('#h-status').value) p.set('status', $('#h-status').value);
     const r = await api('/api/runs?' + p);
     $('#history-warnings').innerHTML = (r.warnings || []).map(w => `<div class="card" style="border-color:#fde68a;background:var(--warning-soft)">Skipped ${esc(w.path)}: ${esc(w.reason)}</div>`).join('');
-    $('#history-rows').innerHTML = (r.runs || []).map(e => `<tr>
-      <td><input type="checkbox" class="cmp" data-id="${esc(e.root)}/${esc(e.run_id)}"></td>
-      <td><a href="#/runs/${encodeURIComponent(e.root)}/${encodeURIComponent(e.run_id)}">${esc(e.run_id)}</a></td>
-      <td class="muted">${esc(e.root)}</td><td class="muted">${esc((e.ts || '').replace('T', ' ').slice(0, 19))}</td>
-      <td>${esc(e.tag || '—')}</td><td>${esc(e.model || '—')}</td>
-      <td>${badge(e.status, e.status === 'completed' ? 'badge-success' : e.status === 'partial' || e.status === 'legacy' ? 'badge-warning' : '')}</td>
-      <td class="num">${num(e.metrics?.decode_tps)}</td><td class="num">${num(e.metrics?.prefill_tps)}</td><td class="num">${num(e.metrics?.mtp_acc, 3)}</td></tr>`).join('') || `<tr><td colspan="10" class="muted">No runs yet. Start a benchmark.</td></tr>`;
+    const cell = (key, content, cls = '') => `<td data-col="${key}" class="${cls}">${content}</td>`;
+    $('#history-rows').innerHTML = (r.runs || []).map(e => {
+      const status = e.status === 'legacy' ? 'historical' : e.status;
+      const kind = e.status === 'completed' ? 'badge-success'
+        : (e.status === 'partial' || e.status === 'legacy') ? 'badge-warning' : '';
+      return `<tr>
+        ${cell('select', `<input type="checkbox" class="cmp" data-id="${esc(e.root)}/${esc(e.run_id)}">`)}
+        ${cell('run', `<a href="#/runs/${encodeURIComponent(e.root)}/${encodeURIComponent(e.run_id)}">${esc(e.run_id)}</a>`)}
+        ${cell('root', esc(e.root), 'muted')}
+        ${cell('when', esc(String(e.ts || '').replace('T', ' ').slice(0, 19)), 'muted col-when')}
+        ${cell('tag', esc(e.tag || '—'))}
+        ${cell('model', esc(e.model || '—'))}
+        ${cell('status', badge(status, kind))}
+        ${cell('decode', num(e.metrics?.decode_tps), 'num')}
+        ${cell('prefill', num(e.metrics?.prefill_tps), 'num')}
+        ${cell('mtp', num(e.metrics?.mtp_acc, 3), 'num')}
+      </tr>`;
+    }).join('') || `<tr><td colspan="${HISTORY_COLS.length}" class="muted">No runs yet. Start a benchmark.</td></tr>`;
+    applyHistoryColumns();
     status(`${r.total} run(s)`);
   };
-  $('#h-refresh').onclick = load; $('#h-q').onkeydown = e => { if (e.key === 'Enter') load(); };
+  state.historyColumns = historyColumnState();
+  $('#h-refresh').onclick = load;
+  $('#h-q').onkeydown = e => { if (e.key === 'Enter') load(); };
+  $('#col-btn').onclick = (e) => {
+    e.stopPropagation();
+    const menuEl = $('#col-menu');
+    menuEl.hidden = !menuEl.hidden;
+    $('#col-btn').setAttribute('aria-expanded', String(!menuEl.hidden));
+  };
+  document.querySelectorAll('.col-toggle').forEach(cb => cb.onchange = () => {
+    state.historyColumns = Array.from(document.querySelectorAll('.col-toggle'))
+      .filter(x => x.checked).map(x => x.value);
+    localStorage.setItem('pb.history.columns', JSON.stringify(state.historyColumns));
+    applyHistoryColumns();
+  });
+  document.onclick = (e) => {
+    if (!e.target.closest('.col-menu-wrap')) {
+      const menuEl = $('#col-menu');
+      if (menuEl) menuEl.hidden = true;
+      const b = $('#col-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+  };
   await load();
 }
 
@@ -321,11 +414,24 @@ async function abView() {
 }
 
 function loadView() {
-  const d = state.options.defaults;
+  const d = state.defaults || state.options.defaults;
   $('#main').innerHTML = `<div class="page-head"><div><h1>Load generator</h1><p>Saturate an OpenAI-compatible endpoint to create real background load.</p></div></div>
-    <form id="load-form" class="card"><div class="row">${field('l-host','Host','text',d.host)}${field('l-port','Port','number',d.port)}${field('l-model','Model','text','')}${field('l-prefix','Path prefix','text','')}${field('l-max','Max tokens','number','512')}${field('l-conc','Concurrency','number','2')}${field('l-dur','Duration (s)','number','120')}${field('l-timeout','Timeout (s)','number','900')}${field('l-temp','Temperature','number','0.7')}</div>
+    <form id="load-form" class="card"><div class="row">${field('l-host','Host','text',d.host)}${field('l-port','Port','number',d.port)}${modelSelect('l-model','model',d.model, 'Model')}
+    <div class="field" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn" id="load-refresh-models" type="button">Refresh models</button></div>
+    ${field('l-prefix','Path prefix','text',d.path_prefix)}${field('l-max','Max tokens','number','512')}${field('l-conc','Concurrency','number','2')}${field('l-dur','Duration (s)','number','120')}${field('l-timeout','Timeout (s)','number','900')}${field('l-temp','Temperature','number','0.7')}</div>
     <div class="field"><label for="l-prompt">Prompt</label><textarea id="l-prompt">Write a long, detailed essay about distributed systems, cache coherence, and the failure modes of replicated logs.</textarea></div>
     <button class="btn btn-primary" type="submit">Start</button></form><div id="load-live" class="card hidden"><h2 id="load-title">Running</h2><div class="log" id="load-log"></div></div>`;
+  $('#load-refresh-models').onclick = async () => {
+    const b = $('#load-refresh-models'); b.disabled = true; b.textContent = 'Loading…';
+    try {
+      const params = new URLSearchParams({ host: $('#l-host').value, port: $('#l-port').value, path_prefix: $('#l-prefix').value });
+      const r = await api('/api/models?' + params);
+      setModelOptions($('#l-model'), r.models || [], r.loaded?.id || $('#l-model').value);
+      status(r.error || `${r.models.length} model(s) found`);
+      if (r.error) toast(r.error, true);
+    } catch (err) { toast(err.message, true); }
+    b.disabled = false; b.textContent = 'Refresh models';
+  };
   $('#load-form').onsubmit = async (e) => {
     e.preventDefault();
     const body = { host: $('#l-host').value, port: +$('#l-port').value, model: $('#l-model').value, path_prefix: $('#l-prefix').value, prompt: $('#l-prompt').value, max_tokens: +$('#l-max').value, concurrency: +$('#l-conc').value, duration: +$('#l-dur').value, timeout: +$('#l-timeout').value, temperature: +$('#l-temp').value };
@@ -350,7 +456,8 @@ function targetsView() {
     location.hash = '#/run';
     setTimeout(() => {
       const set = (n, v) => { const el = $(`#f-${n}`); if (el && v != null) el.value = v; };
-      set('host', t.host); set('port', t.port); set('scheme', t.scheme || 'http'); set('path_prefix', t.path_prefix || ''); set('model', t.model || ''); set('api_key_env', t.api_key_env || '');
+      set('host', t.host); set('port', t.port); set('scheme', t.scheme || 'http'); set('path_prefix', t.path_prefix || '');
+      set('api_key_env', t.api_key_env || ''); setModelOptions($('#f-model'), [], t.model || '');
     }, 30);
   });
 }
@@ -358,10 +465,31 @@ function suitesView() {
   $('#main').innerHTML = `<div class="page-head"><div><h1>Suites</h1><p>Definitions from tests/*.json. Files are the source of truth.</p></div></div>
     ${state.suites.map(s => `<div class="card"><div class="card-head"><h2 style="margin:0">${esc(s.name)}</h2><span class="muted">${esc(s.path)}</span></div><p>${esc(s.description)}</p><pre>${esc(JSON.stringify(s.cases, null, 2))}</pre></div>`).join('')}`;
 }
+function settingsView() {
+  $('#main').innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>Resolved configuration and storage paths. Edit the files on disk; the server reads them at startup.</p></div></div>
+    <div class="card"><div class="card-head"><h2 style="margin:0">Configuration file</h2><span class="muted">${esc(state.config.path || 'not found')}</span></div>
+      <pre>${esc(JSON.stringify(state.config.values, null, 2))}</pre></div>
+    <div class="card"><h2>Effective form defaults</h2><pre>${esc(JSON.stringify(state.config.defaults, null, 2))}</pre></div>
+    <div class="card"><h2>History roots</h2><pre>${esc(JSON.stringify(state.config.roots, null, 2))}</pre></div>
+    <div class="card"><h2>Profiles</h2><pre>${esc(JSON.stringify(state.config.profiles, null, 2))}</pre></div>`;
+}
+
 function aboutView() {
-  $('#main').innerHTML = `<div class="page-head"><div><h1>About</h1><p>Dependency-free harness, local filesystem storage, no authentication.</p></div></div>
-    <div class="card"><h2>Resolved configuration</h2><pre>${esc(JSON.stringify(state.config, null, 2))}</pre></div>
-    <div class="card"><h2>Roots</h2><pre>${esc(JSON.stringify(state.config.roots, null, 2))}</pre></div>`;
+  $('#main').innerHTML = `<div class="page-head"><div><h1>About perf-bench</h1>
+    <p>A portable, dependency-free performance harness for OpenAI-compatible inference servers.</p></div></div>
+    <div class="grid-2">
+      <div class="card"><h2>What it measures</h2>
+        <p>Prefill and decode throughput, first-token latency, prompt-cache speedup and speculative-decoding acceptance. Results are written as run JSON plus a shared <code>runs.csv</code>.</p>
+        <p>It works with llama.cpp, llama-swap, vLLM, LM Studio, Ollama <code>/v1</code> and hosted endpoints. The harness only talks HTTP; GPU counters are probed best-effort on the host.</p></div>
+      <div class="card"><h2>Project</h2>
+        <p>Version 0.2.0 · first commit 20 October 2026.</p>
+        <p>Three clients share one execution core: the command line, the terminal UI and this web UI. The core is Python standard library only.</p>
+        <p class="muted">No authentication is configured. The server binds loopback by default and stores results on the local filesystem.</p></div>
+    </div>
+    <div class="card"><h2>How to use it</h2>
+      <p>Choose a target, pick a model from the live server list, select suites and run. History is read-only and preserves nested experiment roots; comparison uses medians and flags spread above 10%.</p>
+      <div class="row"><a class="btn btn-primary" href="#/run">Run a benchmark</a><a class="btn" href="#/history">Open history</a><a class="btn" href="#/settings">Settings</a></div>
+    </div>`;
 }
 
 boot();

@@ -59,7 +59,7 @@ python3 web.py --config perf-bench.json --host 127.0.0.1 --port 8765
 |---|---|---|
 | `GET` | `/api/health` | liveness, version, active job count |
 | `GET` | `/api/options` | canonical option registry, defaults, enums |
-| `GET` | `/api/config` | resolved config path and values, client-safe |
+| `GET` | `/api/config` | resolved config path, values, effective form defaults, roots and profiles |
 | `GET` | `/api/profiles` | whitelisted configuration profiles |
 | `GET` | `/api/roots` | configured history roots and index state |
 | `GET` | `/api/diagnostics` | capability probes and recent server errors |

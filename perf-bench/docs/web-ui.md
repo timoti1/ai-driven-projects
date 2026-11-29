@@ -69,6 +69,7 @@ stack.
 |  Load          |                                                     |
 |  Targets       |                                                     |
 |  Suites        |                                                     |
+|  Settings      |                                                     |
 |  About         |                                                     |
 +----------------+-----------------------------------------------------+
 | status bar: version, history roots, active job, connection             |
@@ -97,7 +98,8 @@ Hash routing, no server rewrite rules required:
 | `#/load` | background load generator |
 | `#/targets` | presets and model discovery |
 | `#/suites` | suite definitions |
-| `#/about` | versions, paths, API links, compatibility notes |
+| `#/settings` | resolved configuration, roots and profiles |
+| `#/about` | project description, version, first commit date, capabilities |
 
 Unknown routes render a not-found card with a link to Run.
 
@@ -112,7 +114,7 @@ and it must contain every benchmark option.
 | Measure prefill, decode, cache and speculative decoding.              |
 +-----------------------------------------------------------------------+
 | Target                                                                |
-|  [preset: local v] [host:port chips] [+ custom target]                |
+|  [preset: local v] [host] [port] [scheme] [path prefix]              |
 |  scheme [http v] host [127.0.0.1] port [8080] prefix [/api]           |
 |  model [ search / select live models v ] [refresh]                    |
 |  api key env [PERF_BENCH_KEY]   loaded: Qwen3.8-27B-MTP b4712         |
@@ -138,9 +140,13 @@ and it must contain every benchmark option.
 
 Behavior:
 
-- The model combo calls `GET /api/models` for the current target when the target
-  changes and when **refresh** is pressed. It shows a spinner, then either models or
-  an inline explanation (`target unreachable: ...`). The text remains editable.
+- The target row uses a preset selector plus host, port, scheme and path prefix.
+  The free-form `targets` field is intentionally not shown; the preset and connection
+  fields cover the same use case.
+- The model control is a visible select with a chevron, populated from
+  `GET /api/models` when the target changes and when **refresh** is pressed. It shows
+  a spinner, then either models or an inline explanation (`target unreachable: ...`).
+  A model id from the config remains a selectable option.
 - Selecting a preset fills host, port, scheme, path prefix, model and key variable.
   Editing any of those fields switches the selector to **Custom**.
 - Suite chips show each suite's `description` on hover and below the chip when
@@ -219,6 +225,11 @@ Multi-select checkboxes feed **Compare**.
   reason; they are not silently dropped.
 - **Export root** downloads a tar archive for backup; **Export selected** downloads a
   CSV of the selected run metadata.
+- A **Columns** button opens checkboxes for every column except the selection box.
+  Hidden columns are removed from the table; the choice is stored in local storage.
+- The WHEN column is fixed-width and never wraps.
+- Legacy records display the status `historical`; the API keeps `legacy` for
+  compatibility.
 - Filters map one-to-one to `GET /api/runs` query parameters.
 - Sorting by a metric is server-side; the UI does not sort only the visible page.
 - Empty state: "No runs yet. Start a benchmark." with a link to Run.
@@ -259,6 +270,16 @@ Multi-select checkboxes feed **Compare**.
 - Warnings such as `cache_bust=False`, spread above 10% or `partial` status are
   shown next to the headline cards and in the metrics table.
 - Export offers CSV and JSON downloads and shows the server-side artifact paths.
+
+## Settings screen
+
+Shows the resolved configuration file path, its values, the effective form defaults,
+history roots and profiles. Editing remains a filesystem operation.
+
+## About screen
+
+Explains what the harness measures, which engines it supports, the three clients,
+the version and the first commit date. Configuration moved to Settings.
 
 ## Compare screen
 
