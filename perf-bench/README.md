@@ -6,6 +6,18 @@ any OpenAI-compatible inference server: llama.cpp/llama-swap, vLLM, LM Studio, O
 talks HTTP; local GPU counters are probed best-effort via `nvidia-smi` or `rocm-smi`
 when present. No hostnames, IPs, models, or paths are hardcoded in the code.
 
+## Clients
+
+| Client | Entry point | Status |
+|---|---|---|
+| Command line | `bench.py`, `ab.py`, `hammer.py`, `summarize.py` | available |
+| Terminal UI | `tui.py` | planned |
+| Web UI and backend | `web.py` | planned |
+
+The three clients are specified to expose the same options and the same defaults.
+The plan, the API contract, the interface specification and the test strategy are in
+[docs/](docs/README.md).
+
 ## Quick start
 
 ```bash
@@ -143,6 +155,13 @@ python3 summarize.py --group-by variant --metric decode_tps   # A/B arms side by
 Cells with more than 10% spread between repetitions are marked `⚠`: raise `--reps`
 or look for contention before quoting them. `mtp_acc` cells are ratios, not tok/s -
 read them together with the `decode_tps` row of the same phase.
+
+Existing results are preserved as read-only history. The future web client discovers
+`run-*.json` recursively under every configured results root, including nested
+experiment directories such as `results/fusion-decode-sweep/`, and never rewrites or
+deletes them. New runs are written atomically with collision-free ids and an
+append-only journal, so a cancelled or crashed run is recoverable as `partial`.
+See [docs/architecture.md](docs/architecture.md) and [docs/qa-review.md](docs/qa-review.md).
 
 ## Portability notes
 
