@@ -47,7 +47,6 @@ the plan to the code and records deliberate gaps so the next increment is explic
 |---|---|---|
 | Queue depth | A second benchmark is rejected with `409`; it is not queued | Add a small queue or keep the explicit rejection |
 | Per-subscriber SSE backpressure | The event buffer and client cap exist; a slow client is not individually throttled | Per-subscriber bounded queue and disconnect |
-| Socket idle timeout flag | Accepted by the server but not applied per connection | Set a handler timeout and close idle connections |
 | A/B cancellation | The job kills the child process group, but spec teardown is not verified | Run spec teardown explicitly and report orphan processes |
 | Browser end-to-end test | Manual checklist only | Optional Playwright smoke suite |
 | Schema migration | Reader accepts legacy and versioned records; no migration command | Add a copy-only migration command if a breaking change appears |

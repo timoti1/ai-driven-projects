@@ -140,7 +140,8 @@ class Handler(BaseHTTPRequestHandler):
     def _host_ok(self) -> bool:
         if self.app.allow_remote:
             return True
-        host = (self.headers.get("Host") or "").split(":")[0].strip("[]").lower()
+        raw = self.headers.get("Host") or ""
+        host = (urllib.parse.urlsplit("//" + raw).hostname or "").lower()
         return host in ("127.0.0.1", "localhost", "::1", "")
 
     def _origin_ok(self) -> bool:
@@ -538,6 +539,9 @@ class Handler(BaseHTTPRequestHandler):
             cmd += ["--out", str(body["out"])]
         if body.get("tag"):
             cmd += ["--tag", str(body["tag"])]
+        bench_lock = locking.acquire(
+            os.path.join(self.app.roots[0], locking.BENCH_LOCK),
+            locking.benchmark_owner("web-ab", "pending"))
         job = Job("j-" + secrets.token_hex(6), "ab-" + secrets.token_hex(4), mode, _CommandPlan(cmd, HERE), 2000)
         self.app.jobs.jobs[job.job_id] = job
 
@@ -545,24 +549,30 @@ class Handler(BaseHTTPRequestHandler):
             job.status = "running"
             job.started_at = time.strftime("%Y-%m-%dT%H:%M:%S")
             job.emit("status", {"status": "running"})
-            proc = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, text=True,
-                                    start_new_session=True)
+            proc = None
             try:
+                proc = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, text=True,
+                                        start_new_session=True)
                 for line in proc.stdout:
                     job.emit("log", {"message": line.rstrip()})
                     if job.cancel_event.is_set():
                         proc.terminate()
                         break
                 proc.wait(timeout=30)
-            except Exception:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
+            except Exception as exc:
+                job.emit("log", {"message": f"error: {type(exc).__name__}: {exc}"})
+                if proc is not None:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+            finally:
+                bench_lock.release()
+            returncode = proc.returncode if proc is not None else -1
             job.status = "cancelled" if job.cancel_event.is_set() else (
-                "completed" if proc.returncode == 0 else "failed")
-            job.result = {"returncode": proc.returncode}
+                "completed" if returncode == 0 else "failed")
+            job.result = {"returncode": returncode}
             job.finished_at = time.strftime("%Y-%m-%dT%H:%M:%S")
             job.emit("done", {"status": job.status, **job.result})
 
