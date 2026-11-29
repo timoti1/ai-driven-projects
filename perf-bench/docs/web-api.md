@@ -159,7 +159,7 @@ appearing on the command line, and the reverse.
   "tables": {
     "history": {"columns": ["select", "run", "when"], "widths": {"when": 180}},
     "compare": {"columns": ["test", "metric"], "widths": {"metric": 140},
-                "sort": "depth", "order": "desc"}
+                "sort": "depth", "order": "desc", "pageSize": 50}
   }
 }
 ```

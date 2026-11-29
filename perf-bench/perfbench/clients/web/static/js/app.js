@@ -1,8 +1,8 @@
-import { formatWhen, shortLabel, shortModel, sortCompareKeys } from './format.js';
+import { formatWhen, shortLabel, shortModel } from './format.js';
+import { DataTable, escapeHtml as esc, formatNumber as num } from './table.js';
 
 const TOKEN = document.querySelector('meta[name="pb-token"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const state = { options: null, config: null, targets: [], suites: [], job: null, es: null,
   uiSettings: { version: 1, tables: {} }, defaults: {} };
 
@@ -13,6 +13,7 @@ function tablePrefs(key, defaults) {
     widths: entry.widths && typeof entry.widths === 'object' ? entry.widths : {},
     sort: typeof entry.sort === 'string' ? entry.sort : '',
     order: entry.order === 'asc' ? 'asc' : entry.order === 'desc' ? 'desc' : '',
+    pageSize: Number(entry.pageSize) || null,
   };
 }
 
@@ -32,113 +33,14 @@ function setTablePrefs(key, patch) {
   persistUiSettings();
 }
 
-function applyColumnVisibility(table, key, defaults) {
-  if (!table) return;
-  const visible = new Set(tablePrefs(key, defaults).columns);
-  table.querySelectorAll('[data-col]').forEach(el => {
-    const col = el.dataset.col;
-    if (col === 'select' || col.startsWith('label-') || col.startsWith('label:')) visible.add(col);
-    el.hidden = !visible.has(col);
-  });
-  document.querySelectorAll(`.col-toggle[data-table="${key}"]`).forEach(cb => {
-    cb.checked = visible.has(cb.value);
-  });
-}
-
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.col-menu-wrap')) {
+  if (!e.target.closest('.col-menu-wrap') && !e.target.closest('.dt-filter-popover')) {
     document.querySelectorAll('.col-menu').forEach(menu => { menu.hidden = true; });
     document.querySelectorAll('[aria-expanded="true"]').forEach(btn => {
       btn.setAttribute('aria-expanded', 'false');
     });
   }
 });
-
-function pickerHtml(key, cols, defaults, label = 'Columns') {
-  const prefs = tablePrefs(key, defaults);
-  const menu = cols.map(c =>
-    `<label><input type="checkbox" class="col-toggle" data-table="${key}" value="${c.key}" ${prefs.columns.includes(c.key) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('');
-  return `<div class="col-menu-wrap">
-    <button class="btn btn-sm" id="${key}-col-btn" aria-expanded="false" aria-controls="${key}-col-menu">${label} ▾</button>
-    <div class="col-menu" id="${key}-col-menu" hidden>${menu}</div>
-  </div>`;
-}
-
-function wirePicker(key, tableId, cols, defaults) {
-  const btn = $(`#${key}-col-btn`);
-  const menu = $(`#${key}-col-menu`);
-  const table = $(`#${tableId}`);
-  if (!btn || !menu || !table) return;
-  const apply = () => applyColumnVisibility(table, key, defaults);
-  btn.onclick = (e) => {
-    e.stopPropagation();
-    menu.hidden = !menu.hidden;
-    btn.setAttribute('aria-expanded', String(!menu.hidden));
-  };
-  document.querySelectorAll(`.col-toggle[data-table="${key}"]`).forEach(cb => cb.onchange = () => {
-    const columns = Array.from(document.querySelectorAll(`.col-toggle[data-table="${key}"]`))
-      .filter(x => x.checked).map(x => x.value);
-    setTablePrefs(key, { columns });
-    apply();
-  });
-  apply();
-}
-
-function initResizableTable(table, key) {
-  if (!table) return;
-  const widths = tablePrefs(key, []).widths || {};
-  const headers = Array.from(table.querySelectorAll('thead th'));
-  if (Object.keys(widths).length) table.classList.add('fixed-layout');
-  headers.forEach(th => {
-    const col = th.dataset.col || th.textContent.trim();
-    const width = widths[col];
-    if (width) {
-      th.style.width = `${width}px`;
-      th.style.minWidth = `${width}px`;
-    }
-    if (th.dataset.col === 'select' || th.querySelector('.col-resize')) return;
-    const handle = document.createElement('span');
-    handle.className = 'col-resize';
-    handle.tabIndex = 0;
-    handle.setAttribute('role', 'separator');
-    handle.setAttribute('aria-orientation', 'vertical');
-    handle.setAttribute('aria-label', `Resize ${col}`);
-    th.appendChild(handle);
-    handle.addEventListener('pointerdown', (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      const startX = ev.clientX;
-      const startWidth = th.getBoundingClientRect().width;
-      const move = (e) => {
-        const next = Math.max(48, Math.min(1200, startWidth + e.clientX - startX));
-        table.classList.add('fixed-layout');
-        th.style.width = `${next}px`;
-        th.style.minWidth = `${next}px`;
-      };
-      const up = () => {
-        document.removeEventListener('pointermove', move);
-        document.removeEventListener('pointerup', up);
-        const current = tablePrefs(key, []).widths || {};
-        current[col] = Math.round(th.getBoundingClientRect().width);
-        setTablePrefs(key, { widths: current });
-      };
-      document.addEventListener('pointermove', move);
-      document.addEventListener('pointerup', up);
-    });
-    handle.addEventListener('keydown', (ev) => {
-      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
-      ev.preventDefault();
-      const current = th.getBoundingClientRect().width + (ev.key === 'ArrowRight' ? 12 : -12);
-      const next = Math.max(48, Math.min(1200, current));
-      table.classList.add('fixed-layout');
-      th.style.width = `${next}px`;
-      th.style.minWidth = `${next}px`;
-      const widths = tablePrefs(key, []).widths || {};
-      widths[col] = Math.round(next);
-      setTablePrefs(key, { widths });
-    });
-  });
-}
 
 async function api(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
@@ -155,7 +57,6 @@ function toast(msg, bad = false) {
   clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, 5000);
 }
 function status(msg) { $('#status-message').textContent = msg; }
-function num(v, d = 1) { const n = Number(v); return Number.isFinite(n) ? n.toFixed(d) : '—'; }
 function fmtDepth(v) { return v === 0 || v === '0' ? '0' : String(v ?? '—'); }
 function badge(text, kind = '') { return `<span class="badge ${kind}">${esc(text)}</span>`; }
 
@@ -403,163 +304,118 @@ function finishLive(statusText, rows) {
   status(statusText);
 }
 
-const HISTORY_COLS = [
-  {key: 'select', label: '', always: true},
-  {key: 'run', label: 'Run'},
-  {key: 'root', label: 'Root'},
-  {key: 'when', label: 'When', cls: 'col-when'},
-  {key: 'tag', label: 'Tag'},
-  {key: 'model', label: 'Model'},
-  {key: 'status', label: 'Status'},
-  {key: 'decode', label: 'Decode tok/s', num: true},
-  {key: 'prefill', label: 'Prefill tok/s', num: true},
-  {key: 'mtp', label: 'MTP acc', num: true},
+const HISTORY_COLUMNS = [
+  { key: 'select', label: '', always: true, filter: false, sortable: false,
+    render: r => `<input type="checkbox" class="cmp" data-id="${esc(r.root)}/${esc(r.run_id)}">` },
+  { key: 'run', label: 'Run', value: r => r.run_id,
+    render: r => `<a href="#/runs/${encodeURIComponent(r.root)}/${encodeURIComponent(r.run_id)}">${esc(r.run_id)}</a>` },
+  { key: 'root', label: 'Root', value: r => r.root, render: r => esc(r.root), cellClass: 'muted' },
+  { key: 'when', label: 'When', value: r => formatWhen(r.ts), render: r => esc(formatWhen(r.ts)), cellClass: 'muted' },
+  { key: 'tag', label: 'Tag', value: r => r.tag || '—', render: r => esc(r.tag || '—') },
+  { key: 'model', label: 'Model', value: r => shortModel(r.model),
+    title: r => r.model || '',
+    render: r => `<span title="${esc(r.model || '')}">${esc(shortModel(r.model))}</span>` },
+  { key: 'status', label: 'Status', value: r => r.status === 'legacy' ? 'historical' : r.status,
+    render: r => {
+      const status = r.status === 'legacy' ? 'historical' : r.status;
+      const kind = r.status === 'completed' ? 'badge-success'
+        : (r.status === 'partial' || r.status === 'legacy') ? 'badge-warning' : '';
+      return badge(status, kind);
+    } },
+  { key: 'decode', label: 'Decode tok/s', numeric: true, value: r => r.metrics?.decode_tps ?? null,
+    render: r => num(r.metrics?.decode_tps) },
+  { key: 'prefill', label: 'Prefill tok/s', numeric: true, value: r => r.metrics?.prefill_tps ?? null,
+    render: r => num(r.metrics?.prefill_tps) },
+  { key: 'mtp', label: 'MTP acc', numeric: true, value: r => r.metrics?.mtp_acc ?? null,
+    render: r => num(r.metrics?.mtp_acc, 3) },
 ];
-
-function applyHistoryColumns() {
-  const defaults = HISTORY_COLS.map(c => c.key);
-  applyColumnVisibility($('#history-table'), 'history', defaults);
-}
 
 async function historyView() {
   const main = $('#main');
-  const historyPrefs = tablePrefs('history', HISTORY_COLS.map(c => c.key));
-  const menu = HISTORY_COLS.filter(c => !c.always).map(c =>
-    `<label><input type="checkbox" class="col-toggle" data-table="history" value="${c.key}" ${historyPrefs.columns.includes(c.key) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('');
   main.innerHTML = `<div class="page-head"><div><h1>History</h1><p>Read-only view over every configured results root, including nested experiment directories.</p></div></div>
     <div class="card">
       <div class="row history-toolbar">
         <div class="field"><label for="h-q">Search</label><input id="h-q" placeholder="run id, tag, model, engine"></div>
         <div class="field"><label for="h-status">Status</label><select id="h-status"><option value="">all</option><option>completed</option><option>partial</option><option>cancelled</option><option value="legacy">historical</option></select></div>
         <div class="field" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn" id="h-refresh">Refresh</button></div>
-        <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
-          <div class="col-menu-wrap">
-            <button class="btn" id="col-btn" aria-expanded="false" aria-controls="col-menu">Columns ▾</button>
-            <div class="col-menu" id="col-menu" hidden>${menu}</div>
-          </div>
-        </div>
       </div>
       <div id="history-warnings"></div>
-      <div class="table-scroll"><table id="history-table" class="data-table">
-        <thead><tr>${HISTORY_COLS.map(c => `<th data-col="${c.key}" class="${c.cls || ''} ${c.num ? 'num' : ''}">${esc(c.label)}</th>`).join('')}</tr></thead>
-        <tbody id="history-rows"></tbody>
-      </table></div>
+      <div id="history-table"></div>
     </div>`;
   const load = async () => {
-    const p = new URLSearchParams({ limit: '200' });
+    const p = new URLSearchParams({ limit: '500' });
     if ($('#h-q').value) p.set('q', $('#h-q').value);
     if ($('#h-status').value) p.set('status', $('#h-status').value);
     const r = await api('/api/runs?' + p);
     $('#history-warnings').innerHTML = (r.warnings || []).map(w => `<div class="card" style="border-color:#fde68a;background:var(--warning-soft)">Skipped ${esc(w.path)}: ${esc(w.reason)}</div>`).join('');
-    const cell = (key, content, cls = '') => `<td data-col="${key}" class="${cls}">${content}</td>`;
-    $('#history-rows').innerHTML = (r.runs || []).map(e => {
-      const status = e.status === 'legacy' ? 'historical' : e.status;
-      const kind = e.status === 'completed' ? 'badge-success'
-        : (e.status === 'partial' || e.status === 'legacy') ? 'badge-warning' : '';
-      return `<tr>
-        ${cell('select', `<input type="checkbox" class="cmp" data-id="${esc(e.root)}/${esc(e.run_id)}">`)}
-        ${cell('run', `<a href="#/runs/${encodeURIComponent(e.root)}/${encodeURIComponent(e.run_id)}">${esc(e.run_id)}</a>`)}
-        ${cell('root', esc(e.root), 'muted')}
-        ${cell('when', esc(formatWhen(e.ts)), 'muted col-when')}
-        ${cell('tag', esc(e.tag || '—'))}
-        ${cell('model', `<span title="${esc(e.model || '')}">${esc(shortModel(e.model))}</span>`)}
-        ${cell('status', badge(status, kind))}
-        ${cell('decode', num(e.metrics?.decode_tps), 'num')}
-        ${cell('prefill', num(e.metrics?.prefill_tps), 'num')}
-        ${cell('mtp', num(e.metrics?.mtp_acc, 3), 'num')}
-      </tr>`;
-    }).join('') || `<tr><td colspan="${HISTORY_COLS.length}" class="muted">No runs yet. Start a benchmark.</td></tr>`;
-    applyHistoryColumns();
+    new DataTable({
+      key: 'history', columns: HISTORY_COLUMNS, rows: r.runs || [],
+      minWidth: 900, pageSize: 30, emptyText: 'No runs yet. Start a benchmark.',
+      getPrefs: (key, defaults) => tablePrefs(key, defaults),
+      savePrefs: (key, patch) => setTablePrefs(key, patch),
+    }).mount($('#history-table'));
     status(`${r.total} run(s)`);
   };
-  initResizableTable($('#history-table'), 'history');
   $('#h-refresh').onclick = load;
   $('#h-q').onkeydown = e => { if (e.key === 'Enter') load(); };
-  $('#col-btn').onclick = (e) => {
-    e.stopPropagation();
-    const menuEl = $('#col-menu');
-    menuEl.hidden = !menuEl.hidden;
-    $('#col-btn').setAttribute('aria-expanded', String(!menuEl.hidden));
-  };
-  document.querySelectorAll('.col-toggle[data-table="history"]').forEach(cb => cb.onchange = () => {
-    const columns = Array.from(document.querySelectorAll('.col-toggle[data-table="history"]'))
-      .filter(x => x.checked).map(x => x.value);
-    setTablePrefs('history', { columns });
-    applyHistoryColumns();
-  });
   await load();
 }
 
 const DETAIL_METRIC_COLS = [
-  {key: 'test', label: 'Test'},
-  {key: 'phase', label: 'Phase'},
-  {key: 'depth', label: 'Depth', num: true},
-  {key: 'metric', label: 'Metric'},
-  {key: 'variant', label: 'Variant'},
-  {key: 'median', label: 'Median', num: true},
-  {key: 'min', label: 'Min', num: true},
-  {key: 'max', label: 'Max', num: true},
-  {key: 'spread', label: 'Spread', num: true},
-  {key: 'n', label: 'N', num: true},
+  { key: 'test', label: 'Test', value: r => r.test },
+  { key: 'phase', label: 'Phase', value: r => r.phase },
+  { key: 'depth', label: 'Depth', numeric: true, value: r => r.depth },
+  { key: 'metric', label: 'Metric', value: r => r.metric },
+  { key: 'variant', label: 'Variant', value: r => r.variant },
+  { key: 'median', label: 'Median', numeric: true, value: r => r.median, render: r => num(r.median) },
+  { key: 'min', label: 'Min', numeric: true, value: r => r.min, render: r => num(r.min) },
+  { key: 'max', label: 'Max', numeric: true, value: r => r.max, render: r => num(r.max) },
+  { key: 'spread', label: 'Spread', numeric: true, value: r => r.spread, render: r => `${num(r.spread)}%` },
+  { key: 'n', label: 'N', numeric: true, value: r => r.n },
 ];
 const DETAIL_ROW_COLS = [
-  {key: 'test', label: 'Test'},
-  {key: 'phase', label: 'Phase'},
-  {key: 'metric', label: 'Metric'},
-  {key: 'value', label: 'Value', num: true},
-  {key: 'detail', label: 'Detail'},
+  { key: 'test', label: 'Test', value: r => r.test },
+  { key: 'phase', label: 'Phase', value: r => r.phase },
+  { key: 'metric', label: 'Metric', value: r => r.metric },
+  { key: 'value', label: 'Value', numeric: true, value: r => r.value, render: r => num(r.value) },
+  { key: 'detail', label: 'Detail', value: r => r.detail, cellClass: 'dt-wrap', title: r => r.detail },
 ];
-
-function detailMetricCell(col, key, cell) {
-  switch (col) {
-    case 'test': return esc(key.test);
-    case 'phase': return esc(key.phase);
-    case 'depth': return esc(key.depth);
-    case 'metric': return esc(key.metric);
-    case 'variant': return esc(cell.label);
-    case 'median': return num(cell.median);
-    case 'min': return num(cell.min);
-    case 'max': return num(cell.max);
-    case 'spread': return `${num(cell.spread_pct)}%`;
-    case 'n': return cell.n;
-    default: return '';
-  }
-}
 
 async function detailView(root, id) {
   const main = $('#main');
   try {
     const e = await api(`/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}`);
     const metrics = e.metrics || {};
-    const metricDefaults = DETAIL_METRIC_COLS.map(c => c.key);
-    const rowDefaults = DETAIL_ROW_COLS.map(c => c.key);
-    const metricHead = DETAIL_METRIC_COLS.map(c =>
-      `<th data-col="${c.key}" class="${c.num ? 'num' : ''}">${esc(c.label)}</th>`).join('');
-    const metricBody = (e.pivot || []).flatMap(k =>
-      (k.cells || []).filter(c => c.n).map(c => `<tr>${DETAIL_METRIC_COLS.map(col =>
-        `<td data-col="${col.key}" class="${col.num ? 'num' : ''}">${detailMetricCell(col.key, k, c)}</td>`).join('')}</tr>`)).join('');
-    const rowHead = DETAIL_ROW_COLS.map(c =>
-      `<th data-col="${c.key}" class="${c.num ? 'num' : ''}">${esc(c.label)}</th>`).join('');
-    const rowBody = (e.rows_preview || []).map(r => `<tr>${DETAIL_ROW_COLS.map(col => {
-      const value = col.key === 'value' ? num(r.value) : col.key === 'detail' ? esc(r.detail) : esc(r[col.key]);
-      return `<td data-col="${col.key}" class="${col.num ? 'num' : ''} ${col.key === 'detail' ? 'muted' : ''}">${value}</td>`;
-    }).join('')}</tr>`).join('');
+    const metricRows = (e.pivot || []).flatMap(k => (k.cells || []).filter(c => c.n).map(c => ({
+      test: k.test, phase: k.phase, depth: k.depth, metric: k.metric,
+      variant: c.label, median: c.median, min: c.min, max: c.max,
+      spread: c.spread_pct, n: c.n,
+    })));
+    const rawRows = (e.rows_preview || []).map(r => ({
+      test: r.test, phase: r.phase, metric: r.metric, value: r.value, detail: r.detail,
+    }));
     main.innerHTML = `<div class="page-head"><div><h1>${esc(e.run_id)} ${e.tag ? `· ${esc(e.tag)}` : ''}</h1>
       <p>${esc(e.target || '—')} · <span title="${esc(e.model || '')}">${esc(shortModel(e.model))}</span> · ${esc(e.engine || 'no engine identity')}</p></div>
       <div class="row" style="flex:0 0 auto"><a class="btn" href="/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}/export?format=csv">CSV</a>
       <a class="btn" href="/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}/export?format=json">JSON</a>
       <a class="btn" href="#/history">Back</a></div></div>
       <div class="grid-3">${['prefill_tps','decode_tps','mtp_acc'].map(k => `<div class="metric"><span>${esc(k)}</span><b>${num(metrics[k], k === 'mtp_acc' ? 3 : 1)}</b></div>`).join('')}</div>
-      <div class="card"><div class="card-head"><h2 style="margin:0">Metrics</h2>
-        <div class="row" style="flex:0 0 auto">${badge(e.status, e.status === 'completed' ? 'badge-success' : 'badge-warning')}${pickerHtml('detail-metrics', DETAIL_METRIC_COLS, metricDefaults)}</div></div>
-        <div class="table-scroll"><table id="detail-metrics-table" class="data-table"><thead><tr>${metricHead}</tr></thead><tbody>${metricBody}</tbody></table></div></div>
-      <div class="card"><div class="card-head"><h2 style="margin:0">Raw rows (first 50)</h2>
-        ${pickerHtml('detail-rows', DETAIL_ROW_COLS, rowDefaults)}</div>
-        <div class="table-scroll"><table id="detail-rows-table" class="data-table"><thead><tr>${rowHead}</tr></thead><tbody>${rowBody}</tbody></table></div></div>`;
-    wirePicker('detail-metrics', 'detail-metrics-table', DETAIL_METRIC_COLS, metricDefaults);
-    wirePicker('detail-rows', 'detail-rows-table', DETAIL_ROW_COLS, rowDefaults);
-    initResizableTable($('#detail-metrics-table'), 'detail-metrics');
-    initResizableTable($('#detail-rows-table'), 'detail-rows');
+      <div class="card"><div class="card-head"><h2 style="margin:0">Metrics</h2>${badge(e.status, e.status === 'completed' ? 'badge-success' : 'badge-warning')}</div>
+        <div id="detail-metrics-table"></div></div>
+      <div class="card"><div class="card-head"><h2 style="margin:0">Raw rows (first 50)</h2></div>
+        <div id="detail-rows-table"></div></div>`;
+    new DataTable({
+      key: 'detail-metrics', columns: DETAIL_METRIC_COLS, rows: metricRows,
+      minWidth: 900, pageSize: 30, emptyText: 'No metric rows.',
+      getPrefs: (key, defaults) => tablePrefs(key, defaults),
+      savePrefs: (key, patch) => setTablePrefs(key, patch),
+    }).mount($('#detail-metrics-table'));
+    new DataTable({
+      key: 'detail-rows', columns: DETAIL_ROW_COLS, rows: rawRows,
+      minWidth: 900, pageSize: 30, emptyText: 'No raw rows.',
+      getPrefs: (key, defaults) => tablePrefs(key, defaults),
+      savePrefs: (key, patch) => setTablePrefs(key, patch),
+    }).mount($('#detail-rows-table'));
   } catch (err) { main.innerHTML = `<div class="card"><h1>Run not found</h1><p>${esc(err.message)}</p><p><a href="#/history">Back to history</a></p></div>`; }
 }
 
@@ -572,65 +428,52 @@ const COMPARE_BASE = [
 
 async function compareView() {
   const main = $('#main');
-  const defaults = COMPARE_BASE.map(c => c.key);
-  const prefs = tablePrefs('compare', defaults);
-  const sortBy = COMPARE_BASE.some(c => c.key === prefs.sort) ? prefs.sort : 'test';
-  const order = prefs.order === 'desc' ? 'desc' : 'asc';
-  const menu = COMPARE_BASE.map(c =>
-    `<label><input type="checkbox" class="col-toggle" data-table="compare" value="${c.key}" ${prefs.columns.includes(c.key) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('');
   main.innerHTML = `<div class="page-head"><div><h1>Compare</h1><p>Median values with spread warnings and best-value highlight.</p></div>
-    <div class="row" style="flex:0 0 auto">
-      <div class="field" style="margin:0"><label for="compare-sort">Sort</label><select id="compare-sort">
-        ${COMPARE_BASE.map(c => `<option value="${c.key}" ${sortBy === c.key ? 'selected' : ''}>${c.label}</option>`).join('')}
-      </select></div>
-      <div class="field" style="margin:0"><label for="compare-order">Order</label><select id="compare-order">
-        <option value="asc" ${order === 'asc' ? 'selected' : ''}>ascending</option>
-        <option value="desc" ${order === 'desc' ? 'selected' : ''}>descending</option>
-      </select></div>
-      <button class="btn" id="save-md">Save markdown</button>
-      <div class="col-menu-wrap">
-        <button class="btn" id="compare-col-btn" aria-expanded="false" aria-controls="compare-col-menu">Columns ▾</button>
-        <div class="col-menu" id="compare-col-menu" hidden>${menu}</div>
-      </div></div></div>
+    <button class="btn" id="save-md">Save markdown</button></div>
     <div class="card" id="compare-card">Loading…</div>`;
-  const apply = () => applyColumnVisibility($('#compare-table'), 'compare', defaults);
-  $('#compare-col-btn').onclick = (e) => {
-    e.stopPropagation();
-    const menuEl = $('#compare-col-menu');
-    menuEl.hidden = !menuEl.hidden;
-    $('#compare-col-btn').setAttribute('aria-expanded', String(!menuEl.hidden));
-  };
-  document.querySelectorAll('.col-toggle[data-table="compare"]').forEach(cb => cb.onchange = () => {
-    const columns = Array.from(document.querySelectorAll('.col-toggle[data-table="compare"]'))
-      .filter(x => x.checked).map(x => x.value);
-    setTablePrefs('compare', { columns });
-    apply();
-  });
-  $('#compare-sort').onchange = (e) => { setTablePrefs('compare', { sort: e.target.value }); compareView(); };
-  $('#compare-order').onchange = (e) => { setTablePrefs('compare', { order: e.target.value }); compareView(); };
   try {
     const r = await api('/api/summary?group_by=tag,model&last=6');
     if (!r.labels?.length) {
       $('#compare-card').innerHTML = '<p class="muted">No runs to compare.</p>';
       return;
     }
-    const labels = r.labels.map(shortLabel);
-    const labelKeys = labels.map(l => `label:${l}`);
-    const head = COMPARE_BASE.map(c => `<th data-col="${c.key}" class="${c.key === 'depth' ? 'num' : ''}">${esc(c.label)}</th>`).join('') +
-      labels.map((l, i) => `<th data-col="${esc(labelKeys[i])}" title="${esc(r.labels[i])}">${esc(l)}</th>`).join('');
-    const body = sortCompareKeys(r.keys, sortBy, order).map(k => {
-      const base = `<td data-col="test">${esc(k.test)}</td><td data-col="phase">${esc(k.phase)}</td>
-        <td data-col="depth" class="num">${esc(k.depth)}</td><td data-col="metric">${esc(k.metric)}</td>`;
-      const cells = k.cells.map((c, i) => {
-        const value = c.median == null ? '' : `${c.best ? '<b>' : ''}${num(c.median)}${c.best ? '</b>' : ''}${c.low_confidence ? ' ⚠' : ''}`;
-        return `<td data-col="${esc(labelKeys[i])}" class="num">${value}</td>`;
-      }).join('');
-      return `<tr>${base}${cells}</tr>`;
-    }).join('');
-    $('#compare-card').innerHTML = `<div class="table-scroll"><table id="compare-table" class="data-table">
-      <thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
-    applyColumnVisibility($('#compare-table'), 'compare', defaults);
-    initResizableTable($('#compare-table'), 'compare');
+    const rows = r.keys.map(k => ({ ...k, cells: k.cells || [] }));
+    const used = new Map();
+    const labelColumns = r.labels.map((full, i) => {
+      const short = shortLabel(full);
+      const base = `label:${short}`;
+      const n = (used.get(base) || 0) + 1;
+      used.set(base, n);
+      const key = n === 1 ? base : `${base}#${n}`;
+      const render = (row) => {
+        const c = row.cells[i] || {};
+        if (c.median == null) return '';
+        const value = `${c.best ? '<b>' : ''}${num(c.median)}${c.best ? '</b>' : ''}${c.low_confidence ? ' ⚠' : ''}`;
+        return value;
+      };
+      return {
+        key, label: short, headerTitle: full, numeric: true,
+        value: (row) => row.cells[i]?.median ?? null,
+        render,
+      };
+    });
+    const columns = [
+      { ...COMPARE_BASE[0], value: row => row.test },
+      { ...COMPARE_BASE[1], value: row => row.phase },
+      { ...COMPARE_BASE[2], numeric: true, value: row => row.depth },
+      { ...COMPARE_BASE[3], value: row => row.metric },
+      ...labelColumns,
+    ];
+    const container = document.createElement('div');
+    container.id = 'compare-table';
+    $('#compare-card').innerHTML = '';
+    $('#compare-card').appendChild(container);
+    new DataTable({
+      key: 'compare', columns, rows, minWidth: 900, pageSize: 30,
+      emptyText: 'No comparison rows.',
+      getPrefs: (key, defaults) => tablePrefs(key, defaults),
+      savePrefs: (key, patch) => setTablePrefs(key, patch),
+    }).mount(container);
     $('#save-md').onclick = async () => {
       try { const s = await api('/api/summary', { method: 'POST', body: JSON.stringify({ group_by: 'tag,model', last: 6, out: 'summary.md' }) }); toast(`written ${s.path}`); }
       catch (e) { toast(e.message, true); }
@@ -704,12 +547,30 @@ function loadView() {
 
 function targetsView() {
   $('#main').innerHTML = `<div class="page-head"><div><h1>Targets</h1><p>Presets from the presets file. Use fills the run form; Check models calls the live API.</p></div></div>
-    <div class="table-scroll"><table id="targets-table" class="data-table"><thead><tr><th>name</th><th>host</th><th>port</th><th>scheme</th><th>model</th><th>key env</th><th></th></tr></thead><tbody>
-    ${state.targets.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.host)}</td><td class="num">${esc(t.port)}</td><td>${esc(t.scheme || 'http')}</td><td title="${esc(t.model || '')}">${esc(shortModel(t.model))}</td><td>${esc(t.api_key_env || '—')}</td><td><button class="btn btn-sm use-target" data-name="${esc(t.name)}">Use</button></td></tr>`).join('')}
-    </tbody></table></div>`;
-  initResizableTable($('#targets-table'), 'targets');
-  document.querySelectorAll('.use-target').forEach(b => b.onclick = () => {
-    const t = state.targets.find(x => x.name === b.dataset.name);
+    <div class="card" id="targets-table"></div>`;
+  const rows = state.targets.map(t => ({ ...t, model_short: shortModel(t.model) }));
+  const columns = [
+    { key: 'name', label: 'Name', value: r => r.name },
+    { key: 'host', label: 'Host', value: r => r.host },
+    { key: 'port', label: 'Port', numeric: true, value: r => r.port },
+    { key: 'scheme', label: 'Scheme', value: r => r.scheme || 'http' },
+    { key: 'model', label: 'Model', value: r => r.model_short,
+      title: r => r.model || '', render: r => `<span title="${esc(r.model || '')}">${esc(r.model_short)}</span>` },
+    { key: 'api_key_env', label: 'Key env', value: r => r.api_key_env || '—', render: r => esc(r.api_key_env || '—') },
+    { key: 'action', label: '', filter: false, sortable: false, always: true,
+      render: r => `<button class="btn btn-sm use-target" data-name="${esc(r.name)}" type="button">Use</button>` },
+  ];
+  new DataTable({
+    key: 'targets', columns, rows, minWidth: 700, pageSize: 30,
+    emptyText: 'No target presets.',
+    getPrefs: (key, defaults) => tablePrefs(key, defaults),
+    savePrefs: (key, patch) => setTablePrefs(key, patch),
+  }).mount($('#targets-table'));
+  $('#targets-table').addEventListener('click', (e) => {
+    const btn = e.target.closest('.use-target');
+    if (!btn) return;
+    const t = state.targets.find(x => x.name === btn.dataset.name);
+    if (!t) return;
     location.hash = '#/run';
     setTimeout(() => {
       const set = (n, v) => { const el = $(`#f-${n}`); if (el && v != null) el.value = v; };
@@ -718,6 +579,7 @@ function targetsView() {
     }, 30);
   });
 }
+
 function suitesView() {
   $('#main').innerHTML = `<div class="page-head"><div><h1>Suites</h1><p>Definitions from tests/*.json. Files are the source of truth.</p></div></div>
     ${state.suites.map(s => `<div class="card"><div class="card-head"><h2 style="margin:0">${esc(s.name)}</h2><span class="muted">${esc(s.path)}</span></div><p>${esc(s.description)}</p><pre>${esc(JSON.stringify(s.cases, null, 2))}</pre></div>`).join('')}`;

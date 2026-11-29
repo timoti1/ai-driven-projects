@@ -73,8 +73,9 @@ perf-bench/
 │               ├── index.html
 │               ├── styles.css
 │               └── js/
-│                   ├── app.js     # hash router, views, API client
-│                   └── format.js  # pure label/date helpers
+│                   ├── app.js     # hash router and views
+│                   ├── format.js  # pure label/date helpers
+│                   └── table.js   # shared DataTable component
 ├── lib/                           # compatibility shims re-exporting perfbench
 ├── tests/                         # benchmark suite JSON, unchanged
 ├── tests/python/                  # automated tests (unittest)

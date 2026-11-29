@@ -33,7 +33,7 @@ a:hover{text-decoration:underline}
 .sidebar a{padding:9px 12px;border-radius:8px;color:var(--text);font-weight:500}
 .sidebar a:hover,.sidebar a[aria-current="page"]{background:var(--primary-soft);color:var(--primary-dark);text-decoration:none}
 .sidebar-note{font-size:11px;color:var(--muted-2);padding:18px 12px}
-main{padding:26px 30px 60px;max-width:1200px;width:100%}
+main{padding:26px 30px 60px;max-width:none;width:100%}
 h1,h2,h3{font-family:var(--display);line-height:1.2;margin:0 0 8px}
 h1{font-size:30px;letter-spacing:-.02em}
 h2{font-size:21px;margin-top:26px}
@@ -132,8 +132,6 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 /* resizable table columns */
 .data-table.fixed-layout { table-layout: fixed; }
 .data-table th { position: relative; }
-.data-table th.col-when { overflow: hidden; text-overflow: ellipsis; }
-.data-table th[data-col^="label-"], .data-table th[data-col^="label:"] { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .col-resize {
   position: absolute; top: 0; right: -3px; width: 8px; height: 100%;
   cursor: col-resize; user-select: none; touch-action: none;
@@ -160,3 +158,45 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
   .row.form-grid { grid-template-columns: 1fr; }
   .row.form-grid label { white-space: normal; overflow: visible; }
 }
+
+/* reusable DataTable: toolbar, filters, pagination */
+.dt-toolbar {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.dt-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dt-total { font-size: 12px; color: var(--muted-2); }
+.dt-footer {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding-top: 10px; border-top: 1px solid var(--border); margin-top: 8px;
+}
+.dt-info { font-size: 12px; color: var(--muted-2); white-space: nowrap; }
+.dt-size { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; white-space: nowrap; }
+.dt-size select { width: auto; padding: 4px 6px; }
+.dt-pages { display: flex; align-items: center; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+.dt-pages .btn { padding: 4px 8px; min-width: 30px; }
+.dt-pages .btn[disabled] { opacity: .45; cursor: default; }
+.dt-ellipsis { color: var(--muted-2); padding: 0 4px; }
+.dt-head-label { cursor: pointer; user-select: none; display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.dt-filter-btn {
+  border: 0; background: transparent; color: var(--muted-2);
+  cursor: pointer; font-size: 11px; padding: 0 2px; margin-left: 3px;
+}
+.dt-filter-btn.active, .dt-filter-btn:hover { color: var(--primary); }
+.dt-filter-popover {
+  position: fixed; z-index: 60; width: 286px; max-height: 360px;
+  padding: 12px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: var(--shadow);
+}
+.dt-filter-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+.dt-filter-search { width: 100%; padding: 6px 8px; margin: 4px 0 8px; }
+.dt-filter-options { max-height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.dt-filter-options label {
+  display: flex; align-items: center; gap: 7px; margin: 0; font-size: 12px;
+  font-weight: 500; color: var(--text); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.dt-filter-options input { width: auto; margin: 0; }
+.dt-filter-actions { display: flex; gap: 6px; margin-top: 8px; }
+.dt-wrap { white-space: normal; word-break: break-word; }
+.dt-filter-btn svg { width: 12px; height: 12px; fill: currentColor; display: inline-block; vertical-align: -1px; }

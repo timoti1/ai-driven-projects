@@ -206,6 +206,26 @@ A failed job shows the error code and message, the last 50 log lines, and a
 **Retry** button that repopulates the form from the failed plan. A partial run is
 not silently presented as complete.
 
+## Shared table component
+
+History, Compare, run-detail metrics/raw rows and Targets use one `DataTable`
+component in `js/table.js`:
+
+- The table fills the available content width. A per-page minimum width keeps
+  columns readable; below it the wrapper scrolls horizontally instead of crushing
+  the table. The main content area no longer has a fixed 1200 px cap.
+- Every header has a filter icon. The popover offers a text box that narrows the
+  value list and checkboxes to select exact values. Filters combine with AND and
+  apply across all pages.
+- A footer shows `from–to of total`, a page-size selector (`10, 20, 30, 50, 100`,
+  default `30`), first/previous/page-number/next/last controls.
+- The toolbar shows the row count, **Clear filters** and a **Columns** picker.
+  Hidden columns are removed from header and body; the selection is persisted.
+- Clicking a header sorts ascending, again descending. Column widths are resized by
+  dragging the right edge or with keyboard arrows.
+- Columns, widths, sort, order and page size persist in `ui-settings.json`
+  (`POST /api/ui-settings`), with local storage as a fallback.
+
 ## History screen
 
 ```
@@ -219,27 +239,21 @@ not silently presented as complete.
 +-----------------------------------------------------------------------+
 ```
 
-Columns: root, run id, timestamp, tag, target, model, suites, status (including
-`legacy`, `partial`, `cancelled`), `health_ok`, `prefill_tps`, `decode_tps`,
-`mtp_acc`, max spread badge, engine. Rows are clickable and keyboard-focusable.
-Multi-select checkboxes feed **Compare**.
+Columns: selection, run, root, when, tag, model, status (including `historical`,
+`partial`, `cancelled`), decode, prefill and MTP acceptance. The table is read-only.
 
-- A root selector defaults to all configured roots. Nested experiment directories
-  are shown as separate roots, not hidden.
+- Nested experiment directories are first-class roots.
 - Malformed or truncated run files appear in a warnings panel with the path and
   reason; they are not silently dropped.
-- **Export root** downloads a tar archive for backup; **Export selected** downloads a
-  CSV of the selected run metadata.
-- A **Columns** button opens checkboxes for every column except the selection box.
-  Hidden columns are removed from the table; the choice is stored in local storage.
+- **Columns** and the per-column filter icons come from the shared table component.
 - The WHEN column is fixed-width and never wraps.
 - Legacy records display the status `historical`; the API keeps `legacy` for
   compatibility.
-- Filters map one-to-one to `GET /api/runs` query parameters.
-- Sorting by a metric is server-side; the UI does not sort only the visible page.
+- The global search and status controls narrow the server result before the table
+  filters and paginates it.
+- Pagination is client-side over up to 500 loaded runs, with 30 rows per page by
+  default.
 - Empty state: "No runs yet. Start a benchmark." with a link to Run.
-- Loading state: skeleton rows, not a spinner-only page.
-- Error state: a card with the message and a retry button.
 
 ## Run detail screen
 
@@ -268,10 +282,10 @@ Multi-select checkboxes feed **Compare**.
   and raw rows. When added, they will be inline SVG generated in the frontend with
   no chart library: depth or prompt size on X, metric on Y, one line per phase or
   variant, missing points as gaps.
-- Metrics and raw rows each have a **Columns** picker and resizable headers.
-  Visibility and widths are stored per table, like History and Compare.
-- Raw rows are fetched from `/api/runs/{root}/{id}/rows` in pages of 500 and
-  rendered in a monospace table. `detail` is truncated with an expand action.
+- Metrics and raw rows are shared `DataTable` instances with column filters,
+  visibility, resizing and pagination. The detail view shows the first 50 raw rows.
+- Unusually long `detail` values wrap inside their cell and keep the full value as a
+  tooltip.
 - Unknown metrics are rendered generically from the `metric` field; the UI does not
   need a code change for a new case type.
 - Warnings such as `cache_bust=False`, spread above 10% or `partial` status are
@@ -292,27 +306,17 @@ the version and the first commit date. Configuration moved to Settings.
 
 ## Compare screen
 
-- Run selection chips, group-by multi-select (`tag`, `model`, `target`, `variant`),
-  metric filter and last-N limit.
-- The table mirrors `summarize.py`: labels across the top, `test | phase | depth |
-  metric` down the side, median in each cell, `⚠` for spread above 10%, best value
-  in bold/blue.
+- Uses the shared table component over the `summarize.py` pivot.
 - Header labels use `tag · model-basename`, not the full GGUF path. The full label
-  remains available as a tooltip, so the column is readable without losing identity.
-- A **Columns** button toggles `test`, `phase`, `depth` and `metric` independently;
-  `test` and `phase` are redundant for some workflows and can be hidden.
-- Every column can be resized by dragging its right edge. Widths and visibility are
-  saved per table and restored on the next visit.
-- A **Sort** selector orders rows by `test`, `phase`, `depth` or `metric`, ascending
-  or descending. The choice is stored with the table preferences.
-- A **Save markdown** button posts to `/api/summary` and shows the written path.
-- A comparability panel lists differences in suites, depths, prefill sizes, repeat
-  count, prompt sizes, engine builds and speculative-decoding settings. Runs with
-  `partial` status, `cache_bust=False` or a spread warning are flagged. The tool does
-  not hide them; it states the difference, because silently comparing different
-  configurations is the failure mode the project already guards against.
+  remains available as a tooltip.
+- `test`, `phase`, `depth`, `metric` and every run column can be filtered, hidden,
+  resized and sorted by clicking the header.
+- `test` and `phase` are redundant for some workflows and can be hidden; the choice
+  persists.
+- Pagination follows the shared footer: `10, 20, 30, 50, 100`, default `30`.
 - `mtp_acc` is presented as a ratio in its own column, never merged into a tok/s
-  chart or sortable together with throughput.
+  chart or sorted together with throughput.
+- A **Save markdown** button posts to `/api/summary` and shows the written path.
 
 ## A/B screen
 
@@ -359,11 +363,11 @@ preferences are intentionally user-scoped, not part of the run history.
 | `card` | page sections, result blocks, empty and error states |
 | `page-header` | title, subtitle, primary and secondary actions |
 | `field`, `field-row` | labelled inputs with help and error text |
-| `select`, `combo` | presets, models, metrics, group-by |
+| `select`, `combo` | presets, models, page size |
 | `chip`, `chip-group` | targets, suites, depths, run selection |
 | `segmented` | scheme, GPU mode, A/B mode |
 | `advanced-panel` | disclosure for less common options |
-| `table` | history, pivot, raw rows |
+| `DataTable` | shared table with filters, pagination, column picker and resizing |
 | `badge` | status, spread warning, best value, engine |
 | `progress` | job progress bar |
 | `log-pane` | live SSE log with autoscroll |

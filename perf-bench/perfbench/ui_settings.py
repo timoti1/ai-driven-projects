@@ -64,6 +64,12 @@ def normalize(data) -> dict:
             entry["sort"] = value["sort"]
         if value.get("order") in ("asc", "desc"):
             entry["order"] = value["order"]
+        try:
+            page_size = int(value.get("pageSize"))
+            if 5 <= page_size <= 500:
+                entry["pageSize"] = page_size
+        except (TypeError, ValueError):
+            pass
         clean[name] = entry
     return {"version": 1, "tables": clean}
 

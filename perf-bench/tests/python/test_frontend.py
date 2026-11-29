@@ -14,6 +14,9 @@ class FrontendContractTests(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             self.js = f.read()
         with open(os.path.join(ROOT, "perfbench", "clients", "web", "static",
+                               "js", "table.js"), encoding="utf-8") as f:
+            self.table = f.read()
+        with open(os.path.join(ROOT, "perfbench", "clients", "web", "static",
                                "index.html"), encoding="utf-8") as f:
             self.html = f.read()
 
@@ -26,13 +29,13 @@ class FrontendContractTests(unittest.TestCase):
                             f"web form is missing {o.name}")
 
     def test_history_features_are_present(self):
-        for marker in ("HISTORY_COLS", "historical", "col-menu", "col-when",
-                       "Settings", "Effective form defaults"):
+        for marker in ("HISTORY_COLUMNS", "historical", "DataTable", "Settings"):
             self.assertIn(marker, self.js if marker != "Settings" else self.html + self.js)
+        for marker in ("dt-filter", "dt-footer", "dt-pages"):
+            self.assertIn(marker, self.table)
 
     def test_table_preferences_and_compare_controls_are_present(self):
-        for marker in ("pickerHtml", "wirePicker", "resetUiSettings",
-                       "compare-sort", "compare-order", "label:",
+        for marker in ("resetUiSettings", "DataTable", "label:",
                        "DETAIL_METRIC_COLS", "DETAIL_ROW_COLS",
                        "#f-l-host", "#f-ab-reps", "row form-grid"):
             self.assertIn(marker, self.js)

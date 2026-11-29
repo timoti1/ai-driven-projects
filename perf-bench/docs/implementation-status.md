@@ -52,6 +52,7 @@ the plan to the code and records deliberate gaps so the next increment is explic
 | Schema migration | Reader accepts legacy and versioned records; no migration command | Add a copy-only migration command if a breaking change appears |
 | Config profile writing | Read-only profiles | `--allow-config-write` editor |
 | Dynamic metric presentation | Detail shows pivot rows; unknown metrics appear generically | Add unit-aware charts and metric metadata |
+| Table component | History, compare, detail and targets share `DataTable` with filters, pagination and persisted layout | Add server-side pagination for very large histories |
 | UI preference scope | Preferences are shared per user across browsers | Add an optional per-browser namespace if needed |
 | Compare phase default | `phase` stays visible because spec-decode rows depend on it; it is hideable and persisted | Add a compact default preset for users who only compare simple sweeps |
 
