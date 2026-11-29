@@ -10,3 +10,10 @@ perf-bench.json
 
 # local run artefacts
 *.err
+
+# generated results, journals and locks
+results/
+.job-*.jsonl
+.perf-bench.lock
+.perf-bench.write.lock
+*.tmp

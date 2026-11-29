@@ -1,20 +1,11 @@
 #!/usr/bin/env python3
-"""ab.py - interleaved A/B and contention probes for engine configurations.
-
-  python ab.py ab    --spec ab.example.json --reps 3 --rounds 2 --gen 1024
-  python ab.py probe --spec ab.example.json --reps 3 --gen 1024
-
-`ab` alternates arms across rounds so thermal/drift cannot masquerade as a
-config effect; `probe` measures the target with a competing workload idle and
-then saturated. Arms and interference are shell templates in the spec file, so
-the tool itself stays host- and engine-agnostic (see ab.example.json).
-"""
+"""ab.py - interleaved A/B and contention probes for engine configurations."""
 import argparse
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import ab, util  # noqa: E402
+from perfbench import ab, util  # noqa: E402
 
 
 def main():

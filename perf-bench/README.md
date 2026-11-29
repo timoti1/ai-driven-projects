@@ -11,8 +11,8 @@ when present. No hostnames, IPs, models, or paths are hardcoded in the code.
 | Client | Entry point | Status |
 |---|---|---|
 | Command line | `bench.py`, `ab.py`, `hammer.py`, `summarize.py` | available |
-| Terminal UI | `tui.py` | planned |
-| Web UI and backend | `web.py` | planned |
+| Terminal UI | `tui.py` | available |
+| Web UI and backend | `web.py` | available |
 
 The three clients are specified to expose the same options and the same defaults.
 The plan, the API contract, the interface specification and the test strategy are in
@@ -21,9 +21,12 @@ The plan, the API contract, the interface specification and the test strategy ar
 ## Quick start
 
 ```bash
-./install.sh                       # optional: installs `pb` launcher + starter perf-bench.json
+./install.sh                       # installs pb, pb-summarize, pb-tui, pb-web
 python3 bench.py --target local --model PUT-MODEL --tests health,prefill,decode
 python3 summarize.py               # markdown pivot of results/runs.csv
+
+python3 tui.py                     # interactive terminal client
+python3 web.py --no-browser        # web UI and API on 127.0.0.1:8765
 ```
 
 Remote / hosted models (OpenRouter, OpenAI, and any Pi-agent-accessible OpenAI-compatible endpoint):

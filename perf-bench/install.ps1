@@ -4,6 +4,8 @@ $bin = if ($args[0]) { $args[0] } else { "$env:LOCALAPPDATA\Programs\perf-bench\
 New-Item -ItemType Directory -Force -Path $bin | Out-Null
 Set-Content -Path "$bin\pb.cmd" -Value "@py `"$here\bench.py`" %*"
 Set-Content -Path "$bin\pb-summarize.cmd" -Value "@py `"$here\summarize.py`" %*"
+Set-Content -Path "$bin\pb-tui.cmd" -Value "@py `"$here\tui.py`" %*"
+Set-Content -Path "$bin\pb-web.cmd" -Value "@py `"$here\web.py`" %*"
 Write-Host "installed shims to $bin"
 if (-not ($env:Path -split ';' | Where-Object { $_ -eq $bin })) {
   Write-Host "add to PATH:  [Environment]::SetEnvironmentVariable(`"`$env:Path;`$bin`",`"User`")"

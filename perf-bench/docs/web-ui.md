@@ -248,9 +248,10 @@ Multi-select checkboxes feed **Compare**.
 - Headline cards show the best value per metric and the number of rows.
 - The pivot uses the same rows and the same spread rule as `summarize.py`: median,
   min, max, `spread_pct`, warning badge above 10% with at least two values.
-- Charts are inline SVG generated in `format.js`; no chart library. X axis is
-  depth or prompt size, Y axis is the metric, one line per phase or variant.
-  Missing points are gaps, not zeros.
+- Charts are a later increment; the first implementation shows the pivot table
+  and raw rows. When added, they will be inline SVG generated in the frontend with
+  no chart library: depth or prompt size on X, metric on Y, one line per phase or
+  variant, missing points as gaps.
 - Raw rows are fetched from `/api/runs/{root}/{id}/rows` in pages of 500 and
   rendered in a monospace table. `detail` is truncated with an expand action.
 - Unknown metrics are rendered generically from the `metric` field; the UI does not
@@ -330,17 +331,17 @@ path. Tables use `<table>` with `<th scope>`, not div grids.
 ## State and data flow
 
 ```
-api.js  --fetch/SSE-->  state.js  --subscribe-->  views/*  --render--> DOM
-   ^                        |
-   |                        +-- sessionStorage (form draft)
+app.js --fetch/SSE--> server --SSE events--> app.js --render--> DOM
+   |
+   +-- sessionStorage (form draft)
    +-- localStorage (last successful form values, no secrets)
 ```
 
-- `state.js` is a small observable store: `options`, `config`, `targets`, `suites`,
-  `models`, `runForm`, `job`, `history`, `compare`.
-- Views subscribe to the slices they use and do not read globals.
-- Pure functions in `format.js` (metric formatting, pivot, spread, CSV preview,
-  chart path generation) are unit-testable without a DOM.
+- `app.js` holds a small `state` object: `options`, `config`, `targets`, `suites`,
+  `job`, `history`, `compare`. The first implementation keeps views in the same
+  module; splitting them is a later refactor.
+- Pure formatting and pivot helpers are ordinary functions, unit-testable without a
+  DOM once they are extracted.
 - SSE reconnection uses exponential backoff capped at 10 seconds; after three
   failures the UI switches to polling and shows `polling` in the status bar.
 - All server strings are inserted with `textContent`, not `innerHTML`, except for
@@ -379,23 +380,13 @@ static/
 ├── index.html
 ├── styles.css
 └── js/
-    ├── app.js          # router, shell, active job indicator
-    ├── api.js          # typed fetch and SSE client
-    ├── state.js        # store, form defaults, persistence
-    ├── format.js       # pure formatting, pivot, chart helpers
-    ├── strings.js      # user-facing strings
-    └── views/
-        ├── run.js
-        ├── history.js
-        ├── detail.js
-        ├── compare.js
-        ├── ab.js
-        ├── load.js
-        ├── targets.js
-        ├── suites.js
-        └── about.js
+    └── app.js          # router, API client, all views
 ```
 
-Localization: the interface is English, matching the repository and the CLI. All
-user-facing strings are collected in `js/strings.js` so a later translation does not
-require touching view logic.
+The first implementation keeps the frontend in one module. The earlier split into
+`api.js`, `state.js`, `format.js` and `views/` is a refactor for the next
+increment, not a functional requirement.
+
+Localization: the interface is English, matching the repository and the CLI. Strings
+are currently inline in `app.js`; extracting them into `strings.js` is a later
+refactor.

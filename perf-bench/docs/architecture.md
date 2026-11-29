@@ -65,21 +65,13 @@ perf-bench/
 │   └── clients/
 │       ├── cli.py                 # argparse built from options.py, prints events
 │       ├── tui/
-│       │   ├── app.py             # state machine and screens
-│       │   ├── render.py          # curses / ANSI / plain renderers
-│       │   └── screens.py         # run, history, detail, compare, targets
+│       │   └── app.py             # state machine, curses and plain renderers
 │       └── web/
-│           ├── server.py          # ThreadingHTTPServer, static files, lifecycle
-│           ├── api.py             # endpoint handlers
+│           ├── server.py          # ThreadingHTTPServer, API, static files
 │           └── static/
 │               ├── index.html
 │               ├── styles.css
-│               └── js/
-│                   ├── app.js     # hash router
-│                   ├── api.js     # fetch wrapper
-│                   ├── state.js   # store and form state
-│                   ├── format.js  # shared formatting and pivot helpers
-│                   └── views/     # one module per screen
+│               └── js/app.js      # hash router, views, API client
 ├── lib/                           # compatibility shims re-exporting perfbench
 ├── tests/                         # benchmark suite JSON, unchanged
 ├── tests/python/                  # automated tests (unittest)

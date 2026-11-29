@@ -17,12 +17,12 @@ state machine:
 | Renderer | Platform | Behavior |
 |---|---|---|
 | `curses` | POSIX terminals | full-screen panels, colors, function keys |
-| `ansi` | Windows 10+ terminals | alternate screen via ANSI escapes, `msvcrt` for keys |
 | `plain` | no TTY, dumb terminal, unsupported platform | line-oriented menu and prompts, still fully functional |
 
-`PERF_BENCH_TUI` can force `curses`, `ansi` or `plain`. The default is selected from
-the platform and `TERM`. The renderer only draws; all navigation and validation
-live in the state machine, so behavior is identical across renderers.
+`PERF_BENCH_TUI` can force `curses` or `plain`. The default is selected from the
+platform and `TERM`. The first implementation ships `curses` and `plain`; an ANSI
+renderer for native Windows is a later increment. The renderer only draws; all
+navigation and validation live in the state machine.
 
 ## Layout
 
@@ -164,8 +164,8 @@ confirmation while a job is running.
 ## Testing
 
 - State machine tests with scripted event sequences and fake effects.
-- Renderer tests: `plain` output is asserted line by line; `curses` and `ansi` are
-  smoke-tested with a captured screen buffer where the environment allows it.
+- Renderer tests: `plain` output is asserted line by line; `curses` is smoke-tested
+  with a captured screen buffer where the environment allows it.
 - A CI-friendly smoke test runs `PERF_BENCH_TUI=plain tui.py --help` and a
   scripted `plain` session that exits without touching the network.
 - Manual checklist for a real terminal: resize, narrow width, long log lines,

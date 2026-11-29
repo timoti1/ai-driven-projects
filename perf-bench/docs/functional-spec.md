@@ -173,15 +173,15 @@ name used by `POST /api/runs` and `POST /api/plan`.
 | Run status | read JSON | badge | badge | `status` |
 | Malformed run warning | skip with note | warning row | warning card | `skipped` in health |
 | Filter by tag, model, target, date | `--last`, grouping | filters | filters and search | query parameters |
-| Run detail | open JSON | Detail screen | Detail screen | `GET /api/runs/{id}` |
+| Run detail | open JSON | Detail screen | Detail screen | `GET /api/runs/{root}/{id}` |
 | Metric pivot | `summarize.py` | Compare screen | Compare screen | `GET /api/summary` |
 | Group by | `--group-by` | multi-select | multi-select | `group_by` |
 | Metric filter | `--metric` | select | select | `metric` |
 | Last N runs | `--last` | number | number | `last` |
 | Spread warning over 10% | markdown `⚠` | badge | badge | `spread_pct` |
 | Best value highlight | markdown bold | highlight | highlight | `best: true` |
-| Export CSV | read `runs.csv` | file path shown | Download button | `GET /api/runs/{id}/export?format=csv` |
-| Export JSON | run file | file path shown | Download button | `GET /api/runs/{id}/export?format=json` |
+| Export CSV | read `runs.csv` | file path shown | Download button | `GET /api/runs/{root}/{id}/export?format=csv` |
+| Export JSON | run file | file path shown | Download button | `GET /api/runs/{root}/{id}/export?format=json` |
 | Backup a history root | copy files | path shown | Download archive | `GET /api/roots/{root}/export` |
 | Write markdown summary | `--out` | save action | Save markdown button | `POST /api/summary` |
 

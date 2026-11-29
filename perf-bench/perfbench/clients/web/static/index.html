@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="pb-token" content="__PB_TOKEN__">
+  <title>perf-bench</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#/run"><span class="brand-mark">pb</span>
+      <span class="brand-text">perf-bench<small>inference benchmarks</small></span></a>
+    <div class="topbar-actions">
+      <span id="active-job" class="badge badge-muted" hidden></span>
+      <span id="connection" class="badge badge-muted">idle</span>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <nav aria-label="Main">
+        <a href="#/run" data-nav="run">Run</a>
+        <a href="#/history" data-nav="history">History</a>
+        <a href="#/compare" data-nav="compare">Compare</a>
+        <a href="#/ab" data-nav="ab">A/B and probe</a>
+        <a href="#/load" data-nav="load">Load generator</a>
+        <a href="#/targets" data-nav="targets">Targets</a>
+        <a href="#/suites" data-nav="suites">Suites</a>
+        <a href="#/about" data-nav="about">About</a>
+      </nav>
+      <p class="sidebar-note">Loopback only. No authentication.</p>
+    </aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <footer class="statusbar">
+    <span id="status-version">perf-bench</span>
+    <span id="status-roots">roots: —</span>
+    <span id="status-message">ready</span>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

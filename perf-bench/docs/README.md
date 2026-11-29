@@ -28,6 +28,7 @@ the filesystem is the storage.
 | [implementation-plan.md](implementation-plan.md) | Ordered work packages, deliverables, definition of done, risks |
 | [qa-review.md](qa-review.md) | Critical self-review, findings, additional requirements, build-readiness checklist |
 | [operations.md](operations.md) | Install, run, service, backup, restore, retention, upgrade, troubleshooting |
+| [implementation-status.md](implementation-status.md) | What is implemented, what is verified, deliberate gaps |
 
 ## Decisions at a glance
 
