@@ -22,8 +22,9 @@ that space.
 accent        0x39c6ff   current topic, progress rail, plate border
 accent_done   0x7ee787   finished: tick and finished bar segment
 track         0x23272f   empty bar trough, progress rail track
-plate_bg      0x0b0f16   the translucent plate the panel is written on
-card_bg       0x0b0f16   intro/outro cards (same colour, opaque)
+bare_text     0x102a43   every topic label (bare layout)
+bare_bar_*    see "Layout" below -- the bar is the state model
+card_bg       0x0b0f16   intro/outro cards (opaque)
 text_primary  white      current topic only, and only bold
 text_done     0xe8eef5   finished topics
 text_upcoming 0xc4cfd9   topics that have not started
@@ -46,70 +47,62 @@ by brightness alone:
 
 | state    | weight | colour               | extra                        |
 |----------|--------|----------------------|------------------------------|
-| current  | bold   | white `text_primary`        | accent dot + accent row bar  |
-| done     | regular| 0xe8eef5 `text_done` (lightest) | accent ✓, full row bar       |
-| upcoming | regular| 0x8a95a2 `text_upcoming` (dimmest) | nothing but its own bar  |
+| current  | bold   | white `text_primary`        | accent dot + accent row bar + 2 px outline |
+| done     | regular| 0xf7faff `text_done` (lightest) | accent ✓ + 2 px outline, no row bar |
+| upcoming | regular| 0x919dab `text_upcoming` (dimmest) | 1 px subtle outline (`@0.32`), no row bar |
 
-Brightness order is upcoming < done < current.  The dim colour is not chosen to
-clear 4:1 against the plate — nothing at that size does — it is chosen to stay
-*findable*: `palette.min_upcoming_contrast` (1.35:1) is the floor, and the probe
-also requires upcoming rows to measure at most 0.8× a finished row, so the
-recession is measured rather than declared (see "Row states" and "Legibility").
-A row gets
-a mark only for something that happened: a dot while it is on screen, a tick
-once it is over.  An upcoming row has no mark at all — a row of empty markers
-carries no information and reads as noise.
+Brightness order is upcoming < done < current.  Per-row progress bars are drawn
+**only under the active row**: drawing 25 horizontal track bars at once created
+a heavy venetian-blind grid across the panel, and using a 2 px dark outline on
+dim upcoming text made the glyphs look hollow ("inverted outline") over a bright
+canvas.  Giving upcoming rows a gentle 1 px `@0.32` outline and omitting inactive
+row bars makes the panel airy and calm while keeping the active topic unmistakable.
 
 ---
 
-## The plate
+## Layout: timecode, label, thin bar (no card)
 
-The dashboard is written on a **rounded, translucent plate**, not directly on
-the video:
+The topic column is drawn **straight on the video**.  There is no plate, no
+backdrop rectangle and no per-row colour coding:
 
 ```
-dashboard.plate_alpha   0.66   how opaque the plate is (0.34 of the lecture shows through)
-dashboard.plate_radius  22     corner radius in px
-dashboard.plate_bg      0x14191f
-dashboard.plate_border_w     2      accent border, separates plate from the grey canvas
-dashboard.plate_border_alpha 0.85
-dashboard.rail_inset    4      the accent border doubles as the progress rail, inset px
-dashboard.plate_png     render/panel_plate.png   generated, do not hand-edit
+dashboard.plate           false          true = the old rounded card (kept)
+dashboard.timecode        true           0:04:16 to the left of every label
+dashboard.timecode_fontsize 14          one px smaller than the label
+dashboard.timecode_gap   16             px between the timecode column and the label
+dashboard.row_bar_h      2              the bar under every row
+palette.bare_text         0x102a43      ONE colour for every label
+palette.bare_halo         0xffffff@0.42 1 px halo, so thin stems survive dark video
+palette.bare_bar_track    0x8fa0b2@0.22 empty bar: visible, but quieter than the text
+palette.bare_bar_fill     0x0b63c4      the playing topic's bar
+palette.bare_bar_done     0x2f4f75      a finished topic's bar, painted fully
 ```
 
-Two non-obvious things about it:
+Why each number:
 
-1. **The PNG is generated with premultiplied alpha** (`make_plate.py`).
-   ffmpeg's `overlay` blends `out = in*(1-a) + over`, i.e. straight alpha.
-   A PNG authored with plain (non-premultiplied) alpha makes the plate 26 %
-   darker than the authored alpha, and the border colour bleeds into the
-   corners.  Never replace `panel_plate.png` with a hand-drawn PNG; regenerate
-   it so the premultiplication stays correct.
-2. **The rounded corners are why the plate is not a `drawbox`.**  drawbox has
-   no radius.  A PNG overlaid with `eof_action=repeat` and `format=auto` is how
-   a rounded rectangle gets into the filter graph, and `format=auto` matters
-   because `overlay`'s own `format` option has its own enum and rejects
-   `yuva420p` with an error that looks unrelated.
+* **One dark slate for every label.**  A mid grey cannot work: it fails on the
+  white Paint canvas (244) and on dark video at once.  `0x102a43` measures
+  **13.3:1** on the canvas and **11.7:1** over a busy test pattern; white text
+  measures 1.1:1 on the canvas and is not an option, whatever it does on dark
+  frames.  The 1 px `bare_halo` is nearly the page colour, so it is invisible on
+  a light background and buys contrast where the video goes dark.
+* **State is the bar, not the colour.**  An empty track means "not reached", a
+  partially filled bar means "playing now", a full bar means "finished".  The
+  live row is also bold — weight is not colour, so the "all labels look the same"
+  rule holds.
+* **The bar spans the label column, not the label's own width.**  Measured
+  per-label bars make "half filled" mean a different number of pixels on every
+  line; a consistent ruler is what makes a fraction readable.
+* **Track alpha 0.22.**  At 0.55 the 25 empty tracks read as ruled table lines
+  and the panel looked like the grey card again, only striped (GOTCHAS 51).
+* **The timecode column is measured**, from the widest timecode the episode will
+  print, so it does not shift when a topic crosses the hour mark.
 
-`plate_alpha` is the dial that decides how much of the lecture you can see
-behind the panel.  0.66 was chosen because the lecturer's canvas is a nearly
-flat grey: at 0.66 the plate reads as one solid object, and the third that
-bleeds through still tells you the plate is floating rather than painted on.
-
-The other half of that decision is `plate_bg`.  It used to be a very dark navy
-(0x0b0f16); with the pills gone, the plate *is* the text's background, so it was
-lightened to a neutral grey (0x14191f) — a lighter base is what buys the
-transparency back.  Measured: at 0.66 on 0x14191f the labels read 5.05:1 on a
-flat canvas and 4.89:1 over a busy moving pattern; at 0.62 on 0x0b0f16 the same
-text measured 3.59:1 and failed.  Dropping `plate_alpha` further without
-lightening `plate_bg` is the failure mode, and `probe_dashboard.py` is what
-catches it.
-
-`plate_radius` is deliberately large relative to the 320 px width (22 px ≈
-7 % of the width) so the plate reads as a card, not as a rectangle with
-mitered corners.
-
----
+The plated layout is still selectable (`dashboard.plate: true`) for a future
+episode recorded over a bright slide deck, where text genuinely needs a
+backdrop. `make_plate.py`, `plate_alpha`, `plate_radius`, `plate_bg` and the
+three-colour row hierarchy (`text_upcoming` / `text_done` / `text_primary`) all
+belong to that path and are still measured by the plated probe.
 
 ## No per-row pills
 
@@ -179,11 +172,11 @@ dashboard.layout    right_column
 dashboard.panel_x   1600     plate left edge
 dashboard.panel_w   290      plate width (right edge x=1890, i.e. 30 px of margin
                              to the screen edge -- see "Margin to the frame edge")
-dashboard.panel_y   77       plate top edge (lowered 15 px on request; the plate
-                             still covers the same 340.4 s of browser activity)
-dashboard.panel_h   896      plate height
-dashboard.list_y    167      first topic row (moves with panel_y: the header band
-                             between them is what the plate's hairline divides)
+dashboard.panel_y   118      top of the column (below the editor's tab strip: at 77 the
+                             clock was drawn over the tabs and could not be read)
+dashboard.panel_h   856      column height (bottom edge stays at y=974)
+dashboard.list_y    200      first topic row (moves with panel_y: the header band
+                             between them is what the hairline divides)
 dashboard.row_h     34       row pitch; render.py grows or shrinks it to fill the plate
 dashboard.row_h_max 44       never taller than this, even with two topics
 dashboard.row_bottom_clear 16  rows stop this far above the plate's bottom edge
@@ -247,7 +240,7 @@ fonts being preinstalled.
 The plate is not drawn when the lecturer is using that part of the screen:
 
 ```
-dashboard.visible_ink_share      0.015  share of ink in the plate rect that hides it
+dashboard.visible_ink_share      0.02   share of *structure* in the column rect that hides it
 dashboard.gate_pad_source        1.0    s of slack around each detected occupancy stretch
 dashboard.gate_merge_source      4.0    s: occupancies closer than this merge
 dashboard.gate_min_visible_source 6.0   s: shorter clear stretches are swallowed (anti-flicker)
@@ -258,7 +251,14 @@ dashboard.gate_min_hidden_source   2.0   s: shorter occupancies are ignored
 
 `scripts/panel_gates.py` measures occupancy from the 2 fps thumbnails
 (`work/thumbs2fps.npy`) and writes `edit/panel_gates.json` in **edited**
-seconds.  `render.py` ANDs those windows into every dashboard filter's
+seconds.
+
+Occupancy is **structure**, not darkness: the share of the column rectangle that
+deviates from that rectangle's own median luminance by more than 25 levels.  The
+old measure ("pixels darker than 110") missed light-coloured dialogs, so the
+panel was drawn on top of an open Paint property sheet (measured at edited
+t=7110 s).  A flat area of *any* colour scores ~0 and stays visible — which is
+correct, the panel is readable on a flat pale-blue canvas.  `render.py` ANDs those windows into every dashboard filter's
 `enable` expression, so plate, border, clock, labels, ticks and bars all
 vanish and reappear together — no half-drawn panel.
 
@@ -309,30 +309,58 @@ looks like a setting but is never used is worse than no key.)
 
 ### The credit line
 
-At the bottom of the outro card, in smaller type and a different colour:
+At the bottom of the outro card, in smaller type than the recap list above it.
+It is one line of text and **two pieces of ink**:
 
 ```
-cards.footer_text      "Видео обработано с помощью ИИ: https://github.com/…/video-editing"
+cards.footer_text      "Видео обработано с помощью ИИ:"      grey, roman
+cards.footer_url       "https://github.com/…/video-editing"  blue, italic
+cards.footer_gap       28      px of empty plate between the two segments
 cards.footer_fontsize  20      vs 26 px for the recap list above it
 cards.footer_color     0x9aa8b6
+cards.footer_url_color 0x79c0ff
 cards.footer_y         1008    bottom of the card, clear of the card text
 ```
 
-Three properties, and each is a rule rather than a taste:
+Three properties, each with a number behind it:
 
-- **smaller than the recap list and a different colour** — it is a credit, not
-  content, and it must not compete with the topics above it.  20 px against 26 px
-  and a desaturated grey does that.
-- **still legible** — 7.9:1 against the card background (`0x0b0f16`).  "Small and
-  dim" that nobody can read is not a credit; the colour is measured, not eyeballed.
-- **burned into the video, not added as metadata** — a description can be stripped
-  by re-encoding or re-uploading; a burned line survives.  The same URL is also in
-  the generated YouTube description, where it is clickable.
+| property | how | measured |
+|---|---|---|
+| smaller than the topic list | 20 px against the list's 26 px | ink 1794 + 4295 px vs ~9000 px for a recap line |
+| readable over a moving background | grey `0x9aa8b6` with a 2 px outline `0x141c26` | 7.29:1 against the card, gate 2.0 against the busiest frame |
+| unlike the list, and unlike its own prefix | italic + link colour + a physical gap | slant 11.1°, B−R = 77 vs 17 for the prefix, gap 32 px |
 
-`render.outro_footer()` computes the box (text, size, y, colour) and
-`verify_output.py` measures that same box, so a footer that moved off the card or
-shrank into illegibility fails the run instead of shipping.  `footer_y` is checked
-against both the frame height and the card text above it.
+**Two pieces, not one string.** A URL printed in the same grey as the prefix is
+one smear: nothing separates "what this is" from "where to go".  So the prefix
+and the link get different shape (roman/italic) and different hue (grey/blue),
+and they are separated by `footer_gap` pixels of plate rather than by spaces
+typed into the text — a gap you can measure as a run of blank columns is a
+setting, a run of spaces is a coincidence.  One `drawtext` carries one font and
+one colour, which is why there are two of them.
+
+**The italic had to be built — and stripped of vertical roman bytecode hints.**
+Manrope ships no italics at all.  `scripts/make_italic_font.py` shears the
+outlines by **7.5°** (a clean UI oblique rather than an aggressive 11° slant),
+adds **+2.5 % UPM (+50 units) tracking** to `hmtx` advance widths, updates
+each glyph's `lsb` to its sheared `xMin`, and **strips TrueType bytecode hinting
+tables (`fpgm`, `prep`, `cvt `) plus per-glyph instructions**.  Why strip hints:
+Manrope's TrueType instructions were authored for vertical stems; when FreeType
+executed those vertical grid-fitting hints on sheared outlines at 20 px, it
+snapped adjacent letters onto the same pixel column (`tt`, `ti`, `1/` collided
+in `https://github.com/timoti1/...`).  With bytecode hints removed and FreeType
+auto-hinting cleanly at 7.5°, the URL reads with uniform kerning (`+8.9°`
+measured stroke slant, 9.42:1 contrast).
+
+**Blue is a distinguishability number, not a taste.** The gate is B−R ≥ 40 and
+the footer measures 77 against the prefix's 17.  The panel's own blue is B−R =
+17, so a grey URL and the plate behind it are the same colour by that metric,
+and a link has to beat the surface it sits on.
+
+`render.outro_footer()` returns the two segments (text, font, colour, x, w) and
+`verify_output.py` measures the same boxes: ink, contrast, OCR, gap, blueness
+and slant.  `footer_y` is checked against both the frame height and the card
+text above it.  The slant is measured on strokes, not on the line's ink
+distribution — see GOTCHAS 42.
 
 ---
 
@@ -372,22 +400,38 @@ test renders only — dashboard text visibly smears at QP 30 in motion.
 
 The look is not a matter of taste here, because the dashboard has to survive a
 2-hour lecture on a small laptop screen.  `scripts/probe_dashboard.py` encodes
-the real dashboard over (a) a flat canvas colour and (b) a busy moving pattern
-and asserts:
+the real dashboard over (a) a flat canvas colour and (b) a busy moving pattern,
+and asserts different things depending on the layout.
+
+**Bare layout (`dashboard.plate: false`, default)** — `bare_main()`:
+
+- label contrast against the surface it is drawn on, measured from the frame
+  with no dashboard: ≥ 4.5:1 on the canvas (13.31:1 measured);
+- for the rows a viewer reads — the live row and the finished ones above it —
+  tesseract reads the label back, on both backgrounds (10/10);
+- **every timecode reads back** as `digit:digit digit` — a row without its time
+  is a row you cannot jump to;
+- the bar states, measured by fill hue per column: `done = 1.00`,
+  `current = 0.10..0.95`, `upcoming = 0.00` (measured 1.00 / 0.50 / 0.00).
+
+**Plated layout (`dashboard.plate: true`)** — the original probe:
 
 - corners of the plate are actually transparent (rounded, not square);
 - effective alpha measured from a clean patch within 0.05 of `plate_alpha`;
 - edge contrast ≥ 4:1 — the glyph against the 2 px outline around it — on both
   backgrounds (this is what broke when the pills went away, and what the outline
   buys: 1 px instead of 2 px gives 3.59:1).  It is not the text/plate number, which
-  is 2.3:1; see "Legibility" for why both are reported;
-- for the rows a viewer reads — the live row and the finished ones above it —
-  tesseract reads the label back, on both backgrounds;
-- for rows not reached yet: there is ink, it is above
-  `palette.min_upcoming_contrast`, and it measures ≤ 0.8× a finished row.  They
-  are deliberately faint, so holding them to the same bar as the live row would
-  fail the design instead of the defect;
-- nothing is drawn inside the rounded corner squares.
+  is 2.3:1;
+- tesseract reads the live and finished rows back on both backgrounds;
+- upcoming rows carry ink above `palette.min_upcoming_contrast` and measure
+  ≤ 0.8× a finished row.
 
-Run it after every `style.json` change; it costs half a minute and it is the
-only thing standing between a typo and a 21-minute render.
+`verify_output.py` repeats the parts that can only be checked on the encoded
+file: OCR of the clock and three rows at four timestamps, the per-row bar fills
+(1.00 / partial / 0.00), and — for the bare layout — that the panel rectangle is
+*not* covered (mean |diff| < 12 against the source, with ≥ 0.4 % of pixels
+changed by the ink).  For the plated layout it checks the opposite: the plate is
+present where the screen is free and absent inside the gate windows.
+
+Run the probe after every `style.json` change; it costs half a minute and it is
+the only thing standing between a typo and a 21-minute render.

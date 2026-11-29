@@ -30,7 +30,10 @@ import render
 import numpy as np
 from PIL import Image, ImageDraw
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project as PR                                              # noqa: E402
+
+ROOT = PR.ROOT
 
 
 def rgb(hexcolor):
@@ -41,9 +44,12 @@ def rgb(hexcolor):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-o", "--out", default=None)
+    PR.add_episode_flag(ap)
     a = ap.parse_args()
+    PR.apply_episode_flag(a.episode)
+    print(PR.banner("make_plate"))
 
-    st = json.load(open(os.path.join(ROOT, "edit/style.json"), encoding="utf-8"))
+    st = PR.load_style()
     d = st.get("dashboard", {})
     p = st.get("palette", {})
 
@@ -53,7 +59,10 @@ def main():
     alpha = d.get("plate_alpha", 0.78)
     border_alpha = d.get("plate_border_alpha", 0.85)
     border_w = int(d.get("plate_border_w", 2))
-    out = a.out or os.path.join(ROOT, d.get("plate_png", "render/panel_plate.png"))
+    # plate_png is stored relative to the episode: each episode gets its own
+    # plate, so re-cutting one never rewrites another's.
+    plate = d.get("plate_png", "render/panel_plate.png")
+    out = a.out or (plate if os.path.isabs(plate) else PR.ep(plate))
 
     fill = rgb(p.get("plate_bg", p.get("panel_bg", "0x10141b")))
     accent = rgb(p.get("accent", "0x39c6ff"))

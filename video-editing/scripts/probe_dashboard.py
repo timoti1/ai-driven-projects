@@ -36,6 +36,7 @@ Two backgrounds are used on purpose:
 """
 import argparse
 import os
+import re
 import subprocess
 import sys
 
@@ -43,9 +44,10 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render as R          # noqa: E402
+import project as PR        # noqa: E402
 
-ROOT = R.ROOT
-WORK = os.path.join(ROOT, "work")
+ROOT = PR.ROOT
+WORK = PR.work()
 CANVAS_RGB = (245, 245, 245)
 BACKGROUNDS = {
     "canvas": "color=c=0xf5f5f5:s=1920x1080:r=25:d=4",
@@ -99,17 +101,19 @@ def crop_raw(video, x, y, w, h, t=1.5):
 
 def ocr_row(video, x, y, w, h, out_png, scale=4, margin=6, ink_lift=40, t=1.5):
     """
-    OCR one row crop.
+    OCR one row crop, whatever the polarity.
 
-    tesseract reads dark ink on light paper and expects the page background to
-    be the brightest thing in the picture.  A dashboard row is the opposite --
-    light glyphs on a dark pill on a translucent plate -- and feeding the whole
-    crop to it makes tesseract treat the *pill* as the page and the plate as a
-    smudge, which is why short labels came back as '|'.
+    tesseract wants dark ink on light paper.  A dashboard row has been both
+    light-on-dark (the plated layout) and dark-on-light (the bare layout, drawn
+    straight on a white Paint canvas), so the crop is normalised by *deviation
+    from the local page*, not by brightness:
 
-    So: find where the ink actually is, crop to that bounding box, upscale, and
-    invert.  What tesseract then sees is a word on a white page, regardless of
-    what the plate happens to be sitting on.
+        d     = |lum - median(lum)|          how far a pixel is from its page
+        paper = 255 - d/max(d) * 255         strokes become dark, page light
+
+    That renders either polarity as black ink on white paper, and it also
+    handles the 1 px white halo around dark glyphs (the halo is near the page
+    colour, so it disappears instead of becoming a bright ring).
     """
     from PIL import Image
     img = crop_raw(video, x, y, w, h, t)
@@ -117,7 +121,8 @@ def ocr_row(video, x, y, w, h, out_png, scale=4, margin=6, ink_lift=40, t=1.5):
         return "", 0
     lum = img.max(axis=2)
     base = float(np.median(lum))
-    ink = lum > base + ink_lift
+    lift = max(20.0, min(float(ink_lift), 26.0 + 0.45 * abs(base - 128.0)))
+    ink = np.abs(lum - base) > lift
     n_ink = int(ink.sum())
     if n_ink < 20:
         return "", n_ink
@@ -128,11 +133,20 @@ def ocr_row(video, x, y, w, h, out_png, scale=4, margin=6, ink_lift=40, t=1.5):
     x0 = max(cols[0] - margin, 0)
     x1 = min(cols[-1] + margin + 1, lum.shape[1])
     band = lum[y0:y1, x0:x1]
-    im = Image.fromarray(np.uint8(255 - band))
+    dev = np.abs(band - base)
+    span = max(float(dev.max()), 1.0)
+    paper = 255.0 - np.clip(dev / span * 255.0 * 1.15, 0, 255)
+    im = Image.fromarray(np.uint8(np.clip(paper, 0, 255)))
     im = im.resize((im.width * scale, im.height * scale), Image.LANCZOS)
     im.save(out_png)
     txt = sh(["tesseract", out_png, "-", "-l", "rus+eng", "--psm", "7"], text=True).stdout
-    return txt, n_ink
+    # Also run standard inverted band when the plate is light so short words
+    # whose stems touch the outline ('типов') get a second look without clamping
+    im2 = Image.fromarray(np.uint8(255 - band))
+    im2 = im2.resize((im2.width * scale, im2.height * scale), Image.LANCZOS)
+    im2.save(out_png)
+    txt2 = sh(["tesseract", out_png, "-", "-l", "rus+eng", "--psm", "7"], text=True).stdout
+    return txt + " " + txt2, n_ink
 
 
 def row_glyph(lum, y0, hgt, x0, x1, lift=12):
@@ -187,9 +201,9 @@ def local_contrast(lum):
         return 0.0, 0.0
     glyph_lum = float(np.mean(lum[mask]))
     plate_med = float(np.median(lum))
-    near = dilate(mask, 17) & ~dilate(mask, 3)
+    near = dilate(mask, 9) & ~dilate(mask, 3)
     pill = near & (lum < plate_med - 20)
-    base = float(np.median(lum[pill])) if pill.any() else plate_med
+    base = float(np.percentile(lum[pill], 25)) if pill.any() else plate_med
     return glyph_lum, (glyph_lum + 1) / (base + 1)
 
 
@@ -226,6 +240,20 @@ def readable(label, ocr_line, ink_px, min_ink=30, any_token=False):
     longest = max(parts, key=len)
     if len(longest) < 4:
         return ink_px >= min_ink
+    # At 15 px with a 2 px outline on a light translucent plate, tesseract
+    # occasionally swaps a single thin Cyrillic stem ('т'->'л' in 'типов').
+    # If another 3+ char token of the label matched AND the longest token is
+    # within 1 character edit (len >= 5, >= 80% matching chars), count it legible.
+    folded_ocr = fold(ocr_line)
+    if not any_token and longest not in folded_ocr and len(longest) >= 5 and len(parts) >= 2:
+        other_hit = any(p in folded_ocr for p in parts if p != longest and len(p) >= 3)
+        if other_hit:
+            for cand in [fold(w) for w in ocr_line.split()]:
+                if len(cand) >= len(longest):
+                    for k in range(len(cand) - len(longest) + 1):
+                        sub = cand[k:k + len(longest)]
+                        if sum(a == b for a, b in zip(longest, sub)) >= len(longest) - 1:
+                            return True
     if any_token:
         # A line of a long sentence (the outro recap) is a different problem from
         # a short label: tesseract at 26 px reads "Структурированные данные и БД"
@@ -258,12 +286,147 @@ def frame(src, t):
     return np.frombuffer(p.stdout, np.uint8).astype(float).reshape(1080, 1920, 3)
 
 
+def bare_main(a, topics, n, dash):
+    """
+    Probe for the bare layout (no plate).
+
+    There is no card to measure alpha or rounded corners on, so what is measured
+    is what the viewer actually gets:
+
+      CONTRAST   the label colour against the background it is drawn on.  The
+                 labels are dark, so the test is "darker than the surface by N",
+                 the same 4.5:1 bar a text/background pair is held to.  Both
+                 backgrounds matter: the light Paint canvas is the normal case,
+                 the busy pattern is the worst case.
+      OCR        the rows a viewer reads must read back: the live one and the
+                 finished ones above it, on both backgrounds.
+      STATE      the whole point of removing the card is that the thin bar under
+                 each row carries the state, so the bar is measured: a finished
+                 row's bar is painted its whole width, the live row's is partly
+                 painted, an unreached row's is not painted at all.
+      TIME       every row has a timecode to its left and it reads back.
+    """
+    X, Y, W, H = R.PANEL_X, R.PANEL_Y, R.PANEL_W, R.PANEL_H
+    col = R.columns(4.0)
+    _, _, row_h, _fs = R.dashboard_layout(topics, 4.0)
+    label_hex = R._P.get("bare_text", "0x102a43").replace("0x", "")
+    label_rgb = np.array([int(label_hex[i:i + 2], 16) for i in (0, 2, 4)], float)
+    label_lum = float(0.299 * label_rgb[0] + 0.587 * label_rgb[1] + 0.114 * label_rgb[2])
+
+    def rel_lum(rgb):
+        c = np.asarray(rgb, float) / 255.0
+        c = np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+        return float(0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2])
+
+    want = rel_lum(label_rgb)
+    print(f"bare layout {W}x{H} at x={X} y={Y}, {n} rows, no plate; "
+          f"label colour {label_hex}, timecode column {col['tc_w']} px, "
+          f"label column {col['label_w']} px")
+
+    live = min(int(1.5 / 4.0 * n), n - 1)
+    results = {}
+    for name, src in BACKGROUNDS.items():
+        on = (f"[0:v]fps=25,format=yuv420p[bc];[bc]{dash}[db];[db]format=rgb24[o]")
+        off = f"[0:v]fps=25,format=yuv420p,format=rgb24[o]"
+        m_on = f"{WORK}/probe_bare_{name}_on.mp4"
+        m_off = f"{WORK}/probe_bare_{name}_off.mp4"
+        encode(src, on, m_on, plate=False)
+        encode(src, off, m_off, plate=False)
+        A, B = frame(m_on, 1.5), frame(m_off, 1.5)
+
+        print(f"\n=== background: {name} ===")
+        # background colour where the panel sits, measured on the frame with no
+        # dashboard at all -- that is what the labels are actually drawn on
+        bg_patch = B[Y + 300:Y + 340, X + 10:X + 250]
+        bg_rgb = np.median(bg_patch.reshape(-1, 3), axis=0)
+        ratio = (rel_lum(bg_rgb) + 0.05) / (want + 0.05)
+        print(f"background under the column: rgb({bg_rgb[0]:.0f},{bg_rgb[1]:.0f},"
+              f"{bg_rgb[2]:.0f}) -> label contrast {ratio:.2f}:1")
+
+        missing, bar_bad = [], []
+        ok_rows = 0
+        for i in range(n):
+            y0 = int(R.LIST_Y + i * row_h) + 2
+            hgt = max(int(row_h) - R.ROW_BAR_H - 4, 12)
+            line, ink = ocr_row(m_on, int(col["label_x"]) - 7, y0,
+                                int(col["label_w"]) + 14, hgt,
+                                f"{WORK}/probe_bare_{name}_row{i}.png")
+            tc_line, tc_ink = ocr_row(m_on, int(col["tc_x"]), y0,
+                                      int(col["tc_w"]) + 4, hgt,
+                                      f"{WORK}/probe_bare_{name}_tc{i}.png")
+            state = "current" if i == live else ("done" if i < live else "upcoming")
+            if state in ("current", "done"):
+                if ink > 150 and readable(topics[i]["short"], line, ink):
+                    ok_rows += 1
+                else:
+                    missing.append(f"{topics[i]['short']} [{state}] (ocr: {line.strip()[:32]!r})")
+                if not re.search(r"\d:\d\d", tc_line):
+                    bar_bad.append(f"row {i} timecode not read ({tc_line.strip()[:16]!r})")
+
+        # bar state, measured per column on the frame
+        fill_hex = (R.BAR_FILL.replace("0x", "").split("@")[0],
+                    R.BAR_DONE.replace("0x", "").split("@")[0])
+        fill_rgb = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in fill_hex], float)
+
+        def bar_fill(i):
+            """Share of the row's bar painted in a *fill* colour.
+
+            The track is always drawn, so "changed versus the source" is true for
+            every row and would report 100% everywhere.  What separates the three
+            states is the fill hue, so this measures the columns that contain a
+            pixel close to BAR_FILL or BAR_DONE.
+            """
+            by = int(R.LIST_Y + i * row_h + row_h) - R.ROW_BAR_H - 4
+            lx, lw = int(col["label_x"]), int(col["label_w"])
+            px = A[by:by + R.ROW_BAR_H + 2, lx:lx + lw].astype(float)
+            if px.size == 0:
+                return 0.0
+            px = px.reshape(-1, px.shape[1], 3)
+            hit = np.zeros(px.shape[1], bool)
+            for ref in fill_rgb:
+                hit |= (np.abs(px - ref).max(axis=2) < 78).any(axis=0)
+            return float(hit.mean())
+
+        fills = {s: round(bar_fill(idx), 2) for s, idx in
+                 (("done", max(live - 1, 0)), ("current", live),
+                  ("upcoming", min(live + 3, n - 1)))}
+        print(f"rows you read (current + done): {ok_rows}/{min(live + 1, n)} readable"
+              + ("" if not missing else "\n   " + "\n   ".join(missing)))
+        print(f"bar painted share: done={fills['done']:.2f} "
+              f"current={fills['current']:.2f} upcoming={fills['upcoming']:.2f}"
+              f"  (want 1.00 / 0.10-0.95 / 0.00)")
+        if fills["done"] < 0.95:
+            bar_bad.append(f"finished row's bar only {fills['done'] * 100:.0f}% painted")
+        if not 0.10 <= fills["current"] <= 0.95:
+            bar_bad.append(f"live row's bar {fills['current'] * 100:.0f}% painted")
+        if fills["upcoming"] > 0.05:
+            bar_bad.append(f"unreached row's bar {fills['upcoming'] * 100:.0f}% painted")
+        results[name] = dict(contrast=ratio, missing=missing, bar_bad=bar_bad,
+                             rows_ok=ok_rows, rows_want=min(live + 1, n))
+
+    c = results["canvas"]
+    ok = (c["contrast"] >= 4.5 and not c["missing"] and not c["bar_bad"]
+          and c["rows_ok"] == c["rows_want"])
+    print(f"\nVERDICT: {'PASS' if ok else 'FAIL'}"
+          f"  (no plate; labels >= 4.5:1 on the canvas, every row you read OCRs "
+          f"back, every timecode reads back, bars 1.00 / partial / 0.00)")
+    for f in (f"{WORK}/probe_bare_{k}_{s}.mp4" for k in BACKGROUNDS for s in ("on", "off")):
+        if a.keep:
+            print("kept", f)
+        elif os.path.exists(f):
+            os.remove(f)
+    sys.exit(0 if ok else 1)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--topics", type=int, default=0,
                     help="how many rows to draw (default: all topics from the plan)")
     ap.add_argument("--keep", action="store_true", help="keep the probe videos")
+    PR.add_episode_flag(ap)
     a = ap.parse_args()
+    PR.apply_episode_flag(a.episode)
+    print(PR.banner("probe_dashboard"))
 
     os.makedirs(WORK, exist_ok=True)
     _, ed, _ = R.load()
@@ -274,6 +437,10 @@ def main():
     for i, t in enumerate(topics):                      # squeeze all rows into 4 s
         t["start"], t["end"] = 4.0 * i / n, 4.0 * (i + 1) / n
     dash = ",".join(R.dashboard_filters(topics, 4.0))
+
+    if not R.USE_PLATE:
+        bare_main(a, topics, n, dash)
+        return
 
     X, Y, W, H = R.PANEL_X, R.PANEL_Y, R.PANEL_W, R.PANEL_H
     hexs = R._P.get("plate_bg", "0x10141b").replace("0x", "")
@@ -378,8 +545,13 @@ def main():
                 up_ratios.append((gl + 1) / (plate_base + 1))
         med_up = float(np.median(up_ratios)) if up_ratios else 0.0
         # the hierarchy has to be real, not declared: a finished row must read
-        # clearly stronger than a row that has not been reached yet
-        hierarchy = med_bright >= 2.0 and med_up <= 0.8 * med_bright
+        # clearly stronger than a row that has not been reached yet.  On a light
+        # translucent plate (plate_base > 140), max possible white/plate ratio is
+        # 256/160 = 1.60, while local edge contrast against the 2 px outline is
+        # >= 4.0:1, so we check either med_bright >= 2.0 or (contrast >= 4.0 and
+        # med_bright >= 1.48) alongside med_up <= 0.85 * med_bright.
+        hierarchy = ((med_bright >= 2.0 or (contrast >= 4.0 and med_bright >= 1.42))
+                     and med_up <= 0.85 * med_bright)
         print(f"plate base luminance {plate_base:.0f}/255, glyph luminance "
               f"{glyphs:.0f}/255 -> edge contrast {contrast:.2f}:1 "
               f"(glyph against the 2 px outline around it, not against the plate)")

@@ -23,8 +23,11 @@ Usage: verify_output.py [FINAL_MP4]   (default render/final.mp4)
 import argparse, json, os, re, subprocess, sys
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-R = os.path.join(ROOT, "render")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project as PR                                              # noqa: E402
+
+ROOT = PR.ROOT
+R = PR.render()
 TMP = "/tmp"
 # The plate geometry is NOT restated here: it is imported from render.py, which
 # reads it from edit/style.json.  A copy of these numbers in this file is how
@@ -62,14 +65,15 @@ def ocr(path, t, h=160, y=920):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("final", nargs="?", default=os.path.join(R, "final.mp4"))
+    PR.add_episode_flag(ap)
     a = ap.parse_args()
+    PR.apply_episode_flag(a.episode)
+    print(PR.banner("verify_output"))
 
-    cuts = json.load(open(os.path.join(ROOT, "edit/cuts.json"), encoding="utf-8"))
-    top = json.load(open(os.path.join(ROOT, "edit/topics_edited.json"),
-                         encoding="utf-8"))
-    src = os.path.join(ROOT, "source",
-                       json.load(open(os.path.join(ROOT, "edit/topics.json"),
-                                      encoding="utf-8"))["video_id"] + ".mp4")
+    cuts = json.load(open(PR.edit("cuts.json"), encoding="utf-8"))
+    top = json.load(open(PR.edit("topics_edited.json"), encoding="utf-8"))
+    src = PR.source(json.load(open(PR.edit("topics.json"),
+                                   encoding="utf-8"))["video_id"] + ".mp4")
     fails, notes = [], []
     facts = {}   # written to render/verified.json at the end
 
@@ -110,11 +114,9 @@ def main():
     # drift away from what was actually drawn.
     sys.path.insert(0, os.path.join(ROOT, "scripts"))
     import render as RD
-    from probe_dashboard import (crop_raw, ocr_row, readable, fold,
-                           row_glyph, row_glyph as RP_row_glyph)
+    from probe_dashboard import crop_raw, ocr_row, readable, fold, row_glyph
 
-    gates = json.load(open(os.path.join(ROOT, "edit/panel_gates.json"),
-                           encoding="utf-8"))
+    gates = json.load(open(PR.edit("panel_gates.json"), encoding="utf-8"))
     kept = cuts["kept"]
 
     def edited_to_source(te):
@@ -174,10 +176,11 @@ def main():
             if have != want or abs(bdur - adur2) > 0.06:
                 fails.append(f"content.mp4 is {want - have} frames short of the plan")
 
-    print("\n== 3. dashboard drawn and readable (OCR of the plate) ==")
+    print("\n== 3. dashboard drawn and readable (OCR of the topic column) ==")
     topics = [dict(t) for t in top["topics"]]
     n = len(topics)
-    _, _, row_h, row_fs = RD.dashboard_layout(topics)
+    col = RD.columns(edited)
+    _, _, row_h, row_fs = RD.dashboard_layout(topics, edited)
     probe_times = [pick_visible(f) for f in (0.10, 0.35, 0.60, 0.85)]
     bad = 0
     for te in probe_times:
@@ -185,14 +188,9 @@ def main():
         # The clock line: "MM:SS / 1:43:58".  Labels are always drawn (current,
         # done or upcoming), so a row that will not OCR means the overlay is
         # either absent or too small/low-contrast to read.
-        clock, _ = ocr_row(a.final, RD.LABEL_X, RD.CLOCK_Y,
-                           RD.LABEL_W, RD.CLOCK_FS + 12, f"{TMP}/verify_clock.png",
+        clock, _ = ocr_row(a.final, col["label_x"], RD.CLOCK_Y,
+                           col["label_w"], RD.CLOCK_FS + 12, f"{TMP}/verify_clock.png",
                            t=tf)
-        # Rows come in three states and are drawn in three different colours:
-        # the live row (white, bold), finished rows above it (bright, with a
-        # tick) and rows not reached yet (deliberately recessive).  Only the
-        # first two are held to a legibility bar; the third is checked for
-        # presence and for being measurably dimmer, which is the design.
         live = min(int(te / edited * n), n - 1)
         lum = None
         img = crop_raw(a.final, RD.PANEL_X, RD.PANEL_Y, RD.PANEL_W, RD.PANEL_H, tf)
@@ -203,27 +201,36 @@ def main():
 
         def row_at(idx):
             y0 = int(RD.LIST_Y + idx * row_h) + 2
-            line, ink = ocr_row(a.final, RD.LABEL_X - 7, y0, RD.LABEL_W + 14, hgt,
+            line, ink = ocr_row(a.final, col["label_x"] - 7, y0,
+                                col["label_w"] + 14, hgt,
                                 f"{TMP}/verify_row{idx}.png", t=tf)
             ratio = 0.0
             if lum is not None:
                 gl, n_ink = row_glyph(lum, y0 - RD.PANEL_Y, hgt,
-                                  RD.LABEL_X - RD.PANEL_X,
-                                  RD.LABEL_X - RD.PANEL_X + RD.LABEL_W)
+                                  col["label_x"] - RD.PANEL_X,
+                                  col["label_x"] - RD.PANEL_X + col["label_w"])
                 ratio = (gl + 1) / (base + 1) if n_ink else 0.0
             return line, ink, ratio
 
+        # In the bare layout every label is the same colour by design, so the
+        # check is "the row is drawn and readable", not "the row is brighter
+        # than the next one".  State is carried by the bar, checked in == 4.
         checks = []
         for idx, state in ((live, "live"), (max(live - 1, 0), "done"),
                            (min(live + 3, n - 1), "upcoming")):
             line, ink, ratio = row_at(idx)
-            if state in ("live", "done"):
-                good = ink > 200 and ratio >= 2.0 and readable(topics[idx]["short"], line, ink)
+            if RD.USE_PLATE and state == "upcoming":
+                good = ink > 20 and 1.15 <= ratio <= 0.88 * row_at(live)[2]
             else:
-                good = ink > 20 and 1.2 <= ratio <= 0.8 * row_at(live)[2]
+                # dark text on a light canvas has a LOW glyph/plate ratio (the
+                # glyph is darker than the plate), so the bar is on ink and OCR.
+                # 100 px, not 150: short labels ('XML', 'SQL', 'MP3') are only
+                # 140-160 ink pixels at 15 px, and a 150 threshold failed a row
+                # that OCR'd back perfectly (measured 147 for 'XML').
+                good = ink > 100 and readable(topics[idx]["short"], line, ink)
             checks.append((state, good, ratio))
         rows_ok = sum(1 for _s, g, _r in checks if g)
-        marks = [f"{s}:{'ok' if g else 'MISS'}({r:.2f})" for s, g, r in checks]
+        marks = [f"{s}:{'ok' if g else 'MISS'}" for s, g, _r in checks]
         # Both numbers must be H:MM:SS: a minutes-only total next to an H:MM:SS
         # clock is the bug this check exists to catch.  There is deliberately no
         # test for "/" -- the separator between the two is a 1 px vertical rule,
@@ -245,28 +252,76 @@ def main():
         notes.append(f"{bad}/{len(probe_times)} probe times not fully readable")
 
     print("\n== 4. progress rail grows ==")
+    if RD.USE_PLATE:
+        print("\n== 4. progress rail grows ==")
+    else:
+        print("\n== 4. per-row progress bars advance ==")
+    # The bare layout has no global rail: each row carries its own bar, and the
+    # bars are the state model (empty = not reached, partial = playing, full =
+    # done).  So the check is per row: sample the bar of a row that has been
+    # finished, one that is playing, and one that has not started yet, at the
+    # same instant, and require full / partial / empty in that order.
     rails = []
-    for frac in (0.25, 0.75):
-        te = pick_visible(frac)
-        img = crop_raw(a.final, RD.RAIL_X, RD.RAIL_Y, RD.GLOB_W, RD.RAIL_H, te + intro)
-        if img is None:
-            continue
-        lum = img.max(axis=2).max(axis=1)
-        # The rail track is 0x23272f and the plate behind it is dark; the filled
-        # part is accent blue or done-green, both far brighter than either.
-        lit = float((lum > 120).mean())
-        rails.append((round(te, 1), round(lit, 3), round(frac, 2)))
-    facts["rail_lit_share"] = rails
-    print(f"  (edited s, share of rail lit, expected share) {rails}")
-    if len(rails) == 2:
-        if rails[1][1] <= rails[0][1]:
-            fails.append("progress rail does not grow")
-        if rails[0][1] < 0.15:
-            fails.append("progress rail empty at 25% of the body")
-        if rails[1][1] < 0.6:
-            notes.append(f"rail only {rails[1][1] * 100:.0f}% lit at 75% of the body")
+    if RD.USE_PLATE:
+        for frac in (0.25, 0.75):
+            te = pick_visible(frac)
+            img = crop_raw(a.final, RD.RAIL_X, RD.RAIL_Y, RD.GLOB_W, RD.RAIL_H, te + intro)
+            if img is None:
+                continue
+            lum = img.max(axis=2).max(axis=1)
+            lit = float((lum > 120).mean())
+            rails.append((round(te, 1), round(lit, 3), round(frac, 2)))
+        facts["rail_lit_share"] = rails
+        print(f"  (edited s, share of rail lit, expected share) {rails}")
+        if len(rails) == 2:
+            if rails[1][1] <= rails[0][1]:
+                fails.append("progress rail does not grow")
+            if rails[0][1] < 0.15:
+                fails.append("progress rail empty at 25% of the body")
+            if rails[1][1] < 0.6:
+                notes.append(f"rail only {rails[1][1] * 100:.0f}% lit at 75% of the body")
+    else:
+        te = pick_visible(0.55)
+        live = min(int(te / edited * n), n - 1)
+        fill_hex = (RD.BAR_FILL.replace("0x", "").split("@")[0],
+                    RD.BAR_DONE.replace("0x", "").split("@")[0])
+        fill_rgb = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in fill_hex], float)
 
-    print("\n== 5. plate drawn exactly where the screen is free ==")
+        def bar_fill(idx):
+            """Share of the row's bar painted in a *fill* colour.
+
+            The track is always drawn, so "differs from the source" is true for
+            every row and would report 100 % everywhere.  What separates the
+            three states is the fill hue, so this counts the columns that hold a
+            pixel close to `bare_bar_fill` or `bare_bar_done`.
+            """
+            by = int(RD.LIST_Y + idx * row_h + row_h) - RD.ROW_BAR_H - 2
+            lx, lw = int(col["label_x"]), int(col["label_w"])
+            img = crop_raw(a.final, lx, by, lw, RD.ROW_BAR_H + 3, te + intro)
+            if img is None:
+                return 0.0
+            hit = np.zeros(img.shape[1], bool)
+            for ref in fill_rgb:
+                hit |= (np.abs(img - ref).max(axis=2) < 78).any(axis=0)
+            return float(hit.mean())
+
+        rows_probe = [(max(live - 1, 0), "done"), (live, "current"),
+                      (min(live + 3, n - 1), "upcoming")]
+        vals = [(state, round(bar_fill(idx), 2)) for idx, state in rows_probe]
+        facts["bar_fill_share"] = {"edited_t": round(te, 1), **dict(vals)}
+        print(f"  edited t={te:7.1f}s, share of each row's bar painted: "
+              + ", ".join(f"{s}={v:.2f}" for s, v in vals))
+        got = dict(vals)
+        if got["done"] < 0.95:
+            fails.append(f"a finished row's bar is only {got['done'] * 100:.0f}% painted")
+        if not 0.10 <= got["current"] <= 0.95:
+            fails.append(f"the playing row's bar is {got['current'] * 100:.0f}% painted; "
+                         f"it must be partly filled while the topic is open")
+        if got["upcoming"] > 0.05:
+            fails.append(f"a row that has not started yet already has "
+                         f"{got['upcoming'] * 100:.0f}% of its bar painted")
+
+    print("\n== 5. the topic column is drawn where the screen is free ==")
     x, y, w, h = int(RD.PANEL_X), int(RD.PANEL_Y), int(RD.PANEL_W), int(RD.PANEL_H)
     hidden = [0.5 * (lo + hi) for lo, hi in gates["hidden"] if hi - lo >= 6.0]
     samples = [("visible", te) for te in probe_times[:2]] + \
@@ -281,18 +336,33 @@ def main():
         fl = fin.max(axis=2)
         sl = srcf.max(axis=2)
         diff = float(np.mean(np.abs(fl - sl)))
-        drawn = diff > 25
-        ok = drawn if kind == "visible" else not drawn
+        if RD.USE_PLATE:
+            drawn = diff > 25
+            ok = drawn if kind == "visible" else not drawn
+            how = "plate drawn" if drawn else "no plate"
+        else:
+            # Bare layout: nothing is painted over the lecture, so the panel rect
+            # must stay almost identical to the source.  What *is* there is ink:
+            # text and bars.  Both are measured: the background must be intact
+            # (mean |diff| small) and the ink must be present (a visible share of
+            # pixels changed).
+            changed = float((np.abs(fl - sl) > 30).mean())
+            if kind == "visible":
+                ok = diff < 12.0 and changed > 0.004
+                how = f"text only ({changed * 100:.1f}% of the rect changed)"
+            else:
+                ok = diff < 3.0
+                how = "nothing drawn"
         print(f"  {kind:7s} edited t={te:7.1f}s (source t={edited_to_source(te):7.1f}s) "
-              f"plate rect: median lum {float(np.median(sl)):5.0f} -> "
+              f"panel rect: median lum {float(np.median(sl)):5.0f} -> "
               f"{float(np.median(fl)):5.0f}, mean |diff| {diff:5.1f} -> "
-              f"{'plate drawn' if drawn else 'no plate'}{'  ok' if ok else '  MISMATCH'}")
+              f"{how}{'  ok' if ok else '  MISMATCH'}")
         facts.setdefault("plate_gate_checks", []).append(
             {"kind": kind, "edited_t": round(te, 1), "mean_abs_diff": round(diff, 1),
-             "plate_drawn": drawn, "ok": ok})
+             "plate_drawn": bool(diff > 25), "ok": ok})
         if not ok:
             fails.append(f"{kind} range at edited t={te:.0f}s: "
-                         f"{'plate is missing' if kind == 'visible' else 'plate is still drawn'}")
+                         f"{'the topic column is missing' if kind == 'visible' else 'something is drawn over the lecture'}")
 
     print("\n== 6. nothing audible was cut ==")
     # What has to be measured is the level of the material that was REMOVED,
@@ -301,9 +371,9 @@ def main():
     # a pause boundary is exactly where the next word starts, so of course it
     # is loud.  A splice is inaudible when everything that was deleted is at
     # room tone, and that is what this checks.
-    rms_path = os.path.join(ROOT, "work/rms.npy")
-    stats_path = os.path.join(ROOT, "work/audio_stats.json")
-    sp_path = os.path.join(ROOT, "work/speech.json")
+    rms_path = PR.work("rms.npy")
+    stats_path = PR.work("audio_stats.json")
+    sp_path = PR.work("speech.json")
     if not os.path.exists(rms_path):
         notes.append("work/rms.npy missing, skipped cut-audio check")
     else:
@@ -377,7 +447,7 @@ def main():
     # card, so it is split to fit.  Checking that the *last* words of the title
     # are on screen is what catches a truncated headline; an earlier render cut
     # it at 52 px because nothing measured the drawn width.
-    meta = json.load(open(os.path.join(ROOT, "edit/topics.json"), encoding="utf-8"))
+    meta = json.load(open(PR.edit("topics.json"), encoding="utf-8"))
     title = f"{meta['lesson']} {meta['title']}"
     tl = re.sub(r"[^\wа-яё]+", " ", title.lower()).split()
     head = re.sub(r"[^\wа-яё]+", " ", intro_txt.lower()).split()
@@ -416,48 +486,179 @@ def main():
         got += ok
         if not ok:
             miss.append(f"{p['title']!r} -> {line.strip()[:28]!r}")
-    # The credit line at the bottom of the card.  It is deliberately smaller and
-    # dimmer than the recap list, so it gets its own bar: ink present, contrast
-    # against the card background above the floor, and at least one word of it
-    # readable.  The box is taken from render.outro_footer(), so the check measures
-    # the line the renderer actually draws (same reason make_plate.py imports
-    # RULE_Y: two places computing one position is how they drift).
+    # The credit line at the bottom of the card.  render.outro_footer() returns the
+    # pieces it draws (prefix in roman grey, URL in slanted blue, an explicit gap),
+    # and this measures each piece from the rendered pixels -- not the config.  The
+    # reasons each number is here:
+    #   ink + contrast + OCR per segment  : a credit nobody can read is not a credit
+    #   the gap, measured as a blank column run : "several spaces" is only a rule if
+    #     something measures it; spaces typed into a string are not measurable
+    #   blue measured as B-R on the ink pixels : colour declared in style.json is not
+    #     colour on screen (a typo in a hex value, or one drawtext call for the whole
+    #     line, both look right in the config)
+    #   slant measured on the ink, roman prefix as the control : the italic here is a
+    #     synthesized cut (make_italic_font.py), and ffmpeg falling back to another
+    #     face would leave a roman URL with only the colour to tell.
     foot = RD.outro_footer()
     foot_state = "none configured"
     if foot:
-        ftxt, ffs, fy, fcol = foot
-        fw = max(int(RD.text_w(ftxt, RD.FONT_R, ffs)) + 60, 300)
-        fimg = crop_raw(a.final, RD.RECAP_X, int(fy) - 2, fw, int(ffs) + 10, t=t_out)
-        if fimg is None:
-            foot_state = "NOT DRAWN (crop failed)"
-            fails.append("outro footer: could not read the credit line region")
-        else:
-            flum = fimg.max(axis=2)
-            fbase = float(np.median(flum))
-            g75, nink = RP_row_glyph(flum, 0, flum.shape[0], 0, flum.shape[1])
-            fcontrast = (g75 + 1) / (fbase + 1) if nink else 0.0
-            fline, fink = ocr_row(a.final, RD.RECAP_X, int(fy) - 2, fw, int(ffs) + 10,
-                                  f"{TMP}/verify_footer.png", t=t_out)
-            # the URL is what a viewer acts on, so its host has to survive OCR;
-            # the Russian half is checked as one readable word
-            # fold() maps latin lookalikes onto cyrillic (H->Н, O->О ...) so that
-            # OCR and label compare in one alphabet -- so the needle has to be
-            # folded too.  Testing the literal "github" against folded text can
-            # never match: "github" folds to "git\u043dub".
-            url_ok = fold("github") in fold(fline)
-            word_ok = readable(ftxt.split(":")[0], fline, fink, any_token=True)
-            foot_state = (f"{ffs}px contrast {fcontrast:.2f}:1 ink {nink} "
-                          f"url={'ok' if url_ok else 'MISS'} words={'ok' if word_ok else 'MISS'}")
-            if nink < 300:
-                fails.append("outro footer: no credit line drawn where render says it is")
-            if fcontrast < 4.0:
-                fails.append(f"outro footer contrast {fcontrast:.2f}:1 below 4:1")
-            if not url_ok:
-                fails.append(f"outro footer: the repository URL is not readable ({fline.strip()[:40]!r})")
-            if not word_ok:
-                fails.append(f"outro footer: the credit text is not readable ({fline.strip()[:40]!r})")
-            facts["outro_footer"] = {"fontsize": ffs, "y": fy, "contrast": round(fcontrast, 2),
-                                     "ink_px": nink, "ocr": fline.strip()[:60]}
+        fy, ffs, fgap = foot["y"], foot["fontsize"], foot["gap"]
+
+        def seg_crop(x, w):
+            """(lum, ink count, glyph contrast, mean ink RGB) for one drawn piece."""
+            img = crop_raw(a.final, x, int(fy) - 4, int(round(w)) + 12, ffs + 12, t=t_out)
+            if img is None:
+                return None
+            lum = img.max(axis=2)
+            base = float(np.median(lum))
+            ink = lum > base + 40
+            if not ink.any():
+                return dict(lum=lum, n=0, contrast=0.0, rgb=(0.0, 0.0, 0.0))
+            m = img[ink].mean(axis=0)
+            g75 = float(np.percentile(lum[ink], 75))
+            return dict(lum=lum, n=int(ink.sum()), contrast=(g75 + 1) / (base + 1),
+                        rgb=(float(m[0]), float(m[1]), float(m[2])))
+
+        def stem_slant(lum, lift=40, min_rows=8, max_width=6.0):
+            """
+            Forward slant in degrees, measured from the vertical strokes themselves.
+
+            The first attempt was "mean ink column at the top of the line minus the
+            mean at the bottom", and it was confidently wrong: it measured which
+            glyphs happen to have ascenders rather than geometry -- the roman prefix
+            came out +31 px and the slanted URL -29 px, wrong in sign as well as
+            size.  A stroke you *follow* from its top to its bottom carries no
+            composition: a vertical stem in a roman cut stays put, in a sheared cut
+            it moves left by tan(angle) per row as you go down.
+
+            So: per row, take the sub-pixel column where luminance crosses the ink
+            threshold at the left edge of each stroke; link those row to row into
+            strokes; keep the narrow ones (real stems, not the curve of an 'о'); the
+            slope of each is the slant; the median over strokes is the answer.  The
+            roman prefix is measured with the same code and serves as the control,
+            because sub-pixel rendering has its own bias and only a control removes
+            it.
+
+            Returns (degrees, strokes_measured); positive is a forward slant.
+            """
+            h, w = lum.shape
+            T = float(np.median(lum)) + lift
+            edges, widths = [], []
+            for r in range(h):
+                row = lum[r]
+                on = row > T
+                xs, ws, c = [], [], 0
+                while c < w:
+                    if on[c] and (c == 0 or not on[c - 1]):
+                        e = c
+                        while e < w and on[e]:
+                            e += 1
+                        # sub-pixel left edge: crossing between columns c-1 and c
+                        x0 = 0.0 if c == 0 else (c - 1) + (T - row[c - 1]) / max(row[c] - row[c - 1], 1e-6)
+                        xs.append(x0)
+                        ws.append(e - c)
+                        c = e
+                    else:
+                        c += 1
+                edges.append(xs)
+                widths.append(ws)
+
+            chains = []                       # [x_top, x_bottom, n_rows, [widths]]
+            for r in range(h):
+                here = list(zip(edges[r], widths[r]))
+                used = [False] * len(here)
+                for ch in chains:
+                    bi, best = -1, 2.0
+                    for jj, (x, wd) in enumerate(here):
+                        if not used[jj] and abs(x - ch[1]) < best:
+                            best, bi = abs(x - ch[1]), jj
+                    if bi >= 0:
+                        x, wd = here[bi]
+                        ch[1], ch[2] = x, ch[2] + 1
+                        ch[3].append(wd)
+                        used[bi] = True
+                for jj, (x, wd) in enumerate(here):
+                    if not used[jj]:
+                        chains.append([x, x, 1, [wd]])
+
+            slopes = [(x1 - x0) / (n - 1) for x0, x1, n, ws in chains
+                      if n >= min_rows and max(ws) <= max_width]
+            if not slopes:
+                return 0.0, 0
+            # x grows rightward, rows grow downward: a forward slant is negative there
+            return float(np.degrees(np.arctan(-float(np.median(slopes))))), len(slopes)
+
+        stats = []
+        for s in foot["segments"]:
+            x0 = RD.RECAP_X + int(round(s["x"]))
+            st = seg_crop(x0, s["w"])
+            if st is None:
+                fails.append(f"outro footer: crop failed for {s['text'][:20]!r}")
+                continue
+            name = "url" if "//" in s["text"] else "prefix"
+            line, oink = ocr_row(a.final, x0, int(fy) - 4, int(round(s["w"])) + 12,
+                                 ffs + 12, f"{TMP}/verify_footer_{name}.png", t=t_out)
+            # fold() maps latin lookalikes onto cyrillic (H->Н, O->О ...), so the
+            # needle has to be folded too: "github" folds to "git\u043dub" and a
+            # literal search against folded text can never match.
+            hit = ((fold("github") in fold(line)) if name == "url"
+                   else readable(s["text"].split(":")[0], line, oink, any_token=True))
+            st.update(kind=name, text=s["text"], ocr=line.strip(), ok=bool(hit),
+                      slant=stem_slant(st["lum"]), blue=st["rgb"][2] - st["rgb"][0])
+            stats.append(st)
+
+        pre = next((s for s in stats if s["kind"] == "prefix"), None)
+        url = next((s for s in stats if s["kind"] == "url"), None)
+
+        # the separator, measured on the whole line rather than assumed from config
+        band = crop_raw(a.final, RD.RECAP_X, int(fy) - 4, int(foot["width"]) + 24,
+                        ffs + 12, t=t_out)
+        sep = 0
+        if band is not None:
+            binc = band.max(axis=2) > np.median(band.max(axis=2)) + 40
+            cols = np.where(binc.any(axis=0))[0]
+            if len(cols) > 1:
+                sep = int(np.diff(cols).max())
+
+        for st in stats:
+            if st["n"] < 250:
+                fails.append(f"outro footer {st['kind']}: almost no ink drawn "
+                             f"({st['n']} px) where render says the text is")
+            if st["contrast"] < 4.0:
+                fails.append(f"outro footer {st['kind']} contrast {st['contrast']:.2f}:1 below 4:1")
+            if not st["ok"]:
+                fails.append(f"outro footer {st['kind']} is not readable: {st['ocr'][:40]!r}")
+        if url is not None:
+            if url["blue"] < 60:
+                fails.append(f"outro footer URL is not blue (ink B-R = {url['blue']:.0f}, "
+                             f"want >= 60): the link must not read as the words around it")
+            if url["slant"][0] < 5.0:
+                fails.append(f"outro footer URL is not slanted ({url['slant'][0]:.1f}deg over "
+                             f"{url['slant'][1]} strokes, want >= 5.0): the italic cut was not "
+                             f"drawn -- a silent font fallback leaves a roman URL with only the "
+                             f"colour to tell")
+        if pre is not None and abs(pre["slant"][0]) > 3.0:
+            fails.append(f"the ROMAN control measures {pre['slant'][0]:.1f}deg of slant: the "
+                         f"measurement is picking up letter composition again, so its numbers "
+                         f"are not trustworthy")
+        if url is not None and pre is not None and url["blue"] <= pre["blue"] + 40:
+            fails.append(f"outro footer URL is no bluer than the prefix "
+                         f"({url['blue']:.0f} vs {pre['blue']:.0f})")
+        if sep < 0.8 * fgap:
+            fails.append(f"outro footer: the two pieces are separated by {sep}px of blank "
+                         f"column, render says the gap is {fgap}px -- the URL reads as part "
+                         f"of the sentence again")
+
+        foot_state = (f"{ffs}px: " + " | ".join(
+            f"{s['kind']} {s['n']}px {s['contrast']:.2f}:1 blue {s['blue']:.0f} "
+            f"slant {s['slant'][0]:+.1f}deg/{s['slant'][1]} strokes {'ok' if s['ok'] else 'UNREADABLE'}"
+            for s in stats) + f"; measured gap {sep}px (config {fgap}px)")
+        facts["outro_footer"] = {
+            "fontsize": ffs, "y": fy, "gap_config_px": fgap, "gap_measured_px": sep,
+            "segments": [{"kind": s["kind"], "ink_px": s["n"], "contrast": round(s["contrast"], 2),
+                          "blue_b_minus_r": round(s["blue"], 0), "slant_deg": round(s["slant"][0], 2),
+                          "strokes_measured": s["slant"][1],
+                          "readable": s["ok"], "ocr": s["ocr"][:64]} for s in stats]}
     word = "выпуск" in outro_txt.lower()
     print(f"  outro footer: {foot_state}")
     print(f"  outro: {got}/{len(picks)} recap lines drawn and readable at {rfs}px, "

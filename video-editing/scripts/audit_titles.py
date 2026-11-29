@@ -36,6 +36,8 @@ except Exception:
     _MORPH = None
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project as PR                                              # noqa: E402
 
 # Words that carry no topical claim and are therefore not checked.
 STOP = set("""и в на с для от к о как что это не по из за про or vs a то он она
@@ -102,8 +104,9 @@ def flagged(text, spoken, anywhere, ok_stems):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    tpath = args[0] if args else os.path.join(ROOT, "edit/topics.json")
-    spath = args[1] if len(args) > 1 else os.path.join(ROOT, "work/speech.json")
+    tpath = args[0] if args else PR.edit("topics.json")
+    spath = args[1] if len(args) > 1 else PR.work("speech.json")
+    print(PR.banner("audit_titles"))
     top = json.load(open(tpath, encoding="utf-8"))
     sp = json.load(open(spath, encoding="utf-8"))
     words = sp["words"]

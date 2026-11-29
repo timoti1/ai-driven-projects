@@ -1,8 +1,28 @@
 # Pipeline
 
-Every step, in order, with the command to run.  Scripts live in `scripts/`,
-what they read is in `source/` and `work/`, what they decide is in `edit/`,
-what they render is in `render/`.
+Every step, in order, with the command to run.  Scripts live in `scripts/`
+and are shared; **everything a step reads or writes belongs to one episode**:
+
+```
+episodes/<name>/
+  source/   the downloaded video, captions, info.json   (yt-dlp)
+  work/     analysis output: rms.npy, speech.json, ...   (read-only for you)
+  edit/     the decisions: topics.json, cuts.json, ...   (yours to edit)
+  render/   ffmpeg output: content.mp4, final.mp4
+  logs/
+```
+
+`style.json`, `fonts/`, `docs/` and `scripts/` stay at the repo root: they are
+the look and the code, not episode data.  An episode may still override the
+look by putting `edit/style.json` in its own folder -- it is deep-merged over
+the root style, which is how a second episode gets different geometry without
+changing the colours or the fonts.
+
+**Which episode.**  `episode.txt` at the repo root names the one to work on;
+`VIDPROJ_EPISODE=<name>` overrides it for a single command, and every script
+also takes `--episode <name>` (it sets that variable and re-execs, because the
+panel geometry is read at import time -- GOTCHAS 46).  `scripts/project.py`
+is the only place that resolves paths.
 
 ```
 source/  ->  work/  ->  edit/  ->  render/
@@ -22,8 +42,15 @@ cd /media/timoti/Storage/Work/vidproj
 python3 -m venv .venv
 .venv/bin/pip install yt-dlp faster-whisper pillow numpy pymorphy3 fonttools
 sudo apt install -y ffmpeg tesseract-ocr tesseract-ocr-rus
-mkdir -p logs source work work/audio work/frames work/slide_frames edit render
+
+# start an episode (name it after the video id you will download)
+EP=02-formats
+mkdir -p episodes/$EP/{source,work/audio,work/frames,work/slide_frames,edit,render,logs}
+echo $EP > episode.txt
 ```
+
+`scripts/analyze_episode.sh <name>` creates those directories itself, so for a
+new episode the `mkdir` is only needed before the download.
 
 Versions, GPU choice and what each dependency is for: `ENVIRONMENT.md`.
 `scripts/gpu_free.py` says whether an encoder card is idle.
@@ -380,9 +407,13 @@ against the source at the first and last kept interval 1.0000.
 .venv/bin/python scripts/render.py --vaqp 24          # override VAAPI quality
 ```
 
-`render.py` reads `edit/style.json`, `edit/cuts.json`, `edit/panel_gates.json`,
-`edit/topics*.json` and rebuilds `render/panel_plate.png` when `style.json` is
-newer.  The generated filter graph is written to `render/filter_content.txt` —
+`render.py` reads `style.json` at the repo root (plus `edit/style.json` inside
+the episode, if that episode overrides the look), `edit/cuts.json`,
+`edit/panel_gates.json`, `edit/topics*.json`.  With `dashboard.plate: true` it
+also rebuilds `render/panel_plate.png` when the merged style is newer; the
+default layout is **bare** (no plate), where the topic column is
+`timecode | label | 2 px bar` drawn straight on the video and no PNG is
+involved at all.  See `docs/STYLE_GUIDE.md`.  The generated filter graph is written to `render/filter_content.txt` —
 keep it, it is the only readable record of what was actually rendered.
 
 Stages:
@@ -433,14 +464,16 @@ Eight sections, each one a number a viewer would notice if it were wrong:
 2b. **frame counts** — the video track holds exactly `round(edited·fps) +
    intro·fps + outro·fps` frames and is within a frame of its own audio track.
    This is the check that duration alone cannot replace.
-3. **dashboard legible** — OCR of the plate at four timestamps chosen inside
-   allowed gate ranges: the clock (`1:02:14 / 1:43:59`, both H:MM:SS) and three
-   topic rows.
-4. **progress rail** — share of the plate's left rail lit at 25 % and 75 % of
-   the body: 0.29 and 0.79.
-5. **gate behaviour** — the plate rectangle is compared with the *source* frame
-   at the mapped source time: ~150 levels apart where the plate is drawn,
-   0.1–1.1 levels (identical) inside hidden ranges.
+3. **dashboard legible** — OCR at four timestamps inside allowed gate ranges:
+   the clock (two H:MM:SS numbers) and three topic rows.
+4. **per-row bars** — in the bare layout, the share of each row's bar painted at
+   the same instant: a finished row 1.00, the playing row 0.10–0.95, an unreached
+   row 0.00 (measured 1.00 / 0.50 / 0.00).  In the plated layout, the share of
+   the global rail lit at 25 % and 75 % of the body.
+5. **nothing is covered** — the panel rectangle is compared with the *source*
+   frame at the mapped source time.  Bare: mean |diff| < 12 with ≥ 0.4 % of
+   pixels changed by ink (text only).  Plated: ~150 levels apart where the plate
+   is drawn, ~0 inside hidden ranges.
 6. **nothing audible was cut** — the loudest sample inside anything removed is
    −36.5 dB against a recording median of −30.2 dB, i.e. every cut replaced room
    tone with room tone (GOTCHAS #27 explains why measuring the surviving audio
@@ -541,3 +574,54 @@ a description over YouTube's 10 000-character limit.
 The same GitHub URL appears twice on purpose — in the outro card (burned into the
 video, so it survives re-encoding and re-uploading) and in the description
 (clickable).  A viewer who shares only the file still gets the credit.
+
+---
+
+## 16. Experimental: AI Transcript Cleanup + Zero-Shot Voice Cloning Redub
+
+When you want an experimental version where filler words («вот», «ну», «то есть»,
+«как бы», false starts, repetitions) are removed from the speech itself and the
+cleaned text is spoken in the author's cloned voice while staying synchronized
+with the screen demonstration and dashboard:
+
+```bash
+# Redub the first 180 edited seconds (or --duration 0 for the full episode)
+VIDPROJ_EPISODE=02-formats .venv/bin/python scripts/redub_voice.py \
+    --duration 180 \
+    --tts-model voxcpm2-tts-Sapphire \
+    --llm-model qwen3.8-27b-IQ3XXS-Uncensored-ROCm
+```
+
+### Prerequisites & Models (installed in `/media/timoti/Storage/lmstudio/models/ggml-org/` and `/home/timoti/llama-swap/config.yml`)
+
+All three zero-shot voice-cloning TTS engines run natively on `llama-server`
+(`libmtmd`, ROCm HIP0 on Sapphire RX 9070, no PyTorch required) behind
+`llama-swap` (`http://127.0.0.1:8080/v1/audio/speech`), alongside the LLM on
+Gigabyte RX 9070 (HIP1) and Parakeet-Ultra STT on `:8002`:
+
+| `llama-swap` model ID | Weights in `/media/timoti/Storage/lmstudio/models/ggml-org/` | Architecture & Output | Speed / Fidelity on RX 9070 |
+|---|---|---|---|
+| `voxcpm2-tts-Sapphire` (default) | `VoxCPM2-GGUF/VoxCPM2-Q8_0.gguf` (1.5 GB) + `mmproj-VoxCPM2-BF16.gguf` (1.9 GB) | MiniCPM4 2B + LocDiT flow-matching + **48 kHz AudioVAE** | **3.8× real-time**, F0 121.8 Hz (vs 127.7 Hz ref), pitch spread 6.00 st, cosine 0.968 |
+| `fish-s2-pro-tts-Sapphire` | `s2-pro-GGUF/s2-pro-Q8_0.gguf` (4.0 GB) + `mmproj-s2-pro-BF16.gguf` (2.0 GB) | Qwen3 4B + fast AR + **44.1 kHz Fish DAC** (takes reference audio + transcript) | **1.3× real-time**, F0 114.6 Hz, pitch spread 3.75 st, cosine 0.990 |
+| `qwen3-tts-1.7b-Sapphire` | `Qwen3-TTS-12Hz-1.7B-Base-GGUF/Qwen3-TTS-12Hz-1.7B-Base-Q8_0.gguf` (1.8 GB) + `mmproj-Qwen3-TTS-12Hz-1.7B-Base-bf16.gguf` (639 MB) | Qwen3-TTS 1.7B Base (`--tts-lang ru`, **24 kHz**) | **2.6× real-time**, F0 111.6 Hz, pitch spread 6.31 st, cosine 0.990 |
+
+### How `scripts/redub_voice.py` works
+
+1. **Reference voice extraction (`work/voice_ref/author_ref.wav`):** scans
+   `work/speech.json` + `work/rms.npy` for an 11–14 s window with ~80 % speech
+   density, extracts and denoises it (`highpass=70,afftdn=nr=11:nf=-32`), and
+   transcribes it with Parakeet-Ultra (`:8002`).
+2. **Utterance windowing & ASR:** splits `render/audio_cut.wav` into 10–16 s
+   windows snapped to the quietest 120 ms pause pockets and transcribes each
+   window with Parakeet-Ultra.
+3. **LLM editorial polish:** sends batches of windows to `llama-swap`
+   (`qwen3.8-27b-IQ3XXS-Uncensored-ROCm`, `enable_thinking: false`) to strip
+   fillers and stumbles while keeping the author's first-person lecturing voice,
+   phonetic hints for Russian TTS, and target word count (`~2.0–2.3 words/s`).
+4. **Zero-shot voice cloning & time alignment:** calls
+   `POST http://127.0.0.1:8080/v1/audio/speech` with `speaker_ref_b64`,
+   verifies every synthesized clip with round-trip Parakeet-Ultra STT, fits
+   each clip into its exact video slot (`atempo` bounded to `0.90..1.25`, 15 ms
+   cosine fades), and muxes `render/final_redub.mp4` (`intro.mp4` +
+   `content_redub.mp4` + `outro.mp4`).  All metrics and before/after transcripts
+   are saved to `edit/redub_report.json`.

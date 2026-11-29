@@ -453,3 +453,189 @@ deleting it makes the episode irreproducible and the pipeline a one-shot.
 **Breaks if you change it.**  Public-by-default publishes unreviewed cuts.
 Deleting the source means a style fix later requires re-downloading and re-analysing
 from a platform that rate-limits (GOTCHAS 21) and may take the video down.
+
+## 20. Credit line: grey roman prefix + slanted blue link, drawn as two pieces
+
+A URL in the same grey as the prefix is one smear — nothing separates "what this
+is" from "where to go".  The line is therefore two `drawtext` calls: grey roman
+prefix, blue italic URL, `footer_gap` pixels (28) of empty plate between them
+rather than spaces typed into the string (measured as a run of blank columns:
+32 px).  The link gets its own shape and hue because it is the actionable part.
+Numbers: prefix B−R = 17 (neutral), URL B−R = 77 (gate 40), slant 11.1°, with
+the roman prefix measured by the same code as a control at +0.1°.
+
+The italic was not downloaded — Manrope has no italics at all upstream.  It was
+cut from the outlines (`scripts/make_italic_font.py`, 11° shear) and the result
+is committed (`fonts/Manrope-Medium-Italic.ttf`, OFL), so a clone renders
+immediately while the script stays the file's reason and can rebuild it.
+
+**Breaks if you change it.**  One `drawtext` for the whole line loses the
+italic silently — only the colour survives in the frame.  A gap made of spaces
+cannot be measured.  A grey URL stops being a link by the metric that matters
+(B−R 17 is the plate's own blue).
+
+## 21. The description is generated from the edit's own files and passes through `--publish`
+
+Twenty-two timestamps typed by hand are wrong about themselves: the chapter times
+belong to the **edited** timeline, and the source is 338 seconds longer (GOTCHAS
+40).  `make_description.py` builds the description from `topics_edited.json` and
+takes links from `publish.links`.  The panel, the Recap and the description all
+derive from one `topics.json`, so their agreement is the only possible outcome
+rather than something a run has to reconcile.
+
+An empty link prints as a visible placeholder so it cannot be forgotten; the
+same script with `--publish` drops those lines before uploading, because the
+placeholder is addressed to the human checking the episode, not to the viewer.
+It prints what it dropped, and never drops the links section silently when no
+real link remains.
+
+**Breaks if you change it.**  Editing the description by hand eventually leaves
+source-timeline timestamps under an edited video.  Uploading a description full
+of placeholders ships text the viewer can neither fill in nor ignore.
+
+## 22. One repo, many episodes: code and look are shared, data is per episode
+
+A second episode cannot share `work/`, `edit/` or `render/`: re-cutting episode
+two would rewrite episode one's `cuts.json`, its panel gates, its plate and its
+`final.mp4` -- and episode one is already published, so the damage is silent
+(GOTCHAS 46).  What *is* shared is the look and the code: fonts, `style.json`,
+every script.  So the split follows that line, not the "one project folder per
+video" instinct that would duplicate the fonts and let the two styles drift.
+
+```
+style.json  fonts/  scripts/  docs/        shared
+episodes/<name>/{source,work,edit,render,logs}   per episode
+```
+
+`scripts/project.py` is the only thing that knows this layout: every script
+calls `PR.edit()/PR.work()/PR.source()/PR.render()`.  The active episode comes
+from `episode.txt` and `VIDPROJ_EPISODE` overrides it; `--episode <name>` sets
+that variable and re-execs, which sounds like a wart and is the point -- the
+panel geometry is module-level, so choosing an episode after import would
+render the wrong frame with the right log line.
+
+An episode may carry `edit/style.json` deep-merged over the root style.  That
+is deliberately narrow: geometry for a different source layout, never colours
+or fonts, which are the thing the whole channel is supposed to keep constant.
+
+**Breaks if you change it.**  A script that builds its own path from `ROOT`
+works until it writes into another episode.  A per-episode copy of the fonts or
+the palette is the drift you will not notice until a viewer does.
+
+## 23. A topic row is an argument, and the panel decides how many fit
+
+The side panel is a table of contents drawn at 15 px.  Its plate has ~790 px of
+row space, so 15 px labels survive down to a 29 px row: **27 rows is the
+practical ceiling**, and `dashboard_layout` now refuses to go below 22 px
+instead of drawing off the bottom of the frame (GOTCHAS 45).
+
+That ceiling is a content rule, not a cosmetic one.  A 2 h 32 min lecture
+invites 40 blocks; the ones that survive to 25 are the ones that carry a
+conclusion, and adjacent blocks belonging to one argument get merged -- "CSV
+carries no types" with "it carries no constraints", "the file is correct" with
+"the data may not be", schema-on-read with the digression that illustrates it.
+A one-sentence mention of Parquet gets no row.  The merge decisions are written
+into `topics.json/_granularity` so the next episode inherits the reasoning
+rather than re-deriving it from the row count.
+
+**Breaks if you change it.**  More rows than the ceiling shrinks every label
+toward 11 px; fewer rows than the lecture has arguments turns the panel back
+into a file listing.  Both read as "the panel is fine" on a single frame, which
+is why the row count is checked at layout time rather than by eye.
+
+## 24. Zero-shot voice cloning redub runs natively through `llama-swap` (`libmtmd`, no PyTorch)
+
+To produce an experimental version of a lecture with cleaned-up speech (filler
+words, stumbles and repetitions removed by an LLM) spoken in the author's own
+voice, the obvious path is a separate Python/PyTorch stack (F5-TTS or XTTS).
+On an AMD RDNA4 (`gfx1201`) host that path pulls in a multi-gigabyte ROCm
+PyTorch wheel and competes with `llama-swap` for VRAM.
+
+Modern `llama.cpp` (`libmtmd`) runs top zero-shot voice-cloning TTS models
+natively in GGUF (`VoxCPM2` 2B + LocDiT flow-matching + 48 kHz AudioVAE,
+`Fish Audio S2 Pro` 4B + 44.1 kHz DAC, and `Qwen3-TTS-12Hz-1.7B-Base` 24 kHz)
+and exposes them on `POST /v1/audio/speech` and `POST /tts` with
+`speaker_ref_b64` and `speaker_ref_text`.  Registering those models in
+`/home/timoti/llama-swap/config.yml` on the Sapphire RX 9070 (HIP0) lets the
+matrix router keep the 27B editor LLM on Gigabyte (HIP1) and the voice-cloning
+TTS model on Sapphire (HIP0) simultaneously.  `scripts/redub_voice.py` drives
+the entire loop (Parakeet-Ultra ASR on `:8002` → Qwen3.8-27B editorial polish on
+`:8080/v1/chat/completions` → VoxCPM2/S2-Pro voice cloning on
+`:8080/v1/audio/speech` → round-trip STT & spectral/F0 verification → time-slot
+fitting and FFmpeg mux).
+
+**Breaks if you change it.**  Unaligned full-text TTS drifts minutes away from
+what the lecturer draws on screen; windowing the edited timeline into 10–16 s
+pause-snapped slots and bounding `atempo` to `0.90..1.25` keeps every sentence
+locked to its visual demonstration and dashboard row.
+
+## 25. The topic list has no card behind it: state lives in a 2 px bar, not in a colour
+
+The panel used to be written on a rounded, translucent plate. It was the right
+answer to a real problem (light text needs something to sit on), but at 290 x 896
+px it read as one large grey rectangle floating over a hand-drawn lecture: the
+eye went to the card, not to the drawing, and the card hid 260 x 896 px of the
+frame for the whole episode.
+
+The bare layout replaces both the card and the three-colour row hierarchy:
+
+```
+timecode  |  topic label                       0:04:16  Пустые значения
+          |  ▁▁▁▁▁▁▁▁▁▁  (2 px bar under the label)
+```
+
+* **No backdrop.**  One label colour for every row, by request: `0x102a43`, a dark
+  slate that measures 13.3:1 on the Paint canvas (244) and 11.7:1 on a busy test
+  pattern.  A 1 px white halo (`@0.42`, `fonts`-independent) keeps thin stems
+  resolvable where the video behind the column goes dark, and it vanishes on a
+  light background because it is nearly the page colour.
+* **The bar is the state model.**  Empty (track only) = not reached, partially
+  filled = playing now, full = finished.  The current row is also bold; colour
+  never changes.  The bar spans the label column, not the label's own width, so
+  "half filled" means the same number of pixels on every line.
+* **A timecode per row.**  `0:04:16` to the left of the label, right-aligned on a
+  column whose width is measured from the episode's longest timecode, so the
+  column does not shift when a topic crosses the hour mark.
+* **Empty bars must be visible but quiet.**  Track alpha is 0.22: an unreached
+  row reads as a rail, not as a table rule.  At 0.55 the whole column read as a
+  ruled table again.
+
+`dashboard.plate: true` still selects the old layout: a future episode recorded
+over a bright slide deck may genuinely need a backdrop, and the plated path is
+kept and still probed.
+
+**Breaks if you change it.**  A mid-tone label colour cannot work here: it fails
+on the white canvas and on dark video at the same time.  Measured alternative was
+white text, which disappears on the canvas (1.1:1).  The probe (`probe_dashboard.py`
+`bare_main`) measures label contrast, per-row OCR **including the timecode**, and
+the three bar states; `verify_output.py` measures the same bars on the rendered
+file and requires done = 1.00, current = 0.10..0.95, upcoming = 0.00.
+
+## 26. The redub keeps the voice at natural pace and warps the *picture* instead
+
+Cleaning filler words and stumbles out of a lecture transcript makes each
+sentence 20–35 % shorter.  Fitting that shorter sentence into the original video
+slot has two failure modes, both measured here:
+
+* **pad the audio to the slot** — the first attempt.  Sentences ended 3–6 s
+  before the next visual, so the result sounded like a lecture with the sound
+  drifting away from the picture: "слишком большие паузы".
+* **speed the voice up to the slot** — the second attempt.  `atempo` beyond ~1.1
+  turns a calm lecturer into a fast-forward reader.
+
+What the pipeline does now is the third option: the voice stays at **1.0× (0.96
+with `--pace`)**, each clip is trimmed and its internal pauses are compacted to
+160 ms, and the **video slice is warped** to the clip's length
+(`setpts = new/old`).  Screen recordings of an editor are almost static, so a
+mild warp is invisible while the speech is exactly as unhurried as it was
+recorded.
+
+Two bounds keep it honest: `--max-warp 1.45` is the fastest the picture may ever
+play, and `--max-pad 1.1` is the longest extra breath added to a short clip
+instead of warping further.  Measured on the first 180 s of episode 2: video warp
+0.83–1.71× (median 1.27), longest silence 1.3 s, total 180 s → 147 s.
+
+**Breaks if you change it.**  Removing `--max-warp` brings back 3× segments that
+read as fast-forward; removing `--max-pad` brings back multi-second holes.  Both
+are visible per segment in `edit/redub_report.json` (`video_speedup`), and the
+longest silence is measurable from `render/audio_redub.wav`.

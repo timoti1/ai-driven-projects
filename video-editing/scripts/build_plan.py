@@ -29,7 +29,10 @@ import argparse
 import subprocess, json, math, os, re, sys
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project as PR                                              # noqa: E402
+
+ROOT = PR.ROOT
 
 
 def load_json(p):
@@ -119,27 +122,30 @@ def main():
     ap.add_argument("--duration", type=float, default=0.0,
                     help="source duration in seconds; defaults to the end of the "
                          "last topic in edit/topics.json")
+    PR.add_episode_flag(ap)
     a = ap.parse_args()
+    PR.apply_episode_flag(a.episode)
+    print(PR.banner("build_plan"))
 
-    sp = load_json(os.path.join(ROOT, "work/speech.json"))
-    topics = load_json(os.path.join(ROOT, "edit/topics.json"))
+    sp = load_json(PR.work("speech.json"))
+    topics = load_json(PR.edit("topics.json"))
     vid = topics.get("video_id", "")
-    sil = parse_silences(os.path.join(ROOT, "work/silence_raw.txt"))
-    motion = np.load(os.path.join(ROOT, "work/motion2fps.npy"))
-    rms_path = os.path.join(ROOT, "work/rms.npy")
+    sil = parse_silences(PR.work("silence_raw.txt"))
+    motion = np.load(PR.work("motion2fps.npy"))
+    rms_path = PR.work("rms.npy")
     rms = np.load(rms_path) if os.path.exists(rms_path) else None
     # Source duration: never hardcode it, or the next episode silently keeps
     # the previous episode's length.  ffprobe asks the file, which cannot go
     # stale.  The last topic's "t" is its *start*, so it is only a fallback.
     dur = float(a.duration)
     for cand in (f"{vid}.mp4", "input.mp4", "lecture.mp4"):
-        if dur or not os.path.exists(os.path.join(ROOT, "source", cand)):
+        if dur or not os.path.exists(PR.source(cand)):
             continue
         try:
             out = subprocess.check_output(
                 ["ffprobe", "-v", "error", "-show_entries", "format=duration",
                  "-of", "default=noprint_wrappers=1:nokey=1",
-                 os.path.join(ROOT, "source", cand)], text=True)
+                 PR.source(cand)], text=True)
             dur = float(out.strip())
         except Exception:
             pass
@@ -147,8 +153,9 @@ def main():
         dur = float(topics["topics"][-1]["t"]) if topics.get("topics") else 0.0
     if not dur:
         raise SystemExit("build_plan.py: cannot work out the source duration "
-                         "(set video_id in edit/topics.json with source/<id>.mp4 "
-                         "in place, or pass --duration)")
+                         "(set video_id in edit/topics.json with "
+                         "episodes/<episode>/source/<id>.mp4 in place, or pass "
+                         "--duration)")
 
     removed, skipped_motion = [], []
     skipped_loud = []
@@ -269,11 +276,11 @@ def main():
     json.dump({"source_duration": dur, "kept": kept, "removed": removed,
                "n_cuts": len(kept) - 1, "edited_duration": round(acc, 3),
                "topic_bounds_src": snapped},
-              open(os.path.join(ROOT, "edit/cuts.json"), "w", encoding="utf-8"),
+              open(PR.edit("cuts.json"), "w", encoding="utf-8"),
               ensure_ascii=False)
 
     json.dump({"topics": t_edit, "edited_duration": round(acc, 3)},
-              open(os.path.join(ROOT, "edit/topics_edited.json"), "w",
+              open(PR.edit("topics_edited.json"), "w",
                    encoding="utf-8"), ensure_ascii=False)
 
     stats = {
@@ -289,7 +296,7 @@ def main():
         "skipped_loud_edge": len(skipped_loud),
         "params": vars(a),
     }
-    json.dump(stats, open(os.path.join(ROOT, "edit/stats.json"), "w"), indent=2)
+    json.dump(stats, open(PR.edit("stats.json"), "w"), indent=2)
 
     print(json.dumps(stats, indent=2))
     if skipped_motion:

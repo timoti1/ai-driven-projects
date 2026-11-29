@@ -1,15 +1,29 @@
-# Working folders of an episode: media and derived output never belong in git.
-# `make dirs init` recreates them; config/*.example.json is the starting point.
+# One repo, many episodes.  The code, the fonts, docs/ and style.json are
+# shared; everything that belongs to a single recording lives under
+# episodes/<name>/ and is a working artifact, never a repository artifact.
+episodes/*/source/
+episodes/*/work/
+episodes/*/render/
+episodes/*/logs/
+
+# the decisions of an episode are inputs, but they are also per-recording:
+# `make init EPISODE=<name>` copies config/*.example.json into the new episode,
+# and every generated file below is reproducible from them.
+episodes/*/edit/cuts.json
+episodes/*/edit/topics_edited.json
+episodes/*/edit/panel_gates.json
+episodes/*/edit/stats.json
+episodes/*/edit/verified.json
+episodes/*/edit/redub_report.json
+episodes/*/edit/style.json
+
+# legacy single-episode layout (pre-multi-episode checkouts)
 source/
 work/
 render/
 logs/
 frames/
-
-# edit/ is a working copy: `make init` fills it from config/*.example.json, and
-# the pipeline generates the rest.  Nothing in it is an artifact of the project.
 edit/style.json
-edit/topics.json
 edit/cuts.json
 edit/topics_edited.json
 edit/panel_gates.json

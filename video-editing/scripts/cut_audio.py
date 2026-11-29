@@ -31,13 +31,16 @@ import sys
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project as PR                                              # noqa: E402
+
+ROOT = PR.ROOT
 SR = 48000          # output sample rate; 1 frame of 25 fps = 1920 samples here
 CH = 2              # stereo; samples are interleaved, so cut on sample pairs
 
 
 def load_kept():
-    cuts = json.load(open(os.path.join(ROOT, "edit/cuts.json"), encoding="utf-8"))
+    cuts = json.load(open(PR.edit("cuts.json"), encoding="utf-8"))
     return cuts["kept"], cuts["edited_duration"]
 
 
@@ -74,18 +77,18 @@ def pcm_stream(src, block_samples=1 << 18):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("-o", "--out", default=os.path.join(ROOT, "render/audio_cut.wav"))
+    ap.add_argument("-o", "--out", default=PR.render("audio_cut.wav"))
     a = ap.parse_args()
 
+    print(PR.banner("cut_audio"))
     kept, planned = load_kept()
     ranges = sample_ranges(kept)
     want = sum(b - s for s, b in ranges)
     print(f"{len(ranges)} kept ranges -> {want} samples = {want / SR:.3f}s "
           f"(plan says {planned:.3f}s)")
 
-    src = os.path.join(ROOT, "source",
-                       json.load(open(os.path.join(ROOT, "edit/topics.json"),
-                                      encoding="utf-8"))["video_id"] + ".mp4")
+    src = PR.source(json.load(open(PR.edit("topics.json"),
+                                   encoding="utf-8"))["video_id"] + ".mp4")
     if not os.path.exists(src):
         sys.exit(f"missing {src}")
 

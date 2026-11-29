@@ -22,25 +22,29 @@ intro headline was 2356 px wide on a 1680 px card and lost half of its text.
   --test N   render only the first N seconds (fast visual check)
   --only     subset of: content,intro,outro,concat
 """
-import argparse, json, os, subprocess, sys
+import argparse, json, math, os, subprocess, sys
 
 try:
     from PIL import ImageFont
 except ImportError:                                  # fit checks degrade to guesses
     ImageFont = None
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC_ID = "source/F6fCcoNNdEE.mp4"
-R = os.path.join(ROOT, "render")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project as PR                                              # noqa: E402
+
+# Root = the repo (shared code, fonts, style.json).  EP = one episode's folder
+# (edit/, source/, work/, render/, logs/), so re-cutting one episode never
+# touches another's files.  Which episode: $VIDPROJ_EPISODE or episode.txt.
+ROOT = PR.ROOT
+EP = PR.EP
+R = PR.render()
 os.makedirs(R, exist_ok=True)
 
-# House style lives in edit/style.json so the next video keeps the same look.
-# Every key is optional; the values below are the defaults.
+# House style lives in style.json so the next video keeps the same look.
+# Every key is optional; the values below are the defaults.  An episode may
+# override single keys in episodes/<name>/edit/style.json (see project.py).
 def _load_style():
-    p = os.path.join(ROOT, "edit/style.json")
-    if not os.path.exists(p):
-        return {}
-    return json.load(open(p, encoding="utf-8"))
+    return PR.load_style()
 
 
 _S = _load_style()
@@ -73,6 +77,10 @@ def _font(key, default):
 
 FONT = _font("bold", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 FONT_R = _font("regular", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
+# Slanted cut for the credit line's URL.  Manrope ships no italics upstream, so
+# this is derived from the regular by scripts/make_italic_font.py; the DejaVu
+# oblique is only a fallback for a tree whose derived font has not been built.
+FONT_I = _font("italic", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf")
 
 # Sapphire RX 9070 (ROCm0/HIP0, PCI 06:00.0 -> card1 -> renderD128). The
 # Gigabyte card (renderD129) is normally busy serving models, so the edit
@@ -106,6 +114,9 @@ TICK_FONT = _font("tick", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 TICK_GLYPH = _D.get("tick_glyph", "\u2713")
 MARKER_DOT = int(_D.get("marker_dot", 7))
 ROW_H_MAX = float(_D.get("row_h_max", 44))
+# Smallest row that still reads: the label needs its own height plus 8 px of
+# air above the progress bar, and 11 px is the floor fit_fs will go to.
+ROW_H_MIN = float(_D.get("row_h_min", 22))
 ROW_CLEAR = int(_D.get("row_bottom_clear", 16))
 CLOCK_FS = _D.get("clock_fontsize", 26)
 CLOCK_TOTAL_FS = int(_D.get("clock_total_fontsize", 18))
@@ -122,6 +133,9 @@ HEAD_Y = PANEL_Y + RULE_Y - 6 - HEAD_FS
 LIST_HEAD = _D.get("list_header", "ТЕМЫ ВЫПУСКА")
 ROW_BAR_H = _D.get("row_bar_h", 3)
 STEPS = _D.get("progress_steps", 8)
+# The bare layout reveals its bar in finer steps: the bar spans the whole label
+# column, so 8 steps would jump 30 px at a time.
+STEPS_BARE = max(int(_D.get("progress_steps", 12)), 8)
 GLOB_STEPS = _D.get("global_steps", 40)
 GLOB_W = _D.get("global_bar_w", 4)
 
@@ -129,13 +143,29 @@ GLOB_W = _D.get("global_bar_w", 4)
 # flat drawbox panel.  Its rounded outline is inset by plate_border_w, so the
 # progress rail and the row highlight are inset a little too and never cross a
 # corner arc.
-PLATE = os.path.join(ROOT, _D.get("plate_png", "render/panel_plate.png"))
+# plate_png is stored relative to the episode (each episode has its own plate),
+# unlike fonts.*, which are relative to the repo because the fonts are shared.
+PLATE = (_D.get("plate_png", "render/panel_plate.png")
+         if os.path.isabs(_D.get("plate_png", ""))
+         else os.path.join(EP, _D.get("plate_png", "render/panel_plate.png")))
+# Bare layout: no grey card behind the list.  The topic column is drawn straight
+# on the video as "timecode | label | thin progress bar", so the lecture stays
+# visible and the panel stops reading as one big grey rectangle.
+USE_PLATE = bool(_D.get("plate", True))
 RAIL_INSET = _D.get("rail_inset", 4)
 RAIL_X = PANEL_X + RAIL_INSET
 RAIL_Y = PANEL_Y + RAIL_INSET * 2
 RAIL_H = PANEL_H - RAIL_INSET * 4
 TICK_X = RAIL_X + GLOB_W + 8
-LABEL_X = TICK_X + 22
+
+# Bare layout: a timecode column on the left of every row.
+TC_ON = bool(_D.get("timecode", True))
+TC_FS = int(_D.get("timecode_fontsize", 15))
+TC_GAP = int(_D.get("timecode_gap", 10))
+# Width is measured from the widest timecode this episode can print, so the
+# column never has to move when a topic crosses 1 hour (GOTCHAS 51).
+TC_W = 0.0
+LABEL_X = PANEL_X + RAIL_INSET
 LABEL_W = PANEL_X + PANEL_W - RAIL_INSET - LABEL_X
 # Thin dark outline on every dashboard glyph: keeps text crisp while the
 # plate itself stays see-through (measured: 3.32:1 without it, 4.5:1+ with).
@@ -157,13 +187,24 @@ ACCENT = _P.get("accent", "0x39c6ff")
 ACCENT2 = _P.get("accent_done", "0x7ee787")
 TRACK = _P.get("track", "0x23272f")
 PANEL_BG = f"{_P.get('panel_bg', '0x10141b')}@{_P.get('panel_alpha', '0.80')}"
+# Bare layout colours.  One label colour for every row, by request: a dark slate
+# that measures ~12.9:1 on the light Paint canvas, with a 1 px white halo so it
+# stays resolvable where the video behind it is dark (probe_dashboard.py checks
+# both backgrounds).
+TXT_BARE = _P.get("bare_text", "0x102a43")
+BAR_TRACK = _P.get("bare_bar_track", "0x7c8b9c@0.55")
+BAR_FILL = _P.get("bare_bar_fill", "0x0b63c4")
+BAR_DONE = _P.get("bare_bar_done", "0x0f7b3f")
 TXT_MAIN = _P.get("text_primary", "white")
 # Hierarchy is carried by brightness: upcoming 0xc4cfd9 < done 0xe8eef5
 # < current white+bold.  Upcoming used to be 0x8b97a7, which measured only
 # 3.6:1 against its own pill -- fine for a human glance, too faint for OCR
 # at 15 px, and 15 of 23 rows are "upcoming" at any moment.
 TXT_CHIP = _P.get("text_done", _P.get("text_secondary", "0xdfe6ee"))
-TXT_MUTE = _P.get("text_upcoming", "0xc4cfd9")
+# Plated layout only: `text_upcoming` was removed from the palette when the bare
+# layout landed (one colour for every label), so the fallback has to be a real
+# value rather than a missing key.
+TXT_MUTE = _P.get("text_upcoming", "0x8a95a2")
 TXT_CARD = _P.get("text_card_body", "0xcfd8e3")
 TXT_META = _P.get("text_card_meta", "0x9fb0c3")
 CARD_BG = _P.get("card_bg", "0x0b0f16")
@@ -268,10 +309,9 @@ TC_EXPR = ("%{eif\\:trunc(t/3600)\\:d}\\:%"
 
 
 def load():
-    cuts = json.load(open(os.path.join(ROOT, "edit/cuts.json"), encoding="utf-8"))
-    top = json.load(open(os.path.join(ROOT, "edit/topics_edited.json"),
-                         encoding="utf-8"))
-    meta = json.load(open(os.path.join(ROOT, "edit/topics.json"), encoding="utf-8"))
+    cuts = json.load(open(PR.edit("cuts.json"), encoding="utf-8"))
+    top = json.load(open(PR.edit("topics_edited.json"), encoding="utf-8"))
+    meta = json.load(open(PR.edit("topics.json"), encoding="utf-8"))
     return cuts, top, meta
 
 
@@ -284,7 +324,7 @@ def visibility_expr():
     panel sits on top of a browser window the lecturer opens around 14:40 for
     several minutes.  Returning None means "always draw".
     """
-    p = os.path.join(ROOT, "edit/panel_gates.json")
+    p = PR.edit("panel_gates.json")
     if not os.path.exists(p):
         return None
     g = json.load(open(p, encoding="utf-8"))
@@ -390,89 +430,213 @@ def audio_filter(total, chain=None):
 # drawbox evaluates x/y/w/h once at filter init: `t` is not available there,
 # so an animated width silently falls back to "full width". Progress is drawn
 # as a few step segments gated by `enable`, which *is* evaluated per frame.
-def dashboard_layout(topics):
-    """Row height and label size that actually fit the plate."""
-    fs = fit_fs([t["short"] for t in topics], FONT, LABEL_W, ROW_FS_WANT)
-    # rows must stop short of the plate's rounded bottom corner, and when there
-    # are few topics the leftover space is distributed instead of left as a gap
+def columns(total):
+    """
+    X positions and widths of the panel's columns for this episode.
+
+    With `dashboard.timecode` on (the bare layout), each row is
+    `timecode | label | bar`:
+
+        tc_x .. tc_x+tc_w      right-aligned timecode of the topic start
+        label_x .. label_x+label_w   the topic label, and its bar underneath
+
+    The timecode column is measured from the widest string this episode will
+    print (the last topic's start time), so it does not shift when a topic
+    crosses the hour mark.  With timecode off the label simply starts at the
+    left inset, which is how the plated layout worked.
+    """
+    left = PANEL_X + RAIL_INSET
+    right = PANEL_X + PANEL_W - RAIL_INSET
+    tc_w = 0
+    if TC_ON:
+        tc_w = int(math.ceil(text_w(fmt_tc(total), FONT_R, TC_FS))) + 2
+    label_x = left + (tc_w + TC_GAP if TC_ON else 0)
+    return {"tc_x": left, "tc_w": tc_w, "label_x": label_x,
+            "label_w": right - label_x, "right": right}
+
+
+def dashboard_layout(topics, total=None):
+    """Row height and label size that actually fit the plate.
+
+    With few topics the leftover space is distributed instead of left as a gap
+    (rows grow up to row_h_max).  With many topics the rows have to shrink: the
+    old formula only ever grew them, so a long lecture drew its rows past the
+    bottom of the plate and off the frame -- 25 topics at 34 px need 850 px of
+    the ~790 the plate has.  Shrinking is bounded by ROW_H_MIN, and a lecture
+    that needs more rows than that fails here instead of rendering an overflow.
+    """
+    if total is None:
+        total = 0.0
+    col = columns(total)
+    fs = fit_fs([t["short"] for t in topics], FONT, col["label_w"], ROW_FS_WANT)
+    # rows must stop short of the plate's rounded bottom corner
     room = (PANEL_Y + PANEL_H) - LIST_Y - max(RAIL_INSET * 2, ROW_CLEAR)
-    row_h = min(max(ROW_H_WANT, room / max(len(topics), 1)), ROW_H_MAX)
+    n = max(len(topics), 1)
+    row_h = min(max(ROW_H_WANT, room / n), ROW_H_MAX)
+    if room / n < ROW_H_WANT:
+        row_h = room / n
+        if row_h < ROW_H_MIN:
+            raise SystemExit(
+                f"{n} topics do not fit the panel: {room:.0f} px available, "
+                f"{ROW_H_MIN:.0f} px is the smallest readable row "
+                f"({room / n:.1f} px would be needed). Merge topics into fewer "
+                f"rows (see edit/topics.json/_granularity) or grow dashboard."
+                f"panel_h in style.json.")
     # keep the row text clear of its own progress bar
     fs = min(fs, int((row_h - ROW_BAR_H - 8) / 1.16))
     if row_h < ROW_H_WANT or fs < ROW_FS_WANT:
         print(f"dashboard: {len(topics)} topics -> row_h={row_h:.1f} "
               f"fontsize={fs} (wanted {ROW_H_WANT}/{ROW_FS_WANT})")
-    return LABEL_X, LABEL_W, row_h, max(fs, 9)
+    return col["label_x"], col["label_w"], row_h, max(fs, 9)
 
 
 def dashboard_filters(topics, total):
-    """Filters drawn on top of the overlaid plate (the plate itself is not
-    drawn here -- see make_plate.py and the overlay in content())."""
+    """All dashboard filters.
+
+    Two layouts live here:
+
+    * plated (`dashboard.plate: true`) -- the old card: an overlaid RGBA PNG with
+      rounded corners, a left progress rail, a tick or dot per row.  Kept because
+      a future episode may be recorded over a busy slide deck where text needs a
+      backdrop.
+    * bare (`dashboard.plate: false`, the default) -- no card at all.  Each row is
+      `timecode | label | thin bar`, one label colour for every row, and the thin
+      bar under each label is the progress: empty until the topic starts, filling
+      while it plays, full once it is over.  This is the layout the lecturer asked
+      for after seeing the grey card: the card was a big grey rectangle that took
+      attention away from the drawing, while the bars carry the same information
+      in 2 px.
+    """
     f = []
-    label_x, label_w, row_h, fs = dashboard_layout(topics)
+    col = columns(total)
+    label_x, label_w, row_h, fs = dashboard_layout(topics, total)
 
-    # overall progress rail down the plate's left edge
-    f.append(f"drawbox=x={RAIL_X}:y={RAIL_Y}:w={GLOB_W}:h={RAIL_H}"
-             f":color={TRACK}@0.9:t=fill:" + gate(None))
-    seg = RAIL_H / GLOB_STEPS
-    for k in range(1, GLOB_STEPS + 1):
-        f.append(f"drawbox=x={RAIL_X}:y={RAIL_Y + seg * (k - 1):.1f}"
-                 f":w={GLOB_W}:h={seg + 0.6:.2f}:color={ACCENT}@0.9:t=fill"
-                 ":" + gate(f"gte(t,{total * k / GLOB_STEPS:.3f})"))
+    # --- clock and heading -------------------------------------------------
+    if USE_PLATE:
+        txt_edge = TEXT_EDGE
+        head_col = TXT_CHIP
+    else:
+        txt_edge = f"borderw={TEXT_BORDER_W}:bordercolor={_P.get('bare_halo', '0xffffff@0.42')}"
+        head_col = TXT_BARE
 
-    # --- clock and heading.  The hairline between them and the list is baked
-    # into the plate (make_plate.py draws it so it shares the plate's alpha and
-    # rounded silhouette) and imported from there, so the rule can never drift
-    # away from the text above it.
+    if USE_PLATE:
+        # overall progress rail down the plate's left edge
+        f.append(f"drawbox=x={RAIL_X}:y={RAIL_Y}:w={GLOB_W}:h={RAIL_H}"
+                 f":color={TRACK}@0.9:t=fill:" + gate(None))
+        seg = RAIL_H / GLOB_STEPS
+        for k in range(1, GLOB_STEPS + 1):
+            f.append(f"drawbox=x={RAIL_X}:y={RAIL_Y + seg * (k - 1):.1f}"
+                     f":w={GLOB_W}:h={seg + 0.6:.2f}:color={ACCENT}@0.9:t=fill"
+                     ":" + gate(f"gte(t,{total * k / GLOB_STEPS:.3f})"))
+
     clock_y, head_y = CLOCK_Y, HEAD_Y
     total_tc = fmt_tc(total)
+    # The clock is the one element that is not the same colour as the labels: it
+    # has to read as "time", and in the bare layout the accent blue (0x39c6ff)
+    # is nearly invisible on a white canvas.  `bare_clock` is a deep blue that
+    # measures ~6.4:1 on the canvas while staying the accent family.
+    clock_col = ACCENT if USE_PLATE else _P.get("bare_clock", "0x0b5aa8")
     # The elapsed slot is reserved for the widest value the clock will ever
     # print, so the hairline between elapsed and total never shifts while the
     # seconds tick.
     div_x = label_x + text_w(total_tc, FONT, CLOCK_FS) + 8
     f.append(f"drawtext=fontfile={FONT}:text='{TC_EXPR}'"
-             f":fontcolor={ACCENT}:fontsize={CLOCK_FS}:x={label_x}:y={clock_y}"
-             f":{TEXT_EDGE}:" + gate(None))
+             f":fontcolor={clock_col}:fontsize={CLOCK_FS}:x={label_x}:y={clock_y}"
+             f":{txt_edge}:" + gate(None))
     f.append(f"drawbox=x={div_x}:y={clock_y + 3}:w=1:h={CLOCK_FS - 6}"
-             f":color={TXT_MUTE}@0.40:t=fill:" + gate(None))
-    f.append(f"drawtext=fontfile={FONT_R}:fontcolor={TXT_CHIP}:fontsize={CLOCK_TOTAL_FS}"
+             f":color={head_col}@0.55:t=fill:" + gate(None))
+    f.append(f"drawtext=fontfile={FONT_R}:fontcolor={head_col}:fontsize={CLOCK_TOTAL_FS}"
              f":text='{esc(total_tc)}':x={div_x + CLOCK_GAP}"
              f":y={clock_y + ascent(FONT, CLOCK_FS) - ascent(FONT_R, CLOCK_TOTAL_FS)}"
-             f":{TEXT_EDGE}:" + gate(None))
+             f":{txt_edge}:" + gate(None))
     f.append(f"drawtext=fontfile={FONT}:text='{esc(LIST_HEAD)}'"
-             f":fontcolor={TXT_CHIP}:fontsize={HEAD_FS}:x={label_x}:y={head_y}"
-             f":{TEXT_EDGE}:" + gate(None))
+             f":fontcolor={head_col}:fontsize={HEAD_FS}:x={label_x}:y={head_y}"
+             f":{txt_edge}:" + gate(None))
 
-    # One row per topic, plain text: a dot marks the row you are on, a tick
-    # marks a row you have finished, an upcoming row gets nothing but its own
-    # progress bar.  (No highlight band and no per-row pill -- a table of
-    # contents is something you read, not a list of buttons.)
+    if not USE_PLATE:
+        # the hairline the plate used to have baked in, drawn on the video
+        f.append(f"drawbox=x={label_x}:y={PANEL_Y + RULE_Y}:w={col['right'] - label_x}"
+                 f":h=1:color={TXT_BARE}@0.55:t=fill:" + gate(None))
+
+    # --- rows --------------------------------------------------------------
+    text_h = fs * 1.15
     for i, t in enumerate(topics):
         s, e, y = t["start"], t["end"], LIST_Y + i * row_h
         cur = f"between(t,{s:.3f},{e:.3f})"
+        done = f"gte(t,{e:.3f})"
         dur = max(e - s, 0.001)
-        f.append(f"drawbox=x={TICK_X + 2}:y={y + (row_h - MARKER_DOT) / 2:.1f}"
-                 f":w={MARKER_DOT}:h={MARKER_DOT}:color={ACCENT}@0.95:t=fill"
-                 ":" + gate(cur))
-        f.append(f"drawtext=fontfile={TICK_FONT}:text='{esc(TICK_GLYPH)}'"
-                 f":fontcolor={ACCENT}:fontsize={TICK_FS}:x={TICK_X}"
-                 f":y={y + (row_h - TICK_FS * 1.25) / 2:.1f}:{TEXT_EDGE}:"
-                 + gate(f"gte(t,{e:.3f})"))
-        for text, color, font, g in (
-                (t["short"], TXT_MUTE, FONT_R, f"lt(t,{s:.3f})"),
-                (t["short"], TXT_MAIN, FONT, cur),
-                (t["short"], TXT_CHIP, FONT_R, f"gte(t,{e:.3f})")):
-            f.append(f"drawtext=fontfile={font}:text='{esc(text)}'"
-                     f":fontcolor={color}:fontsize={fs}:x={label_x}"
-                     f":y={y + (row_h - fs * 1.2) / 2:.1f}:{TEXT_EDGE}:" + gate(g))
-        by = y + row_h - ROW_BAR_H - 3
-        f.append(f"drawbox=x={label_x}:y={by:.1f}:w={label_w}:h={ROW_BAR_H}"
-                 f":color={TRACK}@0.9:t=fill:" + gate(None))
-        psegs = (label_w - 2) / STEPS
-        for k in range(1, STEPS + 1):
-            f.append(f"drawbox=x={label_x + 1 + psegs * (k - 1):.1f}:y={by:.1f}"
-                     f":w={psegs + 0.6:.2f}:h={ROW_BAR_H}:color={ACCENT}@0.95:t=fill"
-                     ":" + gate(f"gte(t,{s + dur * k / STEPS:.3f})"))
+        ty = y + (row_h - ROW_BAR_H - 4 - text_h) / 2
+
+        if USE_PLATE:
+            # dot while it plays, tick once it is over (plated layout only)
+            f.append(f"drawbox=x={TICK_X + 2}:y={y + (row_h - MARKER_DOT) / 2:.1f}"
+                     f":w={MARKER_DOT}:h={MARKER_DOT}:color={ACCENT}@0.95:t=fill"
+                     ":" + gate(cur))
+            f.append(f"drawtext=fontfile={TICK_FONT}:text='{esc(TICK_GLYPH)}'"
+                     f":fontcolor={ACCENT}:fontsize={TICK_FS}:x={TICK_X}"
+                     f":y={y + (row_h - TICK_FS * 1.25) / 2:.1f}:{TEXT_EDGE}:"
+                     + gate(done))
+            for text, color, font, bdr, g in (
+                    (t["short"], TXT_MUTE, FONT_R, f"borderw=1:bordercolor=0x0a1018@0.38", f"lt(t,{s:.3f})"),
+                    (t["short"], TXT_MAIN, FONT, TEXT_EDGE, cur),
+                    (t["short"], TXT_CHIP, FONT_R, TEXT_EDGE, done)):
+                f.append(f"drawtext=fontfile={font}:text='{esc(text)}'"
+                         f":fontcolor={color}:fontsize={fs}:x={label_x}"
+                         f":y={y + (row_h - ROW_BAR_H - 3 - fs * 1.15) / 2:.1f}:{bdr}:" + gate(g))
+        else:
+            # timecode column, right-aligned on the topic's own start time
+            if TC_ON:
+                f.append(f"drawtext=fontfile={FONT_R}:text='{esc(fmt_tc(s))}'"
+                         f":fontcolor={TXT_BARE}:fontsize={TC_FS}"
+                         f":x={col['tc_x'] + col['tc_w'] - text_w(fmt_tc(s), FONT_R, TC_FS):.0f}"
+                         f":y={ty + (text_h - TC_FS * 1.15) / 2:.1f}:{txt_edge}:" + gate(None))
+            # one label colour for every row; the current row is bold
+            f.append(f"drawtext=fontfile={FONT if i == -1 else FONT_R}:text='{esc(t['short'])}'"
+                     f":fontcolor={TXT_BARE}:fontsize={fs}:x={label_x}:y={ty:.1f}"
+                     f":{txt_edge}:" + gate(f"lt(t,{s:.3f})"))
+            f.append(f"drawtext=fontfile={FONT}:text='{esc(t['short'])}'"
+                     f":fontcolor={TXT_BARE}:fontsize={fs}:x={label_x}:y={ty:.1f}"
+                     f":{txt_edge}:" + gate(cur))
+            f.append(f"drawtext=fontfile={FONT_R}:text='{esc(t['short'])}'"
+                     f":fontcolor={TXT_BARE}:fontsize={fs}:x={label_x}:y={ty:.1f}"
+                     f":{txt_edge}:" + gate(done))
+
+        # ---- the thin bar under the row: the whole state model in 2 px ----
+        by = y + row_h - ROW_BAR_H - 1
+        # The bar spans the label column (not the label's own width): progress has
+        # to be read as a fraction of a *consistent* ruler, and a bar that changes
+        # length per row makes "half filled" mean a different number of pixels on
+        # every line.  Track alpha is low (0.26) so an empty bar reads as a rail,
+        # not as a table rule.
+        bar_w = label_w
+        if USE_PLATE:
+            f.append(f"drawbox=x={label_x}:y={by:.1f}:w={label_w}:h={ROW_BAR_H}"
+                     f":color={TRACK}@0.30:t=fill:" + gate(cur))
+            fill_col, steps, gate_prefix = ACCENT, STEPS, cur
+        else:
+            # track is always there, so an unreached row reads as "empty", not
+            # as "no row"; it is deliberately faint
+            f.append(f"drawbox=x={label_x}:y={by:.1f}:w={bar_w:.1f}:h={ROW_BAR_H}"
+                     f":color={BAR_TRACK}:t=fill:" + gate(None))
+            fill_col, steps, gate_prefix = BAR_FILL, STEPS_BARE, None
+        if USE_PLATE:
+            psegs = (label_w - 2) / steps
+            for k in range(1, steps + 1):
+                f.append(f"drawbox=x={label_x + 1 + psegs * (k - 1):.1f}:y={by:.1f}"
+                         f":w={psegs + 0.6:.2f}:h={ROW_BAR_H}:color={fill_col}@0.85:t=fill"
+                         ":" + gate(f"({gate_prefix})*gte(t,{s + dur * k / steps:.3f})"))
+        else:
+            # full-width fill, revealed step by step while the topic plays, and
+            # drawn as one solid bar once it is over (a finished bar in the
+            # 'done' hue, so "all of it" reads as "finished", not "still filling")
+            f.append(f"drawbox=x={label_x}:y={by:.1f}:w={bar_w:.1f}:h={ROW_BAR_H}"
+                     f":color={BAR_DONE}:t=fill:" + gate(done))
+            psegs = bar_w / steps
+            for k in range(1, steps + 1):
+                f.append(f"drawbox=x={label_x:.1f}:y={by:.1f}"
+                         f":w={psegs * k + 0.5:.2f}:h={ROW_BAR_H}"
+                         f":color={BAR_FILL}:t=fill"
+                         ":" + gate(f"({cur})*gte(t,{s + dur * k / steps:.3f})"))
     return f
 
 
@@ -484,34 +648,33 @@ def run(cmd, log):
 
 
 def source_file(meta):
-    """source/<video_id>.mp4, so a new project only edits edit/topics.json."""
+    """episodes/<episode>/source/<video_id>.mp4, so a new episode only writes
+    its own edit/topics.json and drops the recording in its source/ folder."""
     vid = meta.get("video_id", "")
-    for cand in (os.path.join(ROOT, "source", f"{vid}.mp4"),
-                 os.path.join(ROOT, "source", "input.mp4")):
+    for cand in (PR.source(f"{vid}.mp4"), PR.source("input.mp4")):
         if os.path.exists(cand):
             return cand
     sys.exit(f"no source video found for video_id={vid!r} "
-             f"(expected source/{vid}.mp4)")
+             f"(expected {PR.source(f'{vid}.mp4')})")
 
 
 def audio_wav():
     """render/audio_cut.wav, built on demand from edit/cuts.json."""
     wav = os.path.join(R, "audio_cut.wav")
-    cuts = os.path.join(ROOT, "edit/cuts.json")
+    cuts = PR.edit("cuts.json")
     if not os.path.exists(wav) or os.path.getmtime(wav) < os.path.getmtime(cuts):
         print("audio_cut.wav is missing or older than cuts.json -- cutting")
         run([sys.executable, os.path.join(ROOT, "scripts/cut_audio.py")],
-            os.path.join(ROOT, "logs_cut_audio.txt"))
+            PR.log("cut_audio.txt"))
     return wav
 
 
 def plate_png():
     """render/panel_plate.png, rebuilt whenever the style changes."""
-    style = os.path.join(ROOT, "edit/style.json")
-    if not os.path.exists(PLATE) or os.path.getmtime(PLATE) < os.path.getmtime(style):
+    if not os.path.exists(PLATE) or os.path.getmtime(PLATE) < PR.style_stamp():
         print("panel_plate.png is missing or older than style.json -- drawing")
         run([sys.executable, os.path.join(ROOT, "scripts/make_plate.py")],
-            os.path.join(ROOT, "logs_make_plate.txt"))
+            PR.log("make_plate.txt"))
     return PLATE
 
 
@@ -519,23 +682,28 @@ def content(total_override=0.0, preset="veryfast", vaqp=20):
     cuts, top, meta = load()
     assert_cfr(meta)
     kept, topics, total = cuts["kept"], top["topics"], top["edited_duration"]
+    all_topics = [dict(t) for t in topics]
     if total_override:
         kept = [k for k in kept if k[0] < total_override]
         kept[-1] = [kept[-1][0], min(kept[-1][1], total_override)]
         total = sum(e - s for s, e in kept)
-        topics = [dict(t) for t in topics if t["start"] < total]
-        topics[-1]["end"] = total
 
     parts = cut_filter(kept)
-    # The plate is one static RGBA PNG; overlay repeats it and its rounded
-    # alpha silhouette cannot be expressed with drawbox. One enable expression
-    # on the overlay hides the whole plate at once; the text drawn on top is
-    # gated by the same windows in gate().
+    # The plate is one static RGBA PNG (plated layout only): overlay repeats it
+    # and its rounded alpha silhouette cannot be expressed with drawbox.  One
+    # enable expression on the overlay hides the whole plate at once; the text
+    # drawn on top is gated by the same windows in gate().  The bare layout has
+    # no plate at all, so the content graph gets no extra input and no overlay.
     ov_en = f":enable='{VIS}'" if VIS else ""
-    parts.append("[2:v]format=yuva420p[plv]")
-    parts.append(f"[bc][plv]overlay=x={PANEL_X}:y={PANEL_Y}"
-                 f":eof_action=repeat:format=auto{ov_en}[ov]")
-    parts.append("[ov]" + ",".join(dashboard_filters(topics, total)) + "[db]")
+    if USE_PLATE:
+        parts.append("[2:v]format=yuva420p[plv]")
+        parts.append(f"[bc][plv]overlay=x={PANEL_X}:y={PANEL_Y}"
+                     f":eof_action=repeat:format=auto{ov_en}[ov]")
+        parts.append("[ov]" + ",".join(
+            dashboard_filters(all_topics, top["edited_duration"])) + "[db]")
+    else:
+        parts.append("[bc]" + ",".join(
+            dashboard_filters(all_topics, top["edited_duration"])) + "[db]")
     parts.append(f"[db]fade=t=in:st=0:d={FADE_C_IN},"
                  f"fade=t=out:st={max(total - FADE_C_OUT, 0):.3f}:d={FADE_C_OUT}"
                  f",format=nv12,hwupload[vout]")
@@ -547,11 +715,13 @@ def content(total_override=0.0, preset="veryfast", vaqp=20):
           + (f", {VIS.count('between(')} visibility windows" if VIS else ""))
 
     wav = audio_wav()
+    in0 = (["-to", f"{total_override + 2.0:.3f}"] if total_override else []) + ["-i", source_file(meta)]
     in2 = (["-t", f"{total:.3f}"] if total_override else []) + ["-i", wav]
+    in_plate = ["-i", plate_png()] if USE_PLATE else []
     out = os.path.join(R, "content_test.mp4" if total_override else "content.mp4")
     run(["ffmpeg", "-y", "-v", "error", "-stats",
-         "-extra_hw_frames", str(EXTRA_HW), "-vaapi_device", VAAPI_DEVICE,
-         "-i", source_file(meta)] + in2 + ["-i", plate_png()] +
+         "-extra_hw_frames", str(EXTRA_HW), "-vaapi_device", VAAPI_DEVICE] +
+        in0 + in2 + in_plate +
         ["-filter_complex_script", spath,
          "-map", "[vout]", "-map", "[aout]",
          "-c:v", VA_CODEC, "-global_quality", str(vaqp),
@@ -560,7 +730,7 @@ def content(total_override=0.0, preset="veryfast", vaqp=20):
          "-c:a", "aac", "-b:a", _A.get("bitrate", "160k"),
          "-ar", str(_A.get("sample_rate", 48000)), "-ac", "2",
          "-movflags", "+faststart", out],
-        os.path.join(ROOT, "logs_render_content.txt"))
+        PR.log("render_content.txt"))
     print("->", out)
 
 
@@ -640,34 +810,110 @@ def outro_footer():
     The credit line at the bottom of the outro card: how the episode was made and
     where the pipeline lives.
 
-    Returns (text, fontsize, y, color), or None when cards.footer_text is empty.
-    verify_output.py measures this same box, so the line it checks is the line
-    that is drawn -- the same reason make_plate.py imports RULE_Y from here
-    instead of recomputing it (GOTCHAS 30).
+    Returns a dict of the drawn line, or None when neither cards.footer_text nor
+    cards.footer_url is set:
 
-    It is deliberately smaller and dimmer than the recap list: it is a credit, not
-    content, and it must not compete with the topics above it.  The colour is still
-    held to a legible contrast against the card (measured 7.9:1 against 0x0b0f16 at
-    20 px), because "small and dim" that nobody can read is not a credit.
+        {fontsize, y, gap, width, segments: [{text, font, color, x, w}, ...]}
+
+    Two segments, on purpose.  One drawtext call is one font and one colour, and a
+    credit line in which the URL is the same face and colour as the words around it
+    is one grey smear nobody parses -- the link is the actionable part, so it gets
+    its own shape and hue: the prefix stays roman grey, the URL slanted and blue.
+    ffmpeg cannot do that in one call, so the line is composed from pieces laid out
+    at measured x offsets.
+
+    The separation is cards.footer_gap px, not spaces typed into the string: a gap
+    you can measure (verify_output.py looks for a blank column run between the two
+    segments) is a rule, a run of spaces is a guess about how wide a space is in a
+    font you have not measured at this size.
+
+    verify_output.py measures this same structure, so the line it checks is the line
+    that is drawn -- the same reason make_plate.py imports RULE_Y from here instead
+    of recomputing it (GOTCHAS 30).
+
+    The whole line is deliberately smaller than the recap list: it is a credit, not
+    content, and it must not compete with the topics above it.  Both segments are
+    still held to a legible contrast against the card (prefix 7.9:1, URL 9.9:1 at
+    20 px against 0x0b0f16), because "small and dim" that nobody can read is not a
+    credit.
     """
     txt = _C.get("footer_text", "")
-    if not txt:
+    url = _C.get("footer_url", "")
+    if not txt and not url:
         return None
+    gap = int(_C.get("footer_gap", 24))
+    col_pre = _C.get("footer_color", "0x9aa8b6")
+    col_url = _C.get("footer_url_color", "0x79c0ff")
     fs = int(_C.get("footer_fontsize", 20))
-    while fs > 12 and text_w(txt, FONT_R, fs) > CARD_W:
+
+    def layout(size):
+        segs, x = [], 0
+        if txt:
+            w = text_w(txt, FONT_R, size)
+            segs.append({"text": txt, "font": FONT_R, "color": col_pre, "x": x, "w": w})
+            x += w + gap
+        if url:
+            w = text_w(url, FONT_I, size)
+            segs.append({"text": url, "font": FONT_I, "color": col_url, "x": x, "w": w})
+            x += w
+        return segs, x
+
+    segs, width = layout(fs)
+    while fs > 12 and width > CARD_W:
         fs -= 1
+        segs, width = layout(fs)
+    if width > CARD_W:
+        raise SystemExit(f"cards.footer_text + cards.footer_url do not fit the card "
+                         f"at {fs}px ({width:.0f} px of {CARD_W} px)")
+
     y = int(_C.get("footer_y", H_CANVAS - 72))
     if y + fs >= H_CANVAS:
         raise SystemExit(f"cards.footer_y={y} with fontsize={fs} falls off the card "
                          f"({H_CANVAS} px tall)")
-    return txt, fs, y, _C.get("footer_color", "0x9aa8b6")
+    return {"fontsize": fs, "y": y, "gap": gap, "width": width, "segments": segs}
+
+
+def outro_group(meta, y):
+    """
+    The course group line on the outro card (e.g. "Группа курса: t.me/LearnToCode").
+
+    Drawn as two segments just like outro_footer(): a roman prefix in TXT_META
+    and a slanted blue URL (`0x79c0ff`, FONT_I) separated by an explicit pixel gap
+    so the Telegram link gets the same visual treatment as the GitHub repository
+    link below it.
+    """
+    raw = (meta.get("group") or "").strip()
+    if not raw:
+        return None
+    col_pre = TXT_META
+    col_url = _C.get("footer_url_color", "0x79c0ff")
+    fs = int(RECAP_FS)
+    gap = int(_C.get("group_gap", 18))
+
+    if ":" in raw:
+        left, right = raw.split(":", 1)
+        pre_txt = left.strip() + ":"
+        url_txt = right.strip()
+    else:
+        pre_txt, url_txt = "", raw
+
+    segs, x = [], 0
+    if pre_txt:
+        w = text_w(pre_txt, FONT_R, fs)
+        segs.append({"text": pre_txt, "font": FONT_R, "color": col_pre, "x": x, "w": w})
+        x += w + gap
+    if url_txt:
+        w = text_w(url_txt, FONT_I, fs)
+        segs.append({"text": url_txt, "font": FONT_I, "color": col_url, "x": x, "w": w})
+        x += w
+    return {"fontsize": fs, "y": y, "gap": gap, "width": x, "segments": segs}
 
 
 def outro(meta):
     """Recap card. 'выпуск', not 'урок': these are episodes of a course."""
     d = OUTRO_DUR
     picks, fs, ys = outro_layout(json.load(open(
-        os.path.join(ROOT, "edit/topics_edited.json"), encoding="utf-8"))["topics"])
+        PR.edit("topics_edited.json"), encoding="utf-8"))["topics"])
     head = _C.get("outro_heading", "Что разобрали в этом выпуске")
     hfs = _C.get("outro_heading_fontsize", 44)
     while hfs > 24 and text_w(head, FONT, hfs) > CARD_W:
@@ -680,24 +926,41 @@ def outro(meta):
         for ln in wrap(t["title"], FONT_R, fs, CARD_W - 60, 1):
             v.append(f"drawtext=fontfile={FONT_R}:text='·  {esc(ln)}'"
                      f":fontcolor={TXT_CARD}:fontsize={fs}:x={RECAP_X}:y={y}")
-    y = ys[-1] + int(fs * RECAP_LINE_MULT) + 20
-    v.append(f"drawtext=fontfile={FONT}:text='{esc(_C.get('outro_next', 'Продолжение следует'))}'"
-             f":fontcolor={TXT_MAIN}:fontsize=38:x={RECAP_X}:y={y}")
-    v.append(f"drawtext=fontfile={FONT_R}:text='{esc(meta.get('group', ''))}'"
-             f":fontcolor={TXT_META}:fontsize={RECAP_FS}:x={RECAP_X}:y={y + 58}")
+    y = ys[-1] + int(fs * RECAP_LINE_MULT) + 28
+    next_txt = (_C.get("outro_next") or "").strip()
+    if next_txt:
+        v.append(f"drawtext=fontfile={FONT}:text='{esc(next_txt)}'"
+                 f":fontcolor={TXT_MAIN}:fontsize=38:x={RECAP_X}:y={y}")
+        grp_y = y + 58
+    else:
+        grp_y = y
+    grp = outro_group(meta, grp_y)
+    if grp:
+        for s in grp["segments"]:
+            v.append(f"drawtext=fontfile={s['font']}:text='{esc(s['text'])}'"
+                     f":fontcolor={s['color']}:fontsize={grp['fontsize']}"
+                     f":x={RECAP_X + int(round(s['x']))}:y={grp['y']}")
+        content_end_y = grp["y"] + grp["fontsize"]
+    else:
+        content_end_y = grp_y
     foot = outro_footer()
     if foot:
-        ftxt, ffs, fy, fcol = foot
-        if fy < y + 58 + RECAP_FS:
-            raise SystemExit(f"cards.footer_y={fy} collides with the card text above "
-                             f"it (ends at {y + 58 + RECAP_FS})")
-        v.append(f"drawtext=fontfile={FONT_R}:text='{esc(ftxt)}'"
-                 f":fontcolor={fcol}:fontsize={ffs}:x={RECAP_X}:y={fy}")
+        if foot["y"] < content_end_y + 16:
+            raise SystemExit(f"cards.footer_y={foot['y']} collides with the card text "
+                             f"above it (ends at {content_end_y})")
+        for s in foot["segments"]:
+            v.append(f"drawtext=fontfile={s['font']}:text='{esc(s['text'])}'"
+                     f":fontcolor={s['color']}:fontsize={foot['fontsize']}"
+                     f":x={RECAP_X + int(round(s['x']))}:y={foot['y']}")
     v.append("fade=t=in:st=0:d=%.1f,fade=t=out:st=%.1f:d=%.1f"
              % (_T.get("outro_fade_in", 0.6), d - _T.get("outro_fade_out", 1.6),
                 _T.get("outro_fade_out", 1.6)))
     print(f"outro: {len(picks)} recap lines at {fs}px, list ends y={y}"
-          + (f", footer at y={foot[2]} in {foot[1]}px ({text_w(foot[0], FONT_R, foot[1]):.0f}px)"
+          + (f", footer {foot['fontsize']}px, {foot['width']:.0f}px total, "
+             + " + ".join(
+                 f"{s['text'][:12]}… [{os.path.basename(s['font'])[:-4]} "
+                 f"{s['color']} {s['w']:.0f}px @x{RECAP_X + int(s['x'])}]"
+                 for s in foot["segments"]) + f", gap {foot['gap']}px"
              if foot else ", no footer"))
     card(v, d, os.path.join(R, "outro.mp4"))
 
@@ -707,7 +970,7 @@ def concat():
     open(lst, "w").write("file 'intro.mp4'\nfile 'content.mp4'\nfile 'outro.mp4'\n")
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst,
          "-c", "copy", "-movflags", "+faststart", os.path.join(R, "final.mp4")],
-        os.path.join(ROOT, "logs_concat.txt"))
+        PR.log("concat.txt"))
     print("->", os.path.join(R, "final.mp4"))
 
 
@@ -718,7 +981,10 @@ def main():
     ap.add_argument("--preset", default="veryfast")
     ap.add_argument("--vaqp", type=int, default=20,
                     help="h264_vaapi global quality (lower = better)")
+    PR.add_episode_flag(ap)
     a = ap.parse_args()
+    PR.apply_episode_flag(a.episode)
+    print(PR.banner("render"))
     _, top, meta = load()
     only = set(x.strip() for x in a.only.split(","))
     if "content" in only:

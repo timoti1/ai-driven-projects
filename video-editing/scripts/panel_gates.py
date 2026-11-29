@@ -24,14 +24,18 @@ edit/cuts.json so the gates line up with the edited timeline.
 import argparse
 import json
 import os
+import sys
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import project as PR                                              # noqa: E402
+
+ROOT = PR.ROOT
 
 
 def load_panel_box():
-    st = json.load(open(os.path.join(ROOT, "edit/style.json"), encoding="utf-8"))
+    st = PR.load_style()
     d = st.get("dashboard", {})
     return (d.get("panel_x", 1600), d.get("panel_w", 320),
             d.get("panel_y", 112), d.get("panel_h", 896))
@@ -45,7 +49,7 @@ def style_gates():
     """
     d = {}
     try:
-        st = json.load(open(os.path.join(ROOT, "edit/style.json"), encoding="utf-8"))
+        st = PR.load_style()
         d = st.get("dashboard", {})
     except (OSError, ValueError):
         pass
@@ -94,11 +98,14 @@ def main():
                     help="ignore clear stretches shorter than this (anti-flicker)")
     ap.add_argument("--min-hidden", type=float, default=g["min_hidden"],
                     help="ignore occupied stretches shorter than this")
-    ap.add_argument("-o", "--out", default=os.path.join(ROOT, "edit/panel_gates.json"))
+    ap.add_argument("-o", "--out", default=PR.edit("panel_gates.json"))
+    PR.add_episode_flag(ap)
     a = ap.parse_args()
+    PR.apply_episode_flag(a.episode)
+    print(PR.banner("panel_gates"))
 
     px, pw, py, ph = load_panel_box()
-    th = np.load(os.path.join(ROOT, "work/thumbs2fps.npy")).astype(np.int16)
+    th = np.load(PR.work("thumbs2fps.npy")).astype(np.int16)
     N, H, W = th.shape
     sx, sy = W / 1920.0, H / 1080.0
     x0, x1 = int(px * sx), int((px + pw) * sx)
@@ -106,12 +113,28 @@ def main():
     if x1 <= x0 + 1 or y1 <= y0 + 1:
         raise SystemExit("panel footprint smaller than one thumbnail pixel")
 
-    cuts = json.load(open(os.path.join(ROOT, "edit/cuts.json"), encoding="utf-8"))
+    cuts = json.load(open(PR.edit("cuts.json"), encoding="utf-8"))
     kept = cuts["kept"]
     total = cuts["edited_duration"]
 
-    # ink share of the panel footprint, per thumbnail frame (2 fps)
-    frac = np.array([(th[i, y0:y1, x0:x1] < 110).mean() for i in range(N)])
+    # Occupancy of the panel footprint, per thumbnail frame (2 fps).
+    #
+    # "Ink" used to mean "pixels darker than 110", which only finds *dark*
+    # content.  A light-coloured dialog (Paint's property sheets are pale blue)
+    # has almost no dark pixels, so the panel sat on top of it: measured, at
+    # edited t=7110 s the panel was drawn over an open "Background" dialog and
+    # its first row landed on the dialog's own text.
+    #
+    # The obvious fix -- "hide wherever the column is not white" -- is too eager:
+    # the lecturer sometimes fills the canvas with a flat light blue, and the
+    # panel is perfectly readable there (measured 0.0 % structure).  What the
+    # panel must not cover is *structure*: text, edges, a dialog frame, a photo.
+    # So occupancy is the share of the footprint that deviates from the rect's
+    # own median luminance -- a flat area of any colour scores ~0, a dialog or a
+    # picture scores tens of percent.
+    rect = th[:, y0:y1, x0:x1].astype(np.int16)
+    med = np.median(rect, axis=(1, 2), keepdims=True)
+    frac = (np.abs(rect - med) > 25).mean(axis=(1, 2))
     hot = np.where(frac * 100 > a.ink_pct)[0]
     occ_src = [[s / 2.0 - a.pad, (e + 1) / 2.0 + a.pad] for s, e in
                [(int(g[0]), int(g[-1])) for g in

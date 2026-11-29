@@ -13,7 +13,7 @@
       модели ~3 ГБ качаются при первом запуске)
 - [ ] `ffmpeg`, `tesseract` + `tesseract-ocr-rus` установлены
 - [ ] свободная GPU определена: `scripts/gpu_free.py` (или `rocm-smi --showbusid`
-      + `ls -l /dev/dri/by-path/`) → `encode.vaapi_device` в `edit/style.json`
+      + `ls -l /dev/dri/by-path/`) → `encode.vaapi_device` в `style.json` (корень репозитория)
       указывает на **свободный** render-узел
 - [ ] свободно на диске: ~300 МБ под исходник, ~2 ГБ под `work/thumbs2fps.npy`
       (~725 МБ/100 мин) и финал
@@ -88,7 +88,7 @@
       обещанием в комментарии
 - [ ] Галочка рисуется шрифтом из `fonts.tick` (в Manrope нет U+2713), и в
       `style.json` лежит сам символ `✓`, а не `\u2713`
-- [ ] Если `probe_dashboard.py` FAIL — правки в `edit/style.json`, прогон заново,
+- [ ] Если `probe_dashboard.py` FAIL — правки в `style.json` (или `episodes/<name>/edit/style.json`), прогон заново,
       и только потом рендер
 
 ## Геометрия панели
@@ -153,7 +153,7 @@
 
 - [ ] `edit/cuts.json`, `edit/topics.json`, `edit/panel_gates.json`,
       `edit/stats.json`, `render/filter_content.txt`, `render/verified.json` остались в проекте
-- [ ] Менялся стиль — правка в `edit/style.json`, а не в коде скриптов; новые
+- [ ] Менялся стиль — правка в `style.json`, а не в коде скриптов; новые
       шрифты кладутся в `fonts/` с лицензией (`fonts/OFL.txt`), а не ставятся в систему
 - [ ] Новая ловушка дописана в `docs/GOTCHAS.md`
 - [ ] Менялись правила монтажа или стиль — дописано в `docs/STYLE_GUIDE.md`

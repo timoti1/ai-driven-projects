@@ -1,4 +1,7 @@
-# video-editing -- one episode per directory, one command per pipeline step.
+# video-editing -- one repo, many episodes: shared code + look, per-episode data.
+#
+#   make init EPISODE=03-topic   create episodes/03-topic/{source,work,edit,render,logs}
+#                                and seed edit/topics.json + edit/style.json
 #
 #   make venv       create .venv and install the python dependencies
 #   make deps       check the system packages (ffmpeg+VAAPI, tesseract) are there
@@ -9,10 +12,11 @@
 #   make plan       cut plan + panel visibility gates (reads edit/topics.json)
 #   make check      audit_titles + probe_dashboard: both must PASS before a render
 #   make audio      audio track cut to match the video cuts
-#   make plate      rebuild the dashboard plate PNG (after any style.json change)
+#   make plate      rebuild the dashboard plate PNG (only for dashboard.plate: true)
 #   make test       render a short piece and verify it
 #   make render     cards + body + concat  ->  render/final.mp4
 #   make verify     measure the finished file against the plan
+#   make redub      experimental: cleaned speech + cloned voice (scripts/redub_voice.py)
 #   make episode    everything above, in order
 #
 # The scripts derive their root from __file__, so the tree works wherever it is
@@ -22,9 +26,13 @@ V    := $(CURDIR)
 PY   := $(V)/.venv/bin/python
 PIP  := $(V)/.venv/bin/pip
 ID   ?=
-SRC  := $(V)/source/$(ID).mp4
+# Which episode: EPISODE=<name> wins, otherwise episode.txt decides.
+EPISODE ?= $(shell cat $(V)/episode.txt 2>/dev/null)
+EP   := $(V)/episodes/$(EPISODE)
+SRC  := $(EP)/source/$(ID).mp4
+export VIDPROJ_EPISODE := $(EPISODE)
 
-.PHONY: venv deps dirs init download analyze plan check audio plate test render verify episode
+.PHONY: venv deps dirs init download analyze plan check audio plate test render verify redub episode
 
 venv:
 	python3 -m venv $(V)/.venv
@@ -45,36 +53,37 @@ deps:
 	@command -v $(V)/.venv/bin/yt-dlp >/dev/null && $(V)/.venv/bin/yt-dlp --version | sed 's/^/  yt-dlp: /' || true
 
 dirs:
-	mkdir -p $(V)/source $(V)/work $(V)/edit $(V)/render $(V)/logs
+	@test -n "$(EPISODE)" || { echo "usage: make dirs EPISODE=<name>"; exit 1; }
+	mkdir -p $(EP)/source $(EP)/work $(EP)/edit $(EP)/render $(EP)/logs
+	@echo $(EPISODE) > $(V)/episode.txt
 
 init: dirs
-	@[ -f $(V)/edit/style.json ] || cp $(V)/config/style.example.json $(V)/edit/style.json
-	@[ -f $(V)/edit/topics.json ] || cp $(V)/config/topics.example.json $(V)/edit/topics.json
-	@echo "edit/ ready. Now rewrite edit/topics.json for this episode (video_id," \
-	      "channel, lesson, topics[]); leave edit/style.json alone unless the series" \
-	      "look must change."
+	@[ -f $(EP)/edit/topics.json ] || cp $(V)/config/topics.example.json $(EP)/edit/topics.json
+	@echo "$(EP)/edit ready. Rewrite $(EP)/edit/topics.json for this episode (video_id," \
+	      "channel, lesson, topics[]). The look comes from $(V)/style.json; override" \
+	      "geometry only, and only if the recording needs it, in $(EP)/edit/style.json."
 
 download:
 	@test -n "$(ID)" || { echo "usage: make download ID=<youtube id>"; exit 1; }
 	$(V)/.venv/bin/yt-dlp -4 -f "bv[ext=mp4][height=1080]+ba[ext=m4a]/b" \
 		--merge-output-format mp4 --write-info-json --write-subs --write-auto-subs \
-		--sub-langs "ru,*.ru" -o "$(V)/source/%(id)s.%(ext)s" \
+		--sub-langs "ru,*.ru" -o "$(EP)/source/%(id)s.%(ext)s" \
 		"https://www.youtube.com/watch?v=$(ID)"
 
 analyze:
 	@test -n "$(ID)" || { echo "usage: make analyze ID=<youtube id>"; exit 1; }
-	@if [ -f $(V)/source/$(ID).ru.vtt ] || [ -f $(V)/source/$(ID).ru-orig.vtt ]; then \
-		for f in $(V)/source/$(ID).ru.vtt $(V)/source/$(ID).ru-orig.vtt; do \
-			[ -f $$f ] && $(PY) $(V)/scripts/parse_vtt.py $$f $(V)/work/speech.json && break; done; \
+	@if [ -f $(EP)/source/$(ID).ru.vtt ] || [ -f $(EP)/source/$(ID).ru-orig.vtt ]; then \
+		for f in $(EP)/source/$(ID).ru.vtt $(EP)/source/$(ID).ru-orig.vtt; do \
+			[ -f $$f ] && $(PY) $(V)/scripts/parse_vtt.py $$f $(EP)/work/speech.json && break; done; \
 	else echo "no captions: extract audio and run transcribe.py"; \
-		ffmpeg -y -v error -i $(SRC) -vn -ac 1 -ar 16000 $(V)/source/$(ID).wav; \
-		$(PY) $(V)/scripts/transcribe.py $(V)/source/$(ID).wav $(V)/work/speech.json; fi
-	$(PY) $(V)/scripts/analyze_audio.py $(SRC) $(V)/work
-	$(PY) $(V)/scripts/detect_hum.py $(SRC) $(V)/work/hum.json
-	$(PY) $(V)/scripts/analyze_motion.py $(SRC) $(V)/work
-	$(PY) $(V)/scripts/extract_slides.py $(SRC) $(V)/work/slides.json
+		ffmpeg -y -v error -i $(SRC) -vn -ac 1 -ar 16000 $(EP)/source/$(ID).wav; \
+		$(PY) $(V)/scripts/transcribe.py $(EP)/source/$(ID).wav $(EP)/work/speech.json; fi
+	$(PY) $(V)/scripts/analyze_audio.py $(SRC) $(EP)/work
+	$(PY) $(V)/scripts/detect_hum.py $(SRC) $(EP)/work/hum.json
+	$(PY) $(V)/scripts/analyze_motion.py $(SRC) $(EP)/work
+	$(PY) $(V)/scripts/extract_slides.py $(SRC) $(EP)/work/slides.json
 	ffmpeg -nostats -v info -i $(SRC) -vn \
-		-af silencedetect=noise=-35dB:d=0.17 -f null - 2> $(V)/work/silence_raw.txt
+		-af silencedetect=noise=-35dB:d=0.17 -f null - 2> $(EP)/work/silence_raw.txt
 
 plan:
 	$(PY) $(V)/scripts/build_plan.py
@@ -97,6 +106,9 @@ render: plate
 	$(PY) $(V)/scripts/render.py
 
 verify:
-	$(PY) $(V)/scripts/verify_output.py $(V)/render/final.mp4
+	$(PY) $(V)/scripts/verify_output.py $(EP)/render/final.mp4
+
+redub:
+	$(PY) $(V)/scripts/redub_voice.py --duration 180
 
 episode: analyze plan check audio test render verify
