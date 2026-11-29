@@ -30,6 +30,7 @@ def main() -> int:
     p.add_argument("--max-body-bytes", type=int, default=1048576)
     p.add_argument("--job-buffer", type=int, default=2000)
     p.add_argument("--socket-timeout", type=int, default=60)
+    p.add_argument("--ui-settings", help="path to the UI preferences JSON")
     p.add_argument("--no-browser", action="store_true")
     args = p.parse_args()
 
@@ -42,7 +43,8 @@ def main() -> int:
     app = App(cfg, cfg_path, roots, allow_remote=args.allow_remote,
               allow_literal_key=args.allow_literal_key,
               profile_dirs=args.profile_dir, max_sse_clients=args.max_sse_clients,
-              max_body=args.max_body_bytes, job_buffer=args.job_buffer)
+              max_body=args.max_body_bytes, job_buffer=args.job_buffer,
+              ui_settings_path=args.ui_settings)
     Handler.timeout = args.socket_timeout
     server = Server((args.host, args.port), Handler)
     server.app = app

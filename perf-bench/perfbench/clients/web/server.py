@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from perfbench import config, history, journal, locking, models, options
 from perfbench import plan as plan_mod
-from perfbench import profiles, results, summary
+from perfbench import profiles, results, summary, ui_settings
 from perfbench.jobs import Job, JobManager
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -51,7 +51,8 @@ class App:
     def __init__(self, cfg: dict, config_path: str | None, roots: list[str],
                  allow_remote: bool = False, allow_literal_key: bool = False,
                  profile_dirs: list[str] | None = None, max_body: int = 1048576,
-                 max_sse_clients: int = 64, job_buffer: int = 2000):
+                 max_sse_clients: int = 64, job_buffer: int = 2000,
+                 ui_settings_path: str | None = None):
         self.cfg = cfg
         self.config_path = config_path
         self.roots = [os.path.abspath(r) for r in roots]
@@ -61,6 +62,7 @@ class App:
         self.max_sse_clients = max_sse_clients
         self.token = secrets.token_urlsafe(24)
         self.profile_roots = [HERE] + [os.path.abspath(p) for p in (profile_dirs or [])]
+        self.ui_settings_path = ui_settings_path or ui_settings.default_path()
         self.history = history.History(self.roots)
         self.jobs = JobManager(self.roots[0], max_events=job_buffer)
         self.errors: list[dict] = []
@@ -115,6 +117,7 @@ class App:
         safe = _redact(self.cfg)
         return {"path": self.config_path, "values": safe,
                 "defaults": self.effective_defaults(),
+                "ui_settings": self.ui_settings_path,
                 "roots": self.roots, "profiles": profiles.discover(self.profile_roots),
                 "presets": self.presets}
 
@@ -240,6 +243,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self.app.public_config())
         if method == "GET" and parts == ["profiles"]:
             return self._send(200, {"profiles": profiles.discover(self.app.profile_roots)})
+        if method == "GET" and parts == ["ui-settings"]:
+            return self._send(200, ui_settings.load(self.app.ui_settings_path))
+        if method == "POST" and parts == ["ui-settings"]:
+            return self._send(200, ui_settings.save(self._body(),
+                                                    self.app.ui_settings_path))
         if method == "GET" and parts == ["targets"]:
             return self._send(200, {"targets": [
                 {"name": k, **v} for k, v in self.app.presets.items()]})

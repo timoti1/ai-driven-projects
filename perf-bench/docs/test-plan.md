@@ -163,6 +163,15 @@ survives.
 - `test_job_result_paths_are_inside_results_root`
 - `test_server_restart_recovers_journal_and_reports_unknown_jobs`
 
+### UI preferences and display
+
+- `test_ui_settings_defaults_and_roundtrip`
+- `test_invalid_values_are_clamped_or_dropped`
+- `test_web_ui_settings_roundtrip`
+- `test_short_label_removes_model_paths`
+- `test_run_form_exposes_every_option`
+- `test_history_features_are_present`
+
 ### Web API
 
 Handlers are tested through the real HTTP server on an ephemeral port, not by

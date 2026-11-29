@@ -24,7 +24,8 @@ class WebTests(unittest.TestCase):
     def setUpClass(cls):
         cls.fake = FakeServer().__enter__()
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.app = App({}, None, [cls.tmp.name])
+        cls.app = App({}, None, [cls.tmp.name],
+                      ui_settings_path=os.path.join(cls.tmp.name, "ui-settings.json"))
         cls.httpd = Server(("127.0.0.1", 0), Handler)
         cls.httpd.app = cls.app
         cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
@@ -131,6 +132,19 @@ class WebTests(unittest.TestCase):
             cfg2 = app2.public_config()
             self.assertEqual(cfg2["defaults"]["host"], "192.168.1.104")
             self.assertEqual(cfg2["defaults"]["model"], "cfg-model")
+
+    def test_ui_settings_roundtrip(self):
+        code, body, _ = self._req("/api/ui-settings")
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["tables"], {})
+        payload = {"tables": {"compare": {"columns": ["test", "metric"],
+                                          "widths": {"metric": 140}}}}
+        code, body, _ = self._req("/api/ui-settings", "POST", payload, token=True)
+        self.assertEqual(code, 200)
+        code, body, _ = self._req("/api/ui-settings")
+        saved = json.loads(body)
+        self.assertEqual(saved["tables"]["compare"]["columns"], ["test", "metric"])
+        self.assertEqual(saved["tables"]["compare"]["widths"]["metric"], 140)
 
     def test_models(self):
         code, body, _ = self._req(f"/api/models?host=127.0.0.1&port={self.fake.port}")

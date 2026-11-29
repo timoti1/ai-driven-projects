@@ -93,6 +93,14 @@ WantedBy=default.target
 Windows: run `web.py` from Task Scheduler or a terminal multiplexer. The process
 must have write access to the results root.
 
+## UI preferences
+
+Column visibility and widths are stored in
+`~/.config/perf-bench/ui-settings.json` (or the platform equivalent; override with
+`PERF_BENCH_UI_SETTINGS` or `web.py --ui-settings`). Deleting the file only resets
+the table layout; it does not touch run history. The file is written atomically and
+is safe to back up with the rest of the user configuration.
+
 ## Logs
 
 - The CLI prints to stdout and stderr, and an exit code.

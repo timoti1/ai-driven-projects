@@ -57,6 +57,7 @@ perf-bench/
 │   ├── history.py                 # recursive multi-root discovery and index cache
 │   ├── summary.py                 # pivot, spread flags, markdown rendering
 │   ├── profiles.py                # whitelisted config profile discovery
+│   ├── ui_settings.py             # persisted column visibility and widths
 │   ├── models.py                  # /v1/models and /props discovery
 │   ├── engine.py                  # moved from lib/engine.py
 │   ├── prompt.py                  # moved from lib/prompt.py
@@ -71,7 +72,9 @@ perf-bench/
 │           └── static/
 │               ├── index.html
 │               ├── styles.css
-│               └── js/app.js      # hash router, views, API client
+│               └── js/
+│                   ├── app.js     # hash router, views, API client
+│                   └── format.js  # pure label/date helpers
 ├── lib/                           # compatibility shims re-exporting perfbench
 ├── tests/                         # benchmark suite JSON, unchanged
 ├── tests/python/                  # automated tests (unittest)

@@ -61,6 +61,8 @@ python3 web.py --config perf-bench.json --host 127.0.0.1 --port 8765
 | `GET` | `/api/options` | canonical option registry, defaults, enums |
 | `GET` | `/api/config` | resolved config path, values, effective form defaults, roots and profiles |
 | `GET` | `/api/profiles` | whitelisted configuration profiles |
+| `GET` | `/api/ui-settings` | persisted column visibility and widths |
+| `POST` | `/api/ui-settings` | save the normalized UI settings document |
 | `GET` | `/api/roots` | configured history roots and index state |
 | `GET` | `/api/diagnostics` | capability probes and recent server errors |
 | `GET` | `/api/targets` | presets and their normalized target fields |
@@ -146,6 +148,27 @@ python3 web.py --config perf-bench.json --host 127.0.0.1 --port 8765
 
 The same registry drives `argparse`, so a field cannot be added to the API without
 appearing on the command line, and the reverse.
+
+## UI settings
+
+`GET /api/ui-settings` returns:
+
+```json
+{
+  "version": 1,
+  "tables": {
+    "history": {"columns": ["select", "run", "when"], "widths": {"when": 180}},
+    "compare": {"columns": ["test", "metric"], "widths": {"metric": 140}}
+  }
+}
+```
+
+`POST /api/ui-settings` accepts the same shape, clamps widths to 40-1200 px and
+writes it atomically. The default path is
+`$XDG_CONFIG_HOME/perf-bench/ui-settings.json` (or
+`%APPDATA%\perf-bench\ui-settings.json`), overridable with `--ui-settings` or
+`PERF_BENCH_UI_SETTINGS`. The document is user preference data, not benchmark
+history; corrupt or missing files fall back to empty defaults.
 
 ## Models
 

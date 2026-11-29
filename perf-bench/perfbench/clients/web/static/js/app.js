@@ -1,7 +1,112 @@
+import { formatWhen, shortLabel } from './format.js';
+
 const TOKEN = document.querySelector('meta[name="pb-token"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state = { options: null, config: null, targets: [], suites: [], job: null, es: null };
+const state = { options: null, config: null, targets: [], suites: [], job: null, es: null,
+  uiSettings: { version: 1, tables: {} }, defaults: {} };
+
+function tablePrefs(key, defaults) {
+  const entry = state.uiSettings?.tables?.[key] || {};
+  return {
+    columns: Array.isArray(entry.columns) ? entry.columns : defaults,
+    widths: entry.widths && typeof entry.widths === 'object' ? entry.widths : {},
+  };
+}
+
+function persistUiSettings() {
+  try { localStorage.setItem('pb.ui.settings', JSON.stringify(state.uiSettings)); } catch {}
+  clearTimeout(persistUiSettings._timer);
+  persistUiSettings._timer = setTimeout(() => {
+    api('/api/ui-settings', { method: 'POST', body: JSON.stringify(state.uiSettings) })
+      .catch(() => {});
+  }, 250);
+}
+
+function setTablePrefs(key, patch) {
+  const tables = { ...(state.uiSettings.tables || {}) };
+  tables[key] = { ...(tables[key] || {}), ...patch };
+  state.uiSettings = { version: 1, tables };
+  persistUiSettings();
+}
+
+function applyColumnVisibility(table, key, defaults) {
+  if (!table) return;
+  const visible = new Set(tablePrefs(key, defaults).columns);
+  table.querySelectorAll('[data-col]').forEach(el => {
+    const col = el.dataset.col;
+    if (col === 'select' || col.startsWith('label-')) visible.add(col);
+    el.hidden = !visible.has(col);
+  });
+  document.querySelectorAll(`.col-toggle[data-table="${key}"]`).forEach(cb => {
+    cb.checked = visible.has(cb.value);
+  });
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.col-menu-wrap')) {
+    document.querySelectorAll('.col-menu').forEach(menu => { menu.hidden = true; });
+    document.querySelectorAll('[aria-expanded="true"]').forEach(btn => {
+      btn.setAttribute('aria-expanded', 'false');
+    });
+  }
+});
+
+function initResizableTable(table, key) {
+  if (!table) return;
+  const widths = tablePrefs(key, []).widths || {};
+  const headers = Array.from(table.querySelectorAll('thead th'));
+  if (Object.keys(widths).length) table.classList.add('fixed-layout');
+  headers.forEach(th => {
+    const col = th.dataset.col || th.textContent.trim();
+    const width = widths[col];
+    if (width) {
+      th.style.width = `${width}px`;
+      th.style.minWidth = `${width}px`;
+    }
+    if (th.dataset.col === 'select' || th.querySelector('.col-resize')) return;
+    const handle = document.createElement('span');
+    handle.className = 'col-resize';
+    handle.tabIndex = 0;
+    handle.setAttribute('role', 'separator');
+    handle.setAttribute('aria-orientation', 'vertical');
+    handle.setAttribute('aria-label', `Resize ${col}`);
+    th.appendChild(handle);
+    handle.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const startX = ev.clientX;
+      const startWidth = th.getBoundingClientRect().width;
+      const move = (e) => {
+        const next = Math.max(48, Math.min(1200, startWidth + e.clientX - startX));
+        table.classList.add('fixed-layout');
+        th.style.width = `${next}px`;
+        th.style.minWidth = `${next}px`;
+      };
+      const up = () => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        const current = tablePrefs(key, []).widths || {};
+        current[col] = Math.round(th.getBoundingClientRect().width);
+        setTablePrefs(key, { widths: current });
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+    });
+    handle.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      ev.preventDefault();
+      const current = th.getBoundingClientRect().width + (ev.key === 'ArrowRight' ? 12 : -12);
+      const next = Math.max(48, Math.min(1200, current));
+      table.classList.add('fixed-layout');
+      th.style.width = `${next}px`;
+      th.style.minWidth = `${next}px`;
+      const widths = tablePrefs(key, []).widths || {};
+      widths[col] = Math.round(next);
+      setTablePrefs(key, { widths });
+    });
+  });
+}
 
 async function api(path, opts = {}) {
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
@@ -24,16 +129,23 @@ function badge(text, kind = '') { return `<span class="badge ${kind}">${esc(text
 
 async function boot() {
   try {
-    [state.options, state.config, state.targets, state.suites] = await Promise.all([
-      api('/api/options'), api('/api/config'), api('/api/targets'), api('/api/suites')
+    [state.options, state.config, state.targets, state.suites, state.uiSettings] = await Promise.all([
+      api('/api/options'), api('/api/config'), api('/api/targets'), api('/api/suites'),
+      api('/api/ui-settings').catch(() => null)
     ]);
+    if (!state.uiSettings?.tables || !Object.keys(state.uiSettings.tables).length) {
+      try {
+        const local = JSON.parse(localStorage.getItem('pb.ui.settings') || 'null');
+        if (local?.tables && Object.keys(local.tables).length) state.uiSettings = local;
+      } catch {}
+    }
+    if (!state.uiSettings?.tables) state.uiSettings = { version: 1, tables: {} };
     state.targets = state.targets.targets || [];
     state.suites = state.suites.suites || [];
     state.defaults = state.config.defaults || state.options.defaults || {};
     $('#status-version').textContent = `perf-bench ${state.options.version ? '0.2' : ''}`;
     $('#status-roots').textContent = `roots: ${(state.config.roots || []).map(r => r.split('/').pop()).join(', ') || '—'}`;
     if (state.config.profiles?.length) state.profiles = state.config.profiles;
-    state.historyColumns = historyColumnState();
     window.addEventListener('hashchange', route);
     route();
   } catch (e) { toast(`Failed to load options: ${e.message}`, true); }
@@ -54,15 +166,20 @@ function modelSelect(id, name, value, label = 'Model id') {
   return `<div class="field"><label for="${id}">${esc(label)}</label>
     <select id="${id}" name="${name}" class="model-select">
       <option value="">Select a model…</option>${current}
-    </select></div>`;
+      <option value="__custom__">Other model id…</option>
+    </select>
+    <input id="${id}-custom" class="model-custom" type="text" placeholder="type a model id" hidden></div>`;
 }
 
 function setModelOptions(select, models, current) {
   if (!select) return;
-  const values = Array.from(new Set([current, ...(models || []).map(m => m.id)].filter(Boolean)));
+  const values = Array.from(new Set([current, ...(models || []).map(m => m.id)].filter(v => v && v !== '__custom__')));
   select.innerHTML = '<option value="">Select a model…</option>' +
-    values.map(v => `<option value="${esc(v)}" ${v === current ? 'selected' : ''}>${esc(v)}</option>`).join('');
+    values.map(v => `<option value="${esc(v)}" ${v === current ? 'selected' : ''}>${esc(v)}</option>`).join('') +
+    '<option value="__custom__">Other model id…</option>';
   select.value = current || '';
+  const custom = document.getElementById(`${select.id}-custom`);
+  if (custom) custom.hidden = select.value !== '__custom__';
 }
 
 function runForm() {
@@ -133,6 +250,10 @@ function readRunForm() {
     else if (['targets', 'depths', 'pp_sizes'].includes(k)) req[k] = String(v).split(',').map(x => x.trim()).filter(Boolean);
     else req[k] = v;
   }
+  if (req.model === '__custom__') {
+    const custom = $('#f-model-custom')?.value.trim();
+    if (custom) req.model = custom; else delete req.model;
+  }
   req.tests = fd.getAll('tests');
   if (!req.tests.length) req.tests = ['full'];
   return req;
@@ -165,6 +286,11 @@ function wireRun() {
     set('host', t.host); set('port', t.port); set('scheme', t.scheme || 'http');
     set('path_prefix', t.path_prefix || ''); set('api_key_env', t.api_key_env || '');
     setModelOptions($('#f-model'), [], t.model || '');
+  };
+  $('#f-model').onchange = (e) => {
+    const custom = $('#f-model-custom');
+    if (custom) custom.hidden = e.target.value !== '__custom__';
+    if (e.target.value === '__custom__') custom?.focus();
   };
   $('#refresh-models').onclick = async () => {
     const b = $('#refresh-models'); b.disabled = true; b.textContent = 'Loading…';
@@ -258,27 +384,16 @@ const HISTORY_COLS = [
   {key: 'mtp', label: 'MTP acc', num: true},
 ];
 
-function historyColumnState() {
-  try {
-    const saved = JSON.parse(localStorage.getItem('pb.history.columns') || 'null');
-    if (Array.isArray(saved)) return saved;
-  } catch {}
-  return HISTORY_COLS.map(c => c.key);
-}
-
 function applyHistoryColumns() {
-  const visible = new Set(state.historyColumns || []);
-  HISTORY_COLS.filter(c => c.always).forEach(c => visible.add(c.key));
-  document.querySelectorAll('#history-table [data-col]').forEach(el => {
-    el.hidden = !visible.has(el.dataset.col);
-  });
-  document.querySelectorAll('.col-toggle').forEach(cb => { cb.checked = visible.has(cb.value); });
+  const defaults = HISTORY_COLS.map(c => c.key);
+  applyColumnVisibility($('#history-table'), 'history', defaults);
 }
 
 async function historyView() {
   const main = $('#main');
+  const historyPrefs = tablePrefs('history', HISTORY_COLS.map(c => c.key));
   const menu = HISTORY_COLS.filter(c => !c.always).map(c =>
-    `<label><input type="checkbox" class="col-toggle" value="${c.key}"> ${esc(c.label)}</label>`).join('');
+    `<label><input type="checkbox" class="col-toggle" data-table="history" value="${c.key}" ${historyPrefs.columns.includes(c.key) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('');
   main.innerHTML = `<div class="page-head"><div><h1>History</h1><p>Read-only view over every configured results root, including nested experiment directories.</p></div></div>
     <div class="card">
       <div class="row history-toolbar">
@@ -313,7 +428,7 @@ async function historyView() {
         ${cell('select', `<input type="checkbox" class="cmp" data-id="${esc(e.root)}/${esc(e.run_id)}">`)}
         ${cell('run', `<a href="#/runs/${encodeURIComponent(e.root)}/${encodeURIComponent(e.run_id)}">${esc(e.run_id)}</a>`)}
         ${cell('root', esc(e.root), 'muted')}
-        ${cell('when', esc(String(e.ts || '').replace('T', ' ').slice(0, 19)), 'muted col-when')}
+        ${cell('when', esc(formatWhen(e.ts)), 'muted col-when')}
         ${cell('tag', esc(e.tag || '—'))}
         ${cell('model', esc(e.model || '—'))}
         ${cell('status', badge(status, kind))}
@@ -325,7 +440,7 @@ async function historyView() {
     applyHistoryColumns();
     status(`${r.total} run(s)`);
   };
-  state.historyColumns = historyColumnState();
+  initResizableTable($('#history-table'), 'history');
   $('#h-refresh').onclick = load;
   $('#h-q').onkeydown = e => { if (e.key === 'Enter') load(); };
   $('#col-btn').onclick = (e) => {
@@ -334,20 +449,12 @@ async function historyView() {
     menuEl.hidden = !menuEl.hidden;
     $('#col-btn').setAttribute('aria-expanded', String(!menuEl.hidden));
   };
-  document.querySelectorAll('.col-toggle').forEach(cb => cb.onchange = () => {
-    state.historyColumns = Array.from(document.querySelectorAll('.col-toggle'))
+  document.querySelectorAll('.col-toggle[data-table="history"]').forEach(cb => cb.onchange = () => {
+    const columns = Array.from(document.querySelectorAll('.col-toggle[data-table="history"]'))
       .filter(x => x.checked).map(x => x.value);
-    localStorage.setItem('pb.history.columns', JSON.stringify(state.historyColumns));
+    setTablePrefs('history', { columns });
     applyHistoryColumns();
   });
-  document.onclick = (e) => {
-    if (!e.target.closest('.col-menu-wrap')) {
-      const menuEl = $('#col-menu');
-      if (menuEl) menuEl.hidden = true;
-      const b = $('#col-btn');
-      if (b) b.setAttribute('aria-expanded', 'false');
-    }
-  };
   await load();
 }
 
@@ -363,25 +470,72 @@ async function detailView(root, id) {
       <a class="btn" href="#/history">Back</a></div></div>
       <div class="grid-3">${['prefill_tps','decode_tps','mtp_acc'].map(k => `<div class="metric"><span>${esc(k)}</span><b>${num(metrics[k], k === 'mtp_acc' ? 3 : 1)}</b></div>`).join('')}</div>
       <div class="card"><div class="card-head"><h2 style="margin:0">Metrics</h2>${badge(e.status, e.status === 'completed' ? 'badge-success' : 'badge-warning')}</div>
-      <div style="overflow:auto"><table><thead><tr><th>test</th><th>phase</th><th>depth</th><th>metric</th><th>variant</th><th>median</th><th>min</th><th>max</th><th>spread</th><th>n</th></tr></thead><tbody>
+      <div class="table-scroll"><table id="detail-metrics-table" class="data-table"><thead><tr><th>test</th><th>phase</th><th>depth</th><th>metric</th><th>variant</th><th>median</th><th>min</th><th>max</th><th>spread</th><th>n</th></tr></thead><tbody>
       ${(e.pivot || []).flatMap(k => (k.cells || []).filter(c => c.n).map(c => `<tr><td>${esc(k.test)}</td><td>${esc(k.phase)}</td><td class="num">${esc(k.depth)}</td><td>${esc(k.metric)}</td><td>${esc(c.label)}</td><td class="num">${num(c.median)}</td><td class="num">${num(c.min)}</td><td class="num">${num(c.max)}</td><td class="num">${num(c.spread_pct)}%</td><td class="num">${c.n}</td></tr>`)).join('')}
       </tbody></table></div></div>
-      <div class="card"><div class="card-head"><h2 style="margin:0">Raw rows (first 50)</h2></div><div style="overflow:auto"><table><thead><tr><th>test</th><th>phase</th><th>metric</th><th>value</th><th>detail</th></tr></thead><tbody>
+      <div class="card"><div class="card-head"><h2 style="margin:0">Raw rows (first 50)</h2></div><div class="table-scroll"><table id="detail-rows-table" class="data-table"><thead><tr><th>test</th><th>phase</th><th>metric</th><th>value</th><th>detail</th></tr></thead><tbody>
       ${(e.rows_preview || []).map(r => `<tr><td>${esc(r.test)}</td><td>${esc(r.phase)}</td><td>${esc(r.metric)}</td><td class="num">${esc(r.value)}</td><td class="muted">${esc(r.detail)}</td></tr>`).join('')}
       </tbody></table></div></div>`;
+    initResizableTable($('#detail-metrics-table'), 'detail-metrics');
+    initResizableTable($('#detail-rows-table'), 'detail-rows');
   } catch (err) { main.innerHTML = `<div class="card"><h1>Run not found</h1><p>${esc(err.message)}</p><p><a href="#/history">Back to history</a></p></div>`; }
 }
 
+const COMPARE_BASE = [
+  {key: 'test', label: 'Test'},
+  {key: 'phase', label: 'Phase'},
+  {key: 'depth', label: 'Depth'},
+  {key: 'metric', label: 'Metric'},
+];
+
 async function compareView() {
   const main = $('#main');
+  const defaults = COMPARE_BASE.map(c => c.key);
+  const prefs = tablePrefs('compare', defaults);
+  const menu = COMPARE_BASE.map(c =>
+    `<label><input type="checkbox" class="col-toggle" data-table="compare" value="${c.key}" ${prefs.columns.includes(c.key) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('');
   main.innerHTML = `<div class="page-head"><div><h1>Compare</h1><p>Median values with spread warnings and best-value highlight.</p></div>
-    <button class="btn" id="save-md">Save markdown</button></div><div class="card" id="compare-card">Loading…</div>`;
+    <div class="row" style="flex:0 0 auto"><button class="btn" id="save-md">Save markdown</button>
+      <div class="col-menu-wrap">
+        <button class="btn" id="compare-col-btn" aria-expanded="false" aria-controls="compare-col-menu">Columns ▾</button>
+        <div class="col-menu" id="compare-col-menu" hidden>${menu}</div>
+      </div></div></div>
+    <div class="card" id="compare-card">Loading…</div>`;
+  const apply = () => applyColumnVisibility($('#compare-table'), 'compare', defaults);
+  $('#compare-col-btn').onclick = (e) => {
+    e.stopPropagation();
+    const menuEl = $('#compare-col-menu');
+    menuEl.hidden = !menuEl.hidden;
+    $('#compare-col-btn').setAttribute('aria-expanded', String(!menuEl.hidden));
+  };
+  document.querySelectorAll('.col-toggle[data-table="compare"]').forEach(cb => cb.onchange = () => {
+    const columns = Array.from(document.querySelectorAll('.col-toggle[data-table="compare"]'))
+      .filter(x => x.checked).map(x => x.value);
+    setTablePrefs('compare', { columns });
+    apply();
+  });
   try {
     const r = await api('/api/summary?group_by=tag,model&last=6');
-    $('#compare-card').innerHTML = r.labels?.length
-      ? `<div style="overflow:auto"><table><thead><tr><th>test</th><th>phase</th><th>depth</th><th>metric</th>${r.labels.map(l => `<th>${esc(l)}</th>`).join('')}</tr></thead><tbody>
-        ${r.keys.map(k => `<tr><td>${esc(k.test)}</td><td>${esc(k.phase)}</td><td class="num">${esc(k.depth)}</td><td>${esc(k.metric)}</td>${k.cells.map(c => `<td class="num">${c.median == null ? '' : (c.best ? '<b>' : '') + num(c.median) + (c.best ? '</b>' : '')}${c.low_confidence ? ' ⚠' : ''}</td>`).join('')}</tr>`).join('')}
-      </tbody></table></div>` : `<p class="muted">No runs to compare.</p>`;
+    if (!r.labels?.length) {
+      $('#compare-card').innerHTML = '<p class="muted">No runs to compare.</p>';
+      return;
+    }
+    const labels = r.labels.map(shortLabel);
+    const head = COMPARE_BASE.map(c => `<th data-col="${c.key}" class="${c.key === 'depth' ? 'num' : ''}">${esc(c.label)}</th>`).join('') +
+      labels.map((l, i) => `<th data-col="label-${i}" title="${esc(r.labels[i])}">${esc(l)}</th>`).join('');
+    const body = r.keys.map(k => {
+      const base = `<td data-col="test">${esc(k.test)}</td><td data-col="phase">${esc(k.phase)}</td>
+        <td data-col="depth" class="num">${esc(k.depth)}</td><td data-col="metric">${esc(k.metric)}</td>`;
+      const cells = k.cells.map((c, i) => {
+        const value = c.median == null ? '' : `${c.best ? '<b>' : ''}${num(c.median)}${c.best ? '</b>' : ''}${c.low_confidence ? ' ⚠' : ''}`;
+        return `<td data-col="label-${i}" class="num">${value}</td>`;
+      }).join('');
+      return `<tr>${base}${cells}</tr>`;
+    }).join('');
+    $('#compare-card').innerHTML = `<div class="table-scroll"><table id="compare-table" class="data-table">
+      <thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    applyColumnVisibility($('#compare-table'), 'compare', defaults);
+    initResizableTable($('#compare-table'), 'compare');
     $('#save-md').onclick = async () => {
       try { const s = await api('/api/summary', { method: 'POST', body: JSON.stringify({ group_by: 'tag,model', last: 6, out: 'summary.md' }) }); toast(`written ${s.path}`); }
       catch (e) { toast(e.message, true); }
@@ -421,6 +575,11 @@ function loadView() {
     ${field('l-prefix','Path prefix','text',d.path_prefix)}${field('l-max','Max tokens','number','512')}${field('l-conc','Concurrency','number','2')}${field('l-dur','Duration (s)','number','120')}${field('l-timeout','Timeout (s)','number','900')}${field('l-temp','Temperature','number','0.7')}</div>
     <div class="field"><label for="l-prompt">Prompt</label><textarea id="l-prompt">Write a long, detailed essay about distributed systems, cache coherence, and the failure modes of replicated logs.</textarea></div>
     <button class="btn btn-primary" type="submit">Start</button></form><div id="load-live" class="card hidden"><h2 id="load-title">Running</h2><div class="log" id="load-log"></div></div>`;
+  $('#l-model').onchange = (e) => {
+    const custom = $('#l-model-custom');
+    if (custom) custom.hidden = e.target.value !== '__custom__';
+    if (e.target.value === '__custom__') custom?.focus();
+  };
   $('#load-refresh-models').onclick = async () => {
     const b = $('#load-refresh-models'); b.disabled = true; b.textContent = 'Loading…';
     try {
@@ -434,7 +593,9 @@ function loadView() {
   };
   $('#load-form').onsubmit = async (e) => {
     e.preventDefault();
-    const body = { host: $('#l-host').value, port: +$('#l-port').value, model: $('#l-model').value, path_prefix: $('#l-prefix').value, prompt: $('#l-prompt').value, max_tokens: +$('#l-max').value, concurrency: +$('#l-conc').value, duration: +$('#l-dur').value, timeout: +$('#l-timeout').value, temperature: +$('#l-temp').value };
+    const selectedModel = $('#l-model').value === '__custom__'
+      ? $('#l-model-custom').value.trim() : $('#l-model').value;
+    const body = { host: $('#l-host').value, port: +$('#l-port').value, model: selectedModel, path_prefix: $('#l-prefix').value, prompt: $('#l-prompt').value, max_tokens: +$('#l-max').value, concurrency: +$('#l-conc').value, duration: +$('#l-dur').value, timeout: +$('#l-timeout').value, temperature: +$('#l-temp').value };
     try {
       const res = await api('/api/hammer/runs', { method: 'POST', body: JSON.stringify(body) });
       $('#load-live').classList.remove('hidden'); $('#load-title').textContent = `Running ${res.job_id}`;
@@ -448,9 +609,10 @@ function loadView() {
 
 function targetsView() {
   $('#main').innerHTML = `<div class="page-head"><div><h1>Targets</h1><p>Presets from the presets file. Use fills the run form; Check models calls the live API.</p></div></div>
-    <div class="card"><table><thead><tr><th>name</th><th>host</th><th>port</th><th>scheme</th><th>model</th><th>key env</th><th></th></tr></thead><tbody>
+    <div class="table-scroll"><table id="targets-table" class="data-table"><thead><tr><th>name</th><th>host</th><th>port</th><th>scheme</th><th>model</th><th>key env</th><th></th></tr></thead><tbody>
     ${state.targets.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.host)}</td><td class="num">${esc(t.port)}</td><td>${esc(t.scheme || 'http')}</td><td>${esc(t.model || '—')}</td><td>${esc(t.api_key_env || '—')}</td><td><button class="btn btn-sm use-target" data-name="${esc(t.name)}">Use</button></td></tr>`).join('')}
     </tbody></table></div>`;
+  initResizableTable($('#targets-table'), 'targets');
   document.querySelectorAll('.use-target').forEach(b => b.onclick = () => {
     const t = state.targets.find(x => x.name === b.dataset.name);
     location.hash = '#/run';
@@ -471,6 +633,8 @@ function settingsView() {
       <pre>${esc(JSON.stringify(state.config.values, null, 2))}</pre></div>
     <div class="card"><h2>Effective form defaults</h2><pre>${esc(JSON.stringify(state.config.defaults, null, 2))}</pre></div>
     <div class="card"><h2>History roots</h2><pre>${esc(JSON.stringify(state.config.roots, null, 2))}</pre></div>
+    <div class="card"><div class="card-head"><h2 style="margin:0">UI preferences</h2><span class="muted">${esc(state.config.ui_settings || 'not configured')}</span></div>
+      <pre>${esc(JSON.stringify(state.uiSettings, null, 2))}</pre></div>
     <div class="card"><h2>Profiles</h2><pre>${esc(JSON.stringify(state.config.profiles, null, 2))}</pre></div>`;
 }
 

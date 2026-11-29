@@ -77,6 +77,10 @@ Config search order:
 Presets: `--config` file `presets` key, then `presets/targets.json`, then
 `presets/targets.example.json`.
 
+If a config file has no `targets` or `target` block but does have top-level
+`host`/`port`/`model`, those fields become the target. This lets a simple
+`perf-bench.json` drive the web form defaults without a presets file.
+
 `--target local` resolves the preset. `--target host:port` parses the last colon as
 the port. A target may also be a structured object from the config file, including
 its own `api_key_env`, `path_prefix`, `scheme` and `model`; the web request accepts
@@ -95,7 +99,7 @@ name used by `POST /api/runs` and `POST /api/plan`.
 |---|---|---|---|---|---|
 | Choose config file | `--config` | startup flag / settings | server startup or whitelisted profile | `config` or `profile` | auto-discovered |
 | List config profiles | not applicable | Settings screen | profile dropdown | `GET /api/profiles` | discovered |
-| Choose target preset or `host:port` | `--target` (repeatable) | multi-select + custom add | target chips + preset dropdown + custom add | `targets: []` | empty |
+| Choose target preset or `host:port` | `--target` (repeatable) | multi-select + host fields | preset + host/port fields; free-form targets hidden | `targets: []`, `host`, `port` | empty |
 | Structured target object | config file | target editor | target editor | `targets: [{}]` | — |
 | Live model list | not applicable | `m` model picker | searchable combo box with refresh | `GET /api/models` | — |
 | Host | `--host` | field | field | `host` | `127.0.0.1` |

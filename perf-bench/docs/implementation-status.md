@@ -27,7 +27,7 @@ the plan to the code and records deliberate gaps so the next increment is explic
 
 ## Verified
 
-- 35 automated tests pass with no third-party packages:
+- 39 automated tests pass with no third-party packages:
   `python3 -m unittest discover -s tests/python -v` or `make test`.
 - The CLI still prints usage and exits `2` with no arguments, lists suites and
   targets, and emits the legacy dry-run shape.
@@ -52,6 +52,7 @@ the plan to the code and records deliberate gaps so the next increment is explic
 | Schema migration | Reader accepts legacy and versioned records; no migration command | Add a copy-only migration command if a breaking change appears |
 | Config profile writing | Read-only profiles | `--allow-config-write` editor |
 | Dynamic metric presentation | Detail shows pivot rows; unknown metrics appear generically | Add unit-aware charts and metric metadata |
+| Column preferences | History and compare columns/widths persist through `/api/ui-settings`; detail tables support resizing | Add visibility controls to detail tables |
 
 ## How to run
 

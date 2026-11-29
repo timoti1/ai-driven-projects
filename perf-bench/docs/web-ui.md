@@ -115,7 +115,6 @@ and it must contain every benchmark option.
 +-----------------------------------------------------------------------+
 | Target                                                                |
 |  [preset: local v] [host] [port] [scheme] [path prefix]              |
-|  scheme [http v] host [127.0.0.1] port [8080] prefix [/api]           |
 |  model [ search / select live models v ] [refresh]                    |
 |  api key env [PERF_BENCH_KEY]   loaded: Qwen3.8-27B-MTP b4712         |
 +-----------------------------------------------------------------------+
@@ -274,7 +273,8 @@ Multi-select checkboxes feed **Compare**.
 ## Settings screen
 
 Shows the resolved configuration file path, its values, the effective form defaults,
-history roots and profiles. Editing remains a filesystem operation.
+history roots, profiles and the UI preferences file. Editing remains a filesystem
+operation.
 
 ## About screen
 
@@ -288,6 +288,12 @@ the version and the first commit date. Configuration moved to Settings.
 - The table mirrors `summarize.py`: labels across the top, `test | phase | depth |
   metric` down the side, median in each cell, `⚠` for spread above 10%, best value
   in bold/blue.
+- Header labels use `tag · model-basename`, not the full GGUF path. The full label
+  remains available as a tooltip, so the column is readable without losing identity.
+- A **Columns** button toggles `test`, `phase`, `depth` and `metric` independently;
+  `test` and `phase` are redundant for some workflows and can be hidden.
+- Every column can be resized by dragging its right edge. Widths and visibility are
+  saved per table and restored on the next visit.
 - A **Save markdown** button posts to `/api/summary` and shows the written path.
 - A comparability panel lists differences in suites, depths, prefill sizes, repeat
   count, prompt sizes, engine builds and speculative-decoding settings. Runs with
@@ -324,6 +330,15 @@ the effective URL. **Stop** sets the job's stop event. No result files are writt
   form.
 - Editing is not part of the first delivery. The UI explains that files are the
   source of truth and shows their paths.
+
+## Persisted table preferences
+
+The browser sends `{ "tables": { "history": { "columns": [...], "widths": {...} },
+"compare": { ... } } }` to `POST /api/ui-settings`. The server writes
+`ui-settings.json` (by default under the user config directory, override with
+`--ui-settings`) and returns the normalized document. The UI keeps a local-storage
+copy as a fallback, so a briefly unavailable server does not reset the layout. Table
+preferences are intentionally user-scoped, not part of the run history.
 
 ## Component inventory
 
@@ -401,12 +416,12 @@ static/
 ├── index.html
 ├── styles.css
 └── js/
-    └── app.js          # router, API client, all views
+    ├── app.js          # router, API client, views
+    └── format.js       # pure short-label and date helpers
 ```
 
-The first implementation keeps the frontend in one module. The earlier split into
-`api.js`, `state.js`, `format.js` and `views/` is a refactor for the next
-increment, not a functional requirement.
+The first implementation keeps the views in `app.js`; pure display helpers live in
+`format.js`. Splitting the API client, state and views further is a later refactor.
 
 Localization: the interface is English, matching the repository and the CLI. Strings
 are currently inline in `app.js`; extracting them into `strings.js` is a later
