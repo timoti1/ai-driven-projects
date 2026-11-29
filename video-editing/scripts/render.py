@@ -86,6 +86,19 @@ FONT_I = _font("italic", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.tt
 # lecturer asked to fix; a monospace face plus zero padding gives an identical
 # string width for every row, so the digits line up in a true column.
 FONT_MONO = _font("mono", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
+# The timer is the header cell of the timecode column: same face as the times
+# below it, one weight heavier, in the clock blue.
+FONT_MONO_B = _font("mono_bold", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf")
+# The list heading ("ТЕМЫ ВЫПУСКА") is set in the family's boldest cut: at 13-14 px
+# the semibold reads as body text and disappears above a column of labels.
+FONT_HEAD = _font("heading", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
+# Full-width rails: the header rule and the per-row bars start at the timecode
+# column, not at the label column, so every underline in the panel is one length.
+BAR_FULL = bool(_D.get("bar_full_width", True))
+# Left inset of the bare column.  With the rails running full width, the
+# timecode column sat 4 px from the panel's left edge and read as glued to the
+# frame; the whole column is nudged right by this much.
+COL_INSET = int(_D.get("column_inset", 16))
 
 # Sapphire RX 9070 (ROCm0/HIP0, PCI 06:00.0 -> card1 -> renderD128). The
 # Gigabyte card (renderD129) is normally busy serving models, so the edit
@@ -129,7 +142,7 @@ CLOCK_GAP = int(_D.get("clock_gap", 12))
 # Total episode length next to the running clock.  Off by default: the header is
 # a timer, and two clock-shaped numbers side by side read as one value.
 SHOW_TOTAL = bool(_D.get("show_total", False))
-HEAD_FS = _D.get("header_fontsize", 13)
+HEAD_FS = int(_D.get("list_header_fontsize", _D.get("header_fontsize", 13)))
 
 # Where the clock/heading block sits.  The hairline under it is baked into the
 # plate PNG (make_plate.py), so its position is defined once here in plate-local
@@ -321,11 +334,15 @@ def fmt_tc(t, pad=None):
 
 
 # Each ':' in a drawtext text is read as an option separator unless escaped,
-# and the timecode is built from eif expansions, so both the expression and
-# the literal colon have to survive two layers of escaping.
-# H:MM:SS, the same shape as fmt_tc() prints for the total -- an earlier
-# version printed minutes-only (104:12) next to a 1:43:58 total, which reads
-# as two unrelated numbers.
+# and the timecode is built from eif expansions, so both the expression and the
+# literal colon have to survive two layers of escaping.
+#
+# TC_EXPR_PAD is the header cell of the timecode column: hour field zero-padded
+# ("00:00:20"), so it is exactly as wide as "00:04:16" on the rows below it.
+# TC_EXPR is the plated layout's clock, which keeps the compact "0:13:56".
+TC_EXPR_PAD = ("%{eif\\:trunc(t/3600)\\:d\\:2}\\:%"
+               "{eif\\:trunc(mod(t\\,3600)/60)\\:d\\:2}\\:%"
+               "{eif\\:trunc(mod(t\\,60))\\:d\\:2}")
 TC_EXPR = ("%{eif\\:trunc(t/3600)\\:d}\\:%"
            "{eif\\:trunc(mod(t\\,3600)/60)\\:d\\:2}\\:%"
            "{eif\\:trunc(mod(t\\,60))\\:d\\:2}")
@@ -468,7 +485,7 @@ def columns(total):
     crosses the hour mark.  With timecode off the label simply starts at the
     left inset, which is how the plated layout worked.
     """
-    left = PANEL_X + RAIL_INSET
+    left = PANEL_X + (COL_INSET if not USE_PLATE else RAIL_INSET)
     right = PANEL_X + PANEL_W - RAIL_INSET
     tc_w = 0
     if TC_ON:
@@ -563,9 +580,19 @@ def dashboard_filters(topics, total):
     # `dashboard.show_total: true` brings it back (it is the plated layout's
     # header, and the check in verify_output.py follows the same key).
     clock_col = ACCENT if USE_PLATE else _P.get("bare_clock", "0x0b5aa8")
-    f.append(f"drawtext=fontfile={FONT}:text='{TC_EXPR}'"
-             f":fontcolor={clock_col}:fontsize={CLOCK_FS}:x={label_x}:y={clock_y}"
-             f":{txt_edge}:" + gate(None))
+    if USE_PLATE:
+        f.append(f"drawtext=fontfile={FONT}:text='{TC_EXPR}'"
+                 f":fontcolor={clock_col}:fontsize={CLOCK_FS}:x={label_x}:y={clock_y}"
+                 f":{txt_edge}:" + gate(None))
+    else:
+        # The timer is the header *of the timecode column*: same baseline, same
+        # size and same bold cut as "ТЕМЫ ВЫПУСКА", only in the clock blue.  A
+        # 26 px clock above 14 px headings read as a separate object floating
+        # over the list (and it pushed the heading off its row).
+        f.append(f"drawtext=fontfile={FONT_MONO_B}:text='{TC_EXPR_PAD}'"
+                 f":fontcolor={clock_col}:fontsize={tc_fs}"
+                 f":x={col['tc_x'] if TC_ON else label_x}:y={head_y}"
+                 f":{txt_edge}:" + gate(None))
     if SHOW_TOTAL:
         total_tc = fmt_tc(total)
         div_x = label_x + text_w(total_tc, FONT, CLOCK_FS) + 8
@@ -575,13 +602,15 @@ def dashboard_filters(topics, total):
                  f":text='{esc(total_tc)}':x={div_x + CLOCK_GAP}"
                  f":y={clock_y + ascent(FONT, CLOCK_FS) - ascent(FONT_R, CLOCK_TOTAL_FS)}"
                  f":{txt_edge}:" + gate(None))
-    f.append(f"drawtext=fontfile={FONT}:text='{esc(LIST_HEAD)}'"
-             f":fontcolor={head_col}:fontsize={HEAD_FS}:x={label_x}:y={head_y}"
-             f":{txt_edge}:" + gate(None))
+    f.append(f"drawtext=fontfile={FONT_HEAD}:text='{esc(LIST_HEAD)}'"
+             f":fontcolor={head_col}:fontsize={HEAD_FS}:x={label_x}"
+             f":y={head_y}:{txt_edge}:"
+             + gate(None))
 
     if not USE_PLATE:
         # the hairline the plate used to have baked in, drawn on the video
-        f.append(f"drawbox=x={label_x}:y={PANEL_Y + RULE_Y}:w={col['right'] - label_x}"
+        f.append(f"drawbox=x={col['tc_x']}:y={PANEL_Y + RULE_Y}"
+                 f":w={col['right'] - col['tc_x']}"
                  f":h=1:color={TXT_BARE}@0.55:t=fill:" + gate(None))
 
     # --- rows --------------------------------------------------------------
@@ -610,21 +639,28 @@ def dashboard_filters(topics, total):
                          f":fontcolor={color}:fontsize={fs}:x={label_x}"
                          f":y={y + (row_h - ROW_BAR_H - 3 - fs * 1.15) / 2:.1f}:{bdr}:" + gate(g))
         else:
-            # timecode column, right-aligned on the topic's own start time
+            # Timecode column, right-aligned on the topic's own start time.
+            # Two draws, not one: the row that is playing is set bold, and bold
+            # in a monospace face keeps the same advance width, so switching
+            # weight does not move the column by a pixel.
             if TC_ON:
                 tcs = fmt_tc(s, TC_PAD)
-                # right-aligned on the column: with a monospace face every
-                # string is the same width, so the right edge is a straight line
-                # and the colons stack
+                tcx = col['tc_x'] + col['tc_w'] - text_w(tcs, FONT_MONO, tc_fs)
+                tcy = ty + (text_h - tc_fs * 1.15) / 2
                 f.append(f"drawtext=fontfile={FONT_MONO}:text='{esc(tcs)}'"
                          f":fontcolor={TXT_BARE}:fontsize={tc_fs}"
-                         f":x={col['tc_x'] + col['tc_w'] - text_w(tcs, FONT_MONO, tc_fs):.0f}"
-                         f":y={ty + (text_h - tc_fs * 1.15) / 2:.1f}:{txt_edge}:" + gate(None))
-            # one label colour for every row; the current row is bold
-            f.append(f"drawtext=fontfile={FONT if i == -1 else FONT_R}:text='{esc(t['short'])}'"
+                         f":x={tcx:.0f}:y={tcy:.1f}:{txt_edge}:"
+                         + gate(f"not({cur})"))
+                f.append(f"drawtext=fontfile={FONT_MONO_B}:text='{esc(tcs)}'"
+                         f":fontcolor={TXT_BARE}:fontsize={tc_fs}"
+                         f":x={tcx:.0f}:y={tcy:.1f}:{txt_edge}:" + gate(cur))
+            # One colour for every row; the row that is playing is set in the
+            # family's bold cut, timecode and label together, and goes back to
+            # regular the moment its window closes (the next row picks it up).
+            f.append(f"drawtext=fontfile={FONT_R}:text='{esc(t['short'])}'"
                      f":fontcolor={TXT_BARE}:fontsize={fs}:x={label_x}:y={ty:.1f}"
                      f":{txt_edge}:" + gate(f"lt(t,{s:.3f})"))
-            f.append(f"drawtext=fontfile={FONT}:text='{esc(t['short'])}'"
+            f.append(f"drawtext=fontfile={FONT_HEAD}:text='{esc(t['short'])}'"
                      f":fontcolor={TXT_BARE}:fontsize={fs}:x={label_x}:y={ty:.1f}"
                      f":{txt_edge}:" + gate(cur))
             f.append(f"drawtext=fontfile={FONT_R}:text='{esc(t['short'])}'"
@@ -638,7 +674,9 @@ def dashboard_filters(topics, total):
         # length per row makes "half filled" mean a different number of pixels on
         # every line.  Track alpha is low (0.26) so an empty bar reads as a rail,
         # not as a table rule.
-        bar_w = label_w
+        # Rails run the full column width (timecode included) so the header rule
+        # and every row's bar are the same length, one under the other.
+        bar_w = (col["right"] - col["tc_x"]) if (BAR_FULL and not USE_PLATE) else label_w
         if USE_PLATE:
             f.append(f"drawbox=x={label_x}:y={by:.1f}:w={label_w}:h={ROW_BAR_H}"
                      f":color={TRACK}@0.30:t=fill:" + gate(cur))
@@ -646,7 +684,8 @@ def dashboard_filters(topics, total):
         else:
             # track is always there, so an unreached row reads as "empty", not
             # as "no row"; it is deliberately faint
-            f.append(f"drawbox=x={label_x}:y={by:.1f}:w={bar_w:.1f}:h={ROW_BAR_H}"
+            f.append(f"drawbox=x={col['tc_x'] if BAR_FULL else label_x}:y={by:.1f}"
+                     f":w={bar_w:.1f}:h={ROW_BAR_H}"
                      f":color={BAR_TRACK}:t=fill:" + gate(None))
             fill_col, steps, gate_prefix = BAR_FILL, STEPS_BARE, None
         if USE_PLATE:
@@ -659,11 +698,13 @@ def dashboard_filters(topics, total):
             # full-width fill, revealed step by step while the topic plays, and
             # drawn as one solid bar once it is over (a finished bar in the
             # 'done' hue, so "all of it" reads as "finished", not "still filling")
-            f.append(f"drawbox=x={label_x}:y={by:.1f}:w={bar_w:.1f}:h={ROW_BAR_H}"
+            f.append(f"drawbox=x={col['tc_x'] if BAR_FULL else label_x}:y={by:.1f}"
+                     f":w={bar_w:.1f}:h={ROW_BAR_H}"
                      f":color={BAR_DONE}:t=fill:" + gate(done))
             psegs = bar_w / steps
+            bar_x = col["tc_x"] if BAR_FULL else label_x
             for k in range(1, steps + 1):
-                f.append(f"drawbox=x={label_x:.1f}:y={by:.1f}"
+                f.append(f"drawbox=x={bar_x:.1f}:y={by:.1f}"
                          f":w={psegs * k + 0.5:.2f}:h={ROW_BAR_H}"
                          f":color={BAR_FILL}:t=fill"
                          ":" + gate(f"({cur})*gte(t,{s + dur * k / steps:.3f})"))

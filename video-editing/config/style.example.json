@@ -50,7 +50,9 @@
     "regular": "fonts/Manrope-Medium.ttf",
     "tick": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "italic": "fonts/Manrope-Medium-Italic.ttf",
-    "mono": "fonts/DejaVuSansMono.ttf"
+    "mono": "fonts/DejaVuSansMono.ttf",
+    "mono_bold": "fonts/DejaVuSansMono-Bold.ttf",
+    "heading": "fonts/Manrope-Bold.ttf"
   },
   "dashboard": {
     "layout": "right_column",
@@ -68,6 +70,9 @@
     "clock_fontsize": 26,
     "header_fontsize": 13,
     "list_header": "ТЕМЫ ВЫПУСКА",
+    "list_header_fontsize": 14,
+    "bar_full_width": true,
+    "column_inset": 16,
     "timecode": true,
     "timecode_fontsize": 14,
     "timecode_gap": 18,

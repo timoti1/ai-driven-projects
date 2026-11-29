@@ -565,7 +565,11 @@ def main():
 
     # 6. Time-warp video per segment to match natural voice & mux
     out_video = a.out_video or PR.render("final_redub.mp4")
-    content_src = PR.render("content_test.mp4") if a.duration > 0 else PR.render("content.mp4")
+    # Always slice the REAL body, never content_test.mp4: that file is whatever
+    # the last `render.py --test` produced, and reusing it silently redubs an old
+    # layout (measured: the redub kept the pre-redesign header with the total
+    # duration, because a 180 s slice fit inside the stale 427 s test render).
+    content_src = PR.render("content.mp4")
     need_render = True
     if os.path.exists(content_src):
         p = sh(["ffprobe", "-v", "error", "-show_entries", "format=duration",

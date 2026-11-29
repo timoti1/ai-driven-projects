@@ -377,7 +377,9 @@ def bare_main(a, topics, n, dash):
             pixel close to BAR_FILL or BAR_DONE.
             """
             by = int(R.LIST_Y + i * row_h + row_h) - R.ROW_BAR_H - 4
-            lx, lw = int(col["label_x"]), int(col["label_w"])
+            # rails start at the timecode column when they are full width
+            lx = int(col["tc_x"] if R.BAR_FULL else col["label_x"])
+            lw = int(col["right"] - lx)
             px = A[by:by + R.ROW_BAR_H + 2, lx:lx + lw].astype(float)
             if px.size == 0:
                 return 0.0

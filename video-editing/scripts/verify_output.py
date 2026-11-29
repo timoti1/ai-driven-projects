@@ -320,7 +320,8 @@ def main():
             pixel close to `bare_bar_fill` or `bare_bar_done`.
             """
             by = int(RD.LIST_Y + idx * row_h + row_h) - RD.ROW_BAR_H - 2
-            lx, lw = int(col["label_x"]), int(col["label_w"])
+            lx = int(col["tc_x"] if RD.BAR_FULL else col["label_x"])
+            lw = int(col["right"] - lx)
             img = crop_raw(a.final, lx, by, lw, RD.ROW_BAR_H + 3, te + intro)
             if img is None:
                 return 0.0

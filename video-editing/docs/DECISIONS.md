@@ -663,3 +663,20 @@ one broken number.
 **Breaks if you change it.**  A proportional face or an unpadded hour re-creates
 the ragged edge; keeping `show_total` true puts two clock-shaped numbers in the
 header again and the reader cannot tell which is which.
+
+## 28. The topic column disappears where the lecturer uses that part of the screen
+
+The panel is not a permanent overlay: `panel_gates.py` measures what is drawn in
+its rectangle and switches it off there, because covering a diagram the lecturer
+is explaining is worse than having no table of contents for a minute.
+
+Measured on the finished episodes: episode 1 hides 2761 s of 6239 (44.3 %), with
+one continuous stretch of 39 minutes (a browser kept open in the right column);
+episode 2 hides 693 s of 8365 (8.3 %), the longest being 4:50 over the image
+viewer and the media player near the end.
+
+This is the intended behaviour, not a rendering bug, and the numbers are written
+into `edit/panel_gates.json` for every episode.  `dashboard.visible_ink_share`
+(`0.02` = 2 % structure) is the dial; setting it to `1.0` — or deleting
+`panel_gates.json`, which `render.py` reads as "always draw" — gives a permanent
+panel at the cost of covering the lecturer.
