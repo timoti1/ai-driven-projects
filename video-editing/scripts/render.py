@@ -81,6 +81,11 @@ FONT_R = _font("regular", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
 # this is derived from the regular by scripts/make_italic_font.py; the DejaVu
 # oblique is only a fallback for a tree whose derived font has not been built.
 FONT_I = _font("italic", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Oblique.ttf")
+# Fixed-width face for the timecode column.  A proportional font makes the
+# column ragged (a '1' is narrower than a '0'), which is exactly what the
+# lecturer asked to fix; a monospace face plus zero padding gives an identical
+# string width for every row, so the digits line up in a true column.
+FONT_MONO = _font("mono", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
 
 # Sapphire RX 9070 (ROCm0/HIP0, PCI 06:00.0 -> card1 -> renderD128). The
 # Gigabyte card (renderD129) is normally busy serving models, so the edit
@@ -121,6 +126,9 @@ ROW_CLEAR = int(_D.get("row_bottom_clear", 16))
 CLOCK_FS = _D.get("clock_fontsize", 26)
 CLOCK_TOTAL_FS = int(_D.get("clock_total_fontsize", 18))
 CLOCK_GAP = int(_D.get("clock_gap", 12))
+# Total episode length next to the running clock.  Off by default: the header is
+# a timer, and two clock-shaped numbers side by side read as one value.
+SHOW_TOTAL = bool(_D.get("show_total", False))
 HEAD_FS = _D.get("header_fontsize", 13)
 
 # Where the clock/heading block sits.  The hairline under it is baked into the
@@ -161,7 +169,10 @@ TICK_X = RAIL_X + GLOB_W + 8
 # Bare layout: a timecode column on the left of every row.
 TC_ON = bool(_D.get("timecode", True))
 TC_FS = int(_D.get("timecode_fontsize", 15))
-TC_GAP = int(_D.get("timecode_gap", 10))
+TC_GAP = int(_D.get("timecode_gap", 18))
+# Zero-pad the hour field ("0:04:16" -> "00:04:16"), so every timecode is the
+# same number of characters and the column has no ragged edge.
+TC_PAD = bool(_D.get("timecode_pad_hours", True))
 # Width is measured from the widest timecode this episode can print, so the
 # column never has to move when a topic crosses 1 hour (GOTCHAS 51).
 TC_W = 0.0
@@ -289,12 +300,24 @@ def esc(s):
     return s
 
 
-def fmt_tc(t):
-    """H:MM:SS, always.  The panel prints the running clock and this total side
-    by side; an MM:SS total next to an H:MM:SS clock (1:54 vs 0:01:00) reads as
-    two unrelated numbers."""
+def fmt_tc(t, pad=None):
+    """
+    H:MM:SS, or 00:MM:SS for the topic column.
+
+    Two callers, two needs:
+
+    * the row timecodes are a *column*, so they are zero-padded to a constant
+      width (`timecode_pad_hours`, on by default) and set in a monospace face
+      (`fonts.mono`).  Without both, the left edge of the column is ragged:
+      '0:04:16' and '0:10:08' differ by a character.
+    * the running clock in the header stays unpadded: '0:13:56' is the time
+      elapsed, not a table cell.
+    """
+    if pad is None:
+        pad = False
     t = int(round(t))
-    return f"{t // 3600}:{t % 3600 // 60:02d}:{t % 60:02d}"
+    h, m, sec = t // 3600, t % 3600 // 60, t % 60
+    return (f"{h:02d}:{m:02d}:{sec:02d}" if pad else f"{h}:{m:02d}:{sec:02d}")
 
 
 # Each ':' in a drawtext text is read as an option separator unless escaped,
@@ -449,7 +472,7 @@ def columns(total):
     right = PANEL_X + PANEL_W - RAIL_INSET
     tc_w = 0
     if TC_ON:
-        tc_w = int(math.ceil(text_w(fmt_tc(total), FONT_R, TC_FS))) + 2
+        tc_w = int(math.ceil(text_w(fmt_tc(total, TC_PAD), FONT_MONO, TC_FS))) + 2
     label_x = left + (tc_w + TC_GAP if TC_ON else 0)
     return {"tc_x": left, "tc_w": tc_w, "label_x": label_x,
             "label_w": right - label_x, "right": right}
@@ -510,6 +533,10 @@ def dashboard_filters(topics, total):
     f = []
     col = columns(total)
     label_x, label_w, row_h, fs = dashboard_layout(topics, total)
+    # The timecode never grows past the label size: an episode whose labels had
+    # to shrink (episode 1: 22 rows at 13 px) must not end up with timecodes
+    # bigger than the topics they belong to.
+    tc_fs = min(TC_FS, fs)
 
     # --- clock and heading -------------------------------------------------
     if USE_PLATE:
@@ -530,25 +557,24 @@ def dashboard_filters(topics, total):
                      ":" + gate(f"gte(t,{total * k / GLOB_STEPS:.3f})"))
 
     clock_y, head_y = CLOCK_Y, HEAD_Y
-    total_tc = fmt_tc(total)
-    # The clock is the one element that is not the same colour as the labels: it
-    # has to read as "time", and in the bare layout the accent blue (0x39c6ff)
-    # is nearly invisible on a white canvas.  `bare_clock` is a deep blue that
-    # measures ~6.4:1 on the canvas while staying the accent family.
+    # Only the elapsed clock is drawn.  The total duration used to sit next to
+    # it ("0:13:56 | 2:19:25"); a viewer does not need the episode length in
+    # every frame, and the two numbers together read as one confusing value.
+    # `dashboard.show_total: true` brings it back (it is the plated layout's
+    # header, and the check in verify_output.py follows the same key).
     clock_col = ACCENT if USE_PLATE else _P.get("bare_clock", "0x0b5aa8")
-    # The elapsed slot is reserved for the widest value the clock will ever
-    # print, so the hairline between elapsed and total never shifts while the
-    # seconds tick.
-    div_x = label_x + text_w(total_tc, FONT, CLOCK_FS) + 8
     f.append(f"drawtext=fontfile={FONT}:text='{TC_EXPR}'"
              f":fontcolor={clock_col}:fontsize={CLOCK_FS}:x={label_x}:y={clock_y}"
              f":{txt_edge}:" + gate(None))
-    f.append(f"drawbox=x={div_x}:y={clock_y + 3}:w=1:h={CLOCK_FS - 6}"
-             f":color={head_col}@0.55:t=fill:" + gate(None))
-    f.append(f"drawtext=fontfile={FONT_R}:fontcolor={head_col}:fontsize={CLOCK_TOTAL_FS}"
-             f":text='{esc(total_tc)}':x={div_x + CLOCK_GAP}"
-             f":y={clock_y + ascent(FONT, CLOCK_FS) - ascent(FONT_R, CLOCK_TOTAL_FS)}"
-             f":{txt_edge}:" + gate(None))
+    if SHOW_TOTAL:
+        total_tc = fmt_tc(total)
+        div_x = label_x + text_w(total_tc, FONT, CLOCK_FS) + 8
+        f.append(f"drawbox=x={div_x}:y={clock_y + 3}:w=1:h={CLOCK_FS - 6}"
+                 f":color={head_col}@0.55:t=fill:" + gate(None))
+        f.append(f"drawtext=fontfile={FONT_R}:fontcolor={head_col}:fontsize={CLOCK_TOTAL_FS}"
+                 f":text='{esc(total_tc)}':x={div_x + CLOCK_GAP}"
+                 f":y={clock_y + ascent(FONT, CLOCK_FS) - ascent(FONT_R, CLOCK_TOTAL_FS)}"
+                 f":{txt_edge}:" + gate(None))
     f.append(f"drawtext=fontfile={FONT}:text='{esc(LIST_HEAD)}'"
              f":fontcolor={head_col}:fontsize={HEAD_FS}:x={label_x}:y={head_y}"
              f":{txt_edge}:" + gate(None))
@@ -586,10 +612,14 @@ def dashboard_filters(topics, total):
         else:
             # timecode column, right-aligned on the topic's own start time
             if TC_ON:
-                f.append(f"drawtext=fontfile={FONT_R}:text='{esc(fmt_tc(s))}'"
-                         f":fontcolor={TXT_BARE}:fontsize={TC_FS}"
-                         f":x={col['tc_x'] + col['tc_w'] - text_w(fmt_tc(s), FONT_R, TC_FS):.0f}"
-                         f":y={ty + (text_h - TC_FS * 1.15) / 2:.1f}:{txt_edge}:" + gate(None))
+                tcs = fmt_tc(s, TC_PAD)
+                # right-aligned on the column: with a monospace face every
+                # string is the same width, so the right edge is a straight line
+                # and the colons stack
+                f.append(f"drawtext=fontfile={FONT_MONO}:text='{esc(tcs)}'"
+                         f":fontcolor={TXT_BARE}:fontsize={tc_fs}"
+                         f":x={col['tc_x'] + col['tc_w'] - text_w(tcs, FONT_MONO, tc_fs):.0f}"
+                         f":y={ty + (text_h - tc_fs * 1.15) / 2:.1f}:{txt_edge}:" + gate(None))
             # one label colour for every row; the current row is bold
             f.append(f"drawtext=fontfile={FONT if i == -1 else FONT_R}:text='{esc(t['short'])}'"
                      f":fontcolor={TXT_BARE}:fontsize={fs}:x={label_x}:y={ty:.1f}"

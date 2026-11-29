@@ -67,9 +67,12 @@ backdrop rectangle and no per-row colour coding:
 
 ```
 dashboard.plate           false          true = the old rounded card (kept)
-dashboard.timecode        true           0:04:16 to the left of every label
+dashboard.timecode        true           the topic's start time, left of every label
 dashboard.timecode_fontsize 14          one px smaller than the label
-dashboard.timecode_gap   16             px between the timecode column and the label
+dashboard.timecode_gap   18             px between the timecode column and the label
+dashboard.timecode_pad_hours true       "0:04:16" -> "00:04:16", constant width
+dashboard.show_total      false          the header is a timer only, no episode length
+fonts.mono                fonts/DejaVuSansMono.ttf   the timecode face
 dashboard.row_bar_h      2              the bar under every row
 palette.bare_text         0x102a43      ONE colour for every label
 palette.bare_halo         0xffffff@0.42 1 px halo, so thin stems survive dark video
@@ -95,8 +98,15 @@ Why each number:
   line; a consistent ruler is what makes a fraction readable.
 * **Track alpha 0.22.**  At 0.55 the 25 empty tracks read as ruled table lines
   and the panel looked like the grey card again, only striped (GOTCHAS 51).
-* **The timecode column is measured**, from the widest timecode the episode will
-  print, so it does not shift when a topic crosses the hour mark.
+* **The timecode column is a real column.**  Zero-padded to `00:MM:SS`, set in a
+  monospace face (`fonts.mono`, DejaVu Sans Mono, Bitstream Vera licence, shipped
+  in `fonts/`), right-aligned on a width measured from the widest value the
+  episode can print.  All three are needed: with a proportional face a `1` is
+  narrower than a `0` and the colons do not stack — `0:04:16` next to `0:10:08`
+  is a ragged edge, which is exactly what it looked like before.
+* **The header is a timer.**  Only the elapsed clock is drawn
+  (`dashboard.show_total: false`); the total duration used to sit beside it and
+  the pair read as one confusing number.
 
 The plated layout is still selectable (`dashboard.plate: true`) for a future
 episode recorded over a bright slide deck, where text genuinely needs a

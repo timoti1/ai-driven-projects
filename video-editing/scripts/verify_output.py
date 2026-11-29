@@ -176,6 +176,24 @@ def main():
             if have != want or abs(bdur - adur2) > 0.06:
                 fails.append(f"content.mp4 is {want - have} frames short of the plan")
 
+
+    def pick_mid_topic(frac):
+        """
+        A time about `frac` into the body, moved to the middle of whichever topic
+        contains it, and kept inside a visible gate window.
+
+        Returns (edited_t, topic_index).  If no move keeps it visible, the
+        original time is returned with the topic it falls in.
+        """
+        order = sorted(range(n), key=lambda i: abs(topics[i]["start"] - frac * edited))
+        for i in order:
+            mid = 0.5 * (topics[i]["start"] + topics[i]["end"])
+            for lo, hi in gates["visible"]:
+                if lo + 1.0 <= mid <= hi - 1.0:
+                    return mid, i
+        te0 = pick_visible(frac)
+        return te0, min(int(te0 / edited * n), n - 1)
+
     print("\n== 3. dashboard drawn and readable (OCR of the topic column) ==")
     topics = [dict(t) for t in top["topics"]]
     n = len(topics)
@@ -188,8 +206,11 @@ def main():
         # The clock line: "MM:SS / 1:43:58".  Labels are always drawn (current,
         # done or upcoming), so a row that will not OCR means the overlay is
         # either absent or too small/low-contrast to read.
+        # Height CLOCK_FS + 6, not +12: the header text sits ~30 px below the
+        # clock's top, and a crop that reaches into it makes tesseract read the
+        # two lines as one word ("0:10:23" + "ТЕМЫ" -> "ей").
         clock, _ = ocr_row(a.final, col["label_x"], RD.CLOCK_Y,
-                           col["label_w"], RD.CLOCK_FS + 12, f"{TMP}/verify_clock.png",
+                           col["label_w"], RD.CLOCK_FS + 6, f"{TMP}/verify_clock.png",
                            t=tf)
         live = min(int(te / edited * n), n - 1)
         lum = None
@@ -231,13 +252,13 @@ def main():
             checks.append((state, good, ratio))
         rows_ok = sum(1 for _s, g, _r in checks if g)
         marks = [f"{s}:{'ok' if g else 'MISS'}" for s, g, _r in checks]
-        # Both numbers must be H:MM:SS: a minutes-only total next to an H:MM:SS
-        # clock is the bug this check exists to catch.  There is deliberately no
-        # test for "/" -- the separator between the two is a 1 px vertical rule,
-        # not a slash, and OCR reads it as nothing, '|' or ')' depending on the
-        # frame.  What has to be true is two clock-shaped numbers.
+        # One clock-shaped number, H:MM:SS.  There used to be two (elapsed and
+        # total side by side) and this check demanded both; the total is gone
+        # from the header by request, so demanding two would now fail a correct
+        # frame.  What still has to be true: the running timer is on screen and
+        # the minutes/seconds are zero-padded (`1:5:3` is the bug this catches).
         nums = re.findall(r"\d{1,2}:\d{2}:\d{2}", clock)
-        has_clock = len(nums) >= 2
+        has_clock = len(nums) >= 1
         print(f"  edited t={te:7.1f}s (final t={tf:7.1f}s) "
               f"clock={'yes' if has_clock else 'NO '} clock={clock.strip()[:22]!r} "
               f"rows: {'/'.join(marks)}")
@@ -281,8 +302,11 @@ def main():
             if rails[1][1] < 0.6:
                 notes.append(f"rail only {rails[1][1] * 100:.0f}% lit at 75% of the body")
     else:
-        te = pick_visible(0.55)
-        live = min(int(te / edited * n), n - 1)
+        # Sample *inside* a topic, not at an arbitrary fraction of the episode:
+        # the point of the check is "a playing row's bar is part-filled", and a
+        # probe that lands in the last 2 % of a topic legitimately shows a full
+        # bar (measured: episode 1 failed at 100 % because of exactly that).
+        te, live = pick_mid_topic(0.55)
         fill_hex = (RD.BAR_FILL.replace("0x", "").split("@")[0],
                     RD.BAR_DONE.replace("0x", "").split("@")[0])
         fill_rgb = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in fill_hex], float)

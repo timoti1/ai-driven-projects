@@ -639,3 +639,27 @@ instead of warping further.  Measured on the first 180 s of episode 2: video war
 read as fast-forward; removing `--max-pad` brings back multi-second holes.  Both
 are visible per segment in `edit/redub_report.json` (`video_speedup`), and the
 longest silence is measurable from `render/audio_redub.wav`.
+
+## 27. The timecode column is typeset, not typed
+
+A list of start times is a *table*, and a table needs a fixed cell width.  In a
+proportional face `1` is narrower than `0`, so `0:04:16` and `0:10:08` are
+different widths (measured 47.2 px vs 49.8 px at 14 px) and the column is ragged
+on both edges — the digits never line up and the colons do not stack.
+
+So the column is set in a real monospace face, bundled with the project
+(`fonts/DejaVuSansMono.ttf`, Bitstream Vera licence, `fonts/DejaVu-LICENSE.txt`)
+rather than borrowed from the system, because a clone must render the same
+numbers on any machine.  The hour field is zero-padded (`00:04:16`) so every
+string is eight characters, and the column width is measured from the widest
+value the episode can print.  Result: one width for all rows (67.38 px
+measured), straight edges, colons in a vertical line.
+
+The header is deliberately *not* part of the table: it is a running timer, so it
+keeps the proportional face, keeps `H:MM:SS` without padding, and shows no total
+duration (`dashboard.show_total: false`) — elapsed and total side by side read as
+one broken number.
+
+**Breaks if you change it.**  A proportional face or an unpadded hour re-creates
+the ragged edge; keeping `show_total` true puts two clock-shaped numbers in the
+header again and the reader cannot tell which is which.
