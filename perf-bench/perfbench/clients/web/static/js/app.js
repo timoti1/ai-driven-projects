@@ -1,4 +1,4 @@
-import { formatWhen, shortLabel } from './format.js';
+import { formatWhen, shortLabel, shortModel, sortCompareKeys } from './format.js';
 
 const TOKEN = document.querySelector('meta[name="pb-token"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -11,6 +11,8 @@ function tablePrefs(key, defaults) {
   return {
     columns: Array.isArray(entry.columns) ? entry.columns : defaults,
     widths: entry.widths && typeof entry.widths === 'object' ? entry.widths : {},
+    sort: typeof entry.sort === 'string' ? entry.sort : '',
+    order: entry.order === 'asc' ? 'asc' : entry.order === 'desc' ? 'desc' : '',
   };
 }
 
@@ -35,7 +37,7 @@ function applyColumnVisibility(table, key, defaults) {
   const visible = new Set(tablePrefs(key, defaults).columns);
   table.querySelectorAll('[data-col]').forEach(el => {
     const col = el.dataset.col;
-    if (col === 'select' || col.startsWith('label-')) visible.add(col);
+    if (col === 'select' || col.startsWith('label-') || col.startsWith('label:')) visible.add(col);
     el.hidden = !visible.has(col);
   });
   document.querySelectorAll(`.col-toggle[data-table="${key}"]`).forEach(cb => {
@@ -51,6 +53,36 @@ document.addEventListener('click', (e) => {
     });
   }
 });
+
+function pickerHtml(key, cols, defaults, label = 'Columns') {
+  const prefs = tablePrefs(key, defaults);
+  const menu = cols.map(c =>
+    `<label><input type="checkbox" class="col-toggle" data-table="${key}" value="${c.key}" ${prefs.columns.includes(c.key) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('');
+  return `<div class="col-menu-wrap">
+    <button class="btn btn-sm" id="${key}-col-btn" aria-expanded="false" aria-controls="${key}-col-menu">${label} ▾</button>
+    <div class="col-menu" id="${key}-col-menu" hidden>${menu}</div>
+  </div>`;
+}
+
+function wirePicker(key, tableId, cols, defaults) {
+  const btn = $(`#${key}-col-btn`);
+  const menu = $(`#${key}-col-menu`);
+  const table = $(`#${tableId}`);
+  if (!btn || !menu || !table) return;
+  const apply = () => applyColumnVisibility(table, key, defaults);
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    menu.hidden = !menu.hidden;
+    btn.setAttribute('aria-expanded', String(!menu.hidden));
+  };
+  document.querySelectorAll(`.col-toggle[data-table="${key}"]`).forEach(cb => cb.onchange = () => {
+    const columns = Array.from(document.querySelectorAll(`.col-toggle[data-table="${key}"]`))
+      .filter(x => x.checked).map(x => x.value);
+    setTablePrefs(key, { columns });
+    apply();
+  });
+  apply();
+}
 
 function initResizableTable(table, key) {
   if (!table) return;
@@ -430,7 +462,7 @@ async function historyView() {
         ${cell('root', esc(e.root), 'muted')}
         ${cell('when', esc(formatWhen(e.ts)), 'muted col-when')}
         ${cell('tag', esc(e.tag || '—'))}
-        ${cell('model', esc(e.model || '—'))}
+        ${cell('model', `<span title="${esc(e.model || '')}">${esc(shortModel(e.model))}</span>`)}
         ${cell('status', badge(status, kind))}
         ${cell('decode', num(e.metrics?.decode_tps), 'num')}
         ${cell('prefill', num(e.metrics?.prefill_tps), 'num')}
@@ -458,24 +490,74 @@ async function historyView() {
   await load();
 }
 
+const DETAIL_METRIC_COLS = [
+  {key: 'test', label: 'Test'},
+  {key: 'phase', label: 'Phase'},
+  {key: 'depth', label: 'Depth', num: true},
+  {key: 'metric', label: 'Metric'},
+  {key: 'variant', label: 'Variant'},
+  {key: 'median', label: 'Median', num: true},
+  {key: 'min', label: 'Min', num: true},
+  {key: 'max', label: 'Max', num: true},
+  {key: 'spread', label: 'Spread', num: true},
+  {key: 'n', label: 'N', num: true},
+];
+const DETAIL_ROW_COLS = [
+  {key: 'test', label: 'Test'},
+  {key: 'phase', label: 'Phase'},
+  {key: 'metric', label: 'Metric'},
+  {key: 'value', label: 'Value', num: true},
+  {key: 'detail', label: 'Detail'},
+];
+
+function detailMetricCell(col, key, cell) {
+  switch (col) {
+    case 'test': return esc(key.test);
+    case 'phase': return esc(key.phase);
+    case 'depth': return esc(key.depth);
+    case 'metric': return esc(key.metric);
+    case 'variant': return esc(cell.label);
+    case 'median': return num(cell.median);
+    case 'min': return num(cell.min);
+    case 'max': return num(cell.max);
+    case 'spread': return `${num(cell.spread_pct)}%`;
+    case 'n': return cell.n;
+    default: return '';
+  }
+}
+
 async function detailView(root, id) {
   const main = $('#main');
   try {
     const e = await api(`/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}`);
     const metrics = e.metrics || {};
+    const metricDefaults = DETAIL_METRIC_COLS.map(c => c.key);
+    const rowDefaults = DETAIL_ROW_COLS.map(c => c.key);
+    const metricHead = DETAIL_METRIC_COLS.map(c =>
+      `<th data-col="${c.key}" class="${c.num ? 'num' : ''}">${esc(c.label)}</th>`).join('');
+    const metricBody = (e.pivot || []).flatMap(k =>
+      (k.cells || []).filter(c => c.n).map(c => `<tr>${DETAIL_METRIC_COLS.map(col =>
+        `<td data-col="${col.key}" class="${col.num ? 'num' : ''}">${detailMetricCell(col.key, k, c)}</td>`).join('')}</tr>`)).join('');
+    const rowHead = DETAIL_ROW_COLS.map(c =>
+      `<th data-col="${c.key}" class="${c.num ? 'num' : ''}">${esc(c.label)}</th>`).join('');
+    const rowBody = (e.rows_preview || []).map(r => `<tr>${DETAIL_ROW_COLS.map(col => {
+      const value = col.key === 'value' ? num(r.value) : col.key === 'detail' ? esc(r.detail) : esc(r[col.key]);
+      return `<td data-col="${col.key}" class="${col.num ? 'num' : ''} ${col.key === 'detail' ? 'muted' : ''}">${value}</td>`;
+    }).join('')}</tr>`).join('');
     main.innerHTML = `<div class="page-head"><div><h1>${esc(e.run_id)} ${e.tag ? `· ${esc(e.tag)}` : ''}</h1>
-      <p>${esc(e.target || '—')} · ${esc(e.model || '—')} · ${esc(e.engine || 'no engine identity')}</p></div>
+      <p>${esc(e.target || '—')} · <span title="${esc(e.model || '')}">${esc(shortModel(e.model))}</span> · ${esc(e.engine || 'no engine identity')}</p></div>
       <div class="row" style="flex:0 0 auto"><a class="btn" href="/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}/export?format=csv">CSV</a>
       <a class="btn" href="/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}/export?format=json">JSON</a>
       <a class="btn" href="#/history">Back</a></div></div>
       <div class="grid-3">${['prefill_tps','decode_tps','mtp_acc'].map(k => `<div class="metric"><span>${esc(k)}</span><b>${num(metrics[k], k === 'mtp_acc' ? 3 : 1)}</b></div>`).join('')}</div>
-      <div class="card"><div class="card-head"><h2 style="margin:0">Metrics</h2>${badge(e.status, e.status === 'completed' ? 'badge-success' : 'badge-warning')}</div>
-      <div class="table-scroll"><table id="detail-metrics-table" class="data-table"><thead><tr><th>test</th><th>phase</th><th>depth</th><th>metric</th><th>variant</th><th>median</th><th>min</th><th>max</th><th>spread</th><th>n</th></tr></thead><tbody>
-      ${(e.pivot || []).flatMap(k => (k.cells || []).filter(c => c.n).map(c => `<tr><td>${esc(k.test)}</td><td>${esc(k.phase)}</td><td class="num">${esc(k.depth)}</td><td>${esc(k.metric)}</td><td>${esc(c.label)}</td><td class="num">${num(c.median)}</td><td class="num">${num(c.min)}</td><td class="num">${num(c.max)}</td><td class="num">${num(c.spread_pct)}%</td><td class="num">${c.n}</td></tr>`)).join('')}
-      </tbody></table></div></div>
-      <div class="card"><div class="card-head"><h2 style="margin:0">Raw rows (first 50)</h2></div><div class="table-scroll"><table id="detail-rows-table" class="data-table"><thead><tr><th>test</th><th>phase</th><th>metric</th><th>value</th><th>detail</th></tr></thead><tbody>
-      ${(e.rows_preview || []).map(r => `<tr><td>${esc(r.test)}</td><td>${esc(r.phase)}</td><td>${esc(r.metric)}</td><td class="num">${esc(r.value)}</td><td class="muted">${esc(r.detail)}</td></tr>`).join('')}
-      </tbody></table></div></div>`;
+      <div class="card"><div class="card-head"><h2 style="margin:0">Metrics</h2>
+        <div class="row" style="flex:0 0 auto">${badge(e.status, e.status === 'completed' ? 'badge-success' : 'badge-warning')}${pickerHtml('detail-metrics', DETAIL_METRIC_COLS, metricDefaults)}</div></div>
+        <div class="table-scroll"><table id="detail-metrics-table" class="data-table"><thead><tr>${metricHead}</tr></thead><tbody>${metricBody}</tbody></table></div></div>
+      <div class="card"><div class="card-head"><h2 style="margin:0">Raw rows (first 50)</h2>
+        ${pickerHtml('detail-rows', DETAIL_ROW_COLS, rowDefaults)}</div>
+        <div class="table-scroll"><table id="detail-rows-table" class="data-table"><thead><tr>${rowHead}</tr></thead><tbody>${rowBody}</tbody></table></div></div>`;
+    wirePicker('detail-metrics', 'detail-metrics-table', DETAIL_METRIC_COLS, metricDefaults);
+    wirePicker('detail-rows', 'detail-rows-table', DETAIL_ROW_COLS, rowDefaults);
     initResizableTable($('#detail-metrics-table'), 'detail-metrics');
     initResizableTable($('#detail-rows-table'), 'detail-rows');
   } catch (err) { main.innerHTML = `<div class="card"><h1>Run not found</h1><p>${esc(err.message)}</p><p><a href="#/history">Back to history</a></p></div>`; }
@@ -492,10 +574,20 @@ async function compareView() {
   const main = $('#main');
   const defaults = COMPARE_BASE.map(c => c.key);
   const prefs = tablePrefs('compare', defaults);
+  const sortBy = COMPARE_BASE.some(c => c.key === prefs.sort) ? prefs.sort : 'test';
+  const order = prefs.order === 'desc' ? 'desc' : 'asc';
   const menu = COMPARE_BASE.map(c =>
     `<label><input type="checkbox" class="col-toggle" data-table="compare" value="${c.key}" ${prefs.columns.includes(c.key) ? 'checked' : ''}> ${esc(c.label)}</label>`).join('');
   main.innerHTML = `<div class="page-head"><div><h1>Compare</h1><p>Median values with spread warnings and best-value highlight.</p></div>
-    <div class="row" style="flex:0 0 auto"><button class="btn" id="save-md">Save markdown</button>
+    <div class="row" style="flex:0 0 auto">
+      <div class="field" style="margin:0"><label for="compare-sort">Sort</label><select id="compare-sort">
+        ${COMPARE_BASE.map(c => `<option value="${c.key}" ${sortBy === c.key ? 'selected' : ''}>${c.label}</option>`).join('')}
+      </select></div>
+      <div class="field" style="margin:0"><label for="compare-order">Order</label><select id="compare-order">
+        <option value="asc" ${order === 'asc' ? 'selected' : ''}>ascending</option>
+        <option value="desc" ${order === 'desc' ? 'selected' : ''}>descending</option>
+      </select></div>
+      <button class="btn" id="save-md">Save markdown</button>
       <div class="col-menu-wrap">
         <button class="btn" id="compare-col-btn" aria-expanded="false" aria-controls="compare-col-menu">Columns ▾</button>
         <div class="col-menu" id="compare-col-menu" hidden>${menu}</div>
@@ -514,6 +606,8 @@ async function compareView() {
     setTablePrefs('compare', { columns });
     apply();
   });
+  $('#compare-sort').onchange = (e) => { setTablePrefs('compare', { sort: e.target.value }); compareView(); };
+  $('#compare-order').onchange = (e) => { setTablePrefs('compare', { order: e.target.value }); compareView(); };
   try {
     const r = await api('/api/summary?group_by=tag,model&last=6');
     if (!r.labels?.length) {
@@ -521,14 +615,15 @@ async function compareView() {
       return;
     }
     const labels = r.labels.map(shortLabel);
+    const labelKeys = labels.map(l => `label:${l}`);
     const head = COMPARE_BASE.map(c => `<th data-col="${c.key}" class="${c.key === 'depth' ? 'num' : ''}">${esc(c.label)}</th>`).join('') +
-      labels.map((l, i) => `<th data-col="label-${i}" title="${esc(r.labels[i])}">${esc(l)}</th>`).join('');
-    const body = r.keys.map(k => {
+      labels.map((l, i) => `<th data-col="${esc(labelKeys[i])}" title="${esc(r.labels[i])}">${esc(l)}</th>`).join('');
+    const body = sortCompareKeys(r.keys, sortBy, order).map(k => {
       const base = `<td data-col="test">${esc(k.test)}</td><td data-col="phase">${esc(k.phase)}</td>
         <td data-col="depth" class="num">${esc(k.depth)}</td><td data-col="metric">${esc(k.metric)}</td>`;
       const cells = k.cells.map((c, i) => {
         const value = c.median == null ? '' : `${c.best ? '<b>' : ''}${num(c.median)}${c.best ? '</b>' : ''}${c.low_confidence ? ' ⚠' : ''}`;
-        return `<td data-col="label-${i}" class="num">${value}</td>`;
+        return `<td data-col="${esc(labelKeys[i])}" class="num">${value}</td>`;
       }).join('');
       return `<tr>${base}${cells}</tr>`;
     }).join('');
@@ -610,7 +705,7 @@ function loadView() {
 function targetsView() {
   $('#main').innerHTML = `<div class="page-head"><div><h1>Targets</h1><p>Presets from the presets file. Use fills the run form; Check models calls the live API.</p></div></div>
     <div class="table-scroll"><table id="targets-table" class="data-table"><thead><tr><th>name</th><th>host</th><th>port</th><th>scheme</th><th>model</th><th>key env</th><th></th></tr></thead><tbody>
-    ${state.targets.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.host)}</td><td class="num">${esc(t.port)}</td><td>${esc(t.scheme || 'http')}</td><td>${esc(t.model || '—')}</td><td>${esc(t.api_key_env || '—')}</td><td><button class="btn btn-sm use-target" data-name="${esc(t.name)}">Use</button></td></tr>`).join('')}
+    ${state.targets.map(t => `<tr><td>${esc(t.name)}</td><td>${esc(t.host)}</td><td class="num">${esc(t.port)}</td><td>${esc(t.scheme || 'http')}</td><td title="${esc(t.model || '')}">${esc(shortModel(t.model))}</td><td>${esc(t.api_key_env || '—')}</td><td><button class="btn btn-sm use-target" data-name="${esc(t.name)}">Use</button></td></tr>`).join('')}
     </tbody></table></div>`;
   initResizableTable($('#targets-table'), 'targets');
   document.querySelectorAll('.use-target').forEach(b => b.onclick = () => {
@@ -627,8 +722,19 @@ function suitesView() {
   $('#main').innerHTML = `<div class="page-head"><div><h1>Suites</h1><p>Definitions from tests/*.json. Files are the source of truth.</p></div></div>
     ${state.suites.map(s => `<div class="card"><div class="card-head"><h2 style="margin:0">${esc(s.name)}</h2><span class="muted">${esc(s.path)}</span></div><p>${esc(s.description)}</p><pre>${esc(JSON.stringify(s.cases, null, 2))}</pre></div>`).join('')}`;
 }
+function resetUiSettings() {
+  if (!confirm('Reset all table layouts for this user?')) return;
+  state.uiSettings = { version: 1, tables: {} };
+  localStorage.removeItem('pb.ui.settings');
+  api('/api/ui-settings', { method: 'POST', body: JSON.stringify(state.uiSettings) })
+    .then(() => toast('table layout reset'))
+    .catch((e) => toast(e.message, true));
+  settingsView();
+}
+
 function settingsView() {
-  $('#main').innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>Resolved configuration and storage paths. Edit the files on disk; the server reads them at startup.</p></div></div>
+  $('#main').innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>Resolved configuration and storage paths. Edit the files on disk; the server reads them at startup.</p></div>
+    <button class="btn" id="reset-ui">Reset table layout</button></div>
     <div class="card"><div class="card-head"><h2 style="margin:0">Configuration file</h2><span class="muted">${esc(state.config.path || 'not found')}</span></div>
       <pre>${esc(JSON.stringify(state.config.values, null, 2))}</pre></div>
     <div class="card"><h2>Effective form defaults</h2><pre>${esc(JSON.stringify(state.config.defaults, null, 2))}</pre></div>
@@ -636,6 +742,7 @@ function settingsView() {
     <div class="card"><div class="card-head"><h2 style="margin:0">UI preferences</h2><span class="muted">${esc(state.config.ui_settings || 'not configured')}</span></div>
       <pre>${esc(JSON.stringify(state.uiSettings, null, 2))}</pre></div>
     <div class="card"><h2>Profiles</h2><pre>${esc(JSON.stringify(state.config.profiles, null, 2))}</pre></div>`;
+  $('#reset-ui').onclick = resetUiSettings;
 }
 
 function aboutView() {

@@ -262,6 +262,8 @@ Multi-select checkboxes feed **Compare**.
   and raw rows. When added, they will be inline SVG generated in the frontend with
   no chart library: depth or prompt size on X, metric on Y, one line per phase or
   variant, missing points as gaps.
+- Metrics and raw rows each have a **Columns** picker and resizable headers.
+  Visibility and widths are stored per table, like History and Compare.
 - Raw rows are fetched from `/api/runs/{root}/{id}/rows` in pages of 500 and
   rendered in a monospace table. `detail` is truncated with an expand action.
 - Unknown metrics are rendered generically from the `metric` field; the UI does not
@@ -273,8 +275,9 @@ Multi-select checkboxes feed **Compare**.
 ## Settings screen
 
 Shows the resolved configuration file path, its values, the effective form defaults,
-history roots, profiles and the UI preferences file. Editing remains a filesystem
-operation.
+history roots, profiles and the UI preferences file. **Reset table layout** clears
+all saved column visibility, widths and sort choices. Editing configuration remains
+a filesystem operation.
 
 ## About screen
 
@@ -294,6 +297,8 @@ the version and the first commit date. Configuration moved to Settings.
   `test` and `phase` are redundant for some workflows and can be hidden.
 - Every column can be resized by dragging its right edge. Widths and visibility are
   saved per table and restored on the next visit.
+- A **Sort** selector orders rows by `test`, `phase`, `depth` or `metric`, ascending
+  or descending. The choice is stored with the table preferences.
 - A **Save markdown** button posts to `/api/summary` and shows the written path.
 - A comparability panel lists differences in suites, depths, prefill sizes, repeat
   count, prompt sizes, engine builds and speculative-decoding settings. Runs with
@@ -333,8 +338,9 @@ the effective URL. **Stop** sets the job's stop event. No result files are writt
 
 ## Persisted table preferences
 
-The browser sends `{ "tables": { "history": { "columns": [...], "widths": {...} },
-"compare": { ... } } }` to `POST /api/ui-settings`. The server writes
+The browser sends `{ "tables": { "history": { "columns": [...], "widths": {...},
+"sort": "depth", "order": "desc" }, "compare": { ... } } }` to
+`POST /api/ui-settings`. The server writes
 `ui-settings.json` (by default under the user config directory, override with
 `--ui-settings`) and returns the normalized document. The UI keeps a local-storage
 copy as a fallback, so a briefly unavailable server does not reset the layout. Table

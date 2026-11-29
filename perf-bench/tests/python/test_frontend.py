@@ -30,6 +30,12 @@ class FrontendContractTests(unittest.TestCase):
                        "Settings", "Effective form defaults"):
             self.assertIn(marker, self.js if marker != "Settings" else self.html + self.js)
 
+    def test_table_preferences_and_compare_controls_are_present(self):
+        for marker in ("pickerHtml", "wirePicker", "resetUiSettings",
+                       "compare-sort", "compare-order", "label:",
+                       "DETAIL_METRIC_COLS", "DETAIL_ROW_COLS"):
+            self.assertIn(marker, self.js)
+
     def test_no_external_assets(self):
         self.assertNotIn("http://", self.html)
         self.assertNotIn("https://", self.html)

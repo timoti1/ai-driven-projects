@@ -15,3 +15,19 @@ export function shortLabel(label) {
 export function formatWhen(value) {
   return String(value ?? '').replace('T', ' ').slice(0, 19) || '—';
 }
+
+export function sortCompareKeys(keys, field, order) {
+  const dir = order === 'desc' ? -1 : 1;
+  const value = (k) => {
+    if (field === 'depth') return Number(k.depth) || 0;
+    if (field === 'phase') return String(k.phase || '');
+    if (field === 'metric') return `${k.metric || ''}|${k.test || ''}|${k.phase || ''}|${k.depth || ''}`;
+    return `${k.test || ''}|${k.phase || ''}|${k.depth || ''}`;
+  };
+  return [...keys].sort((a, b) => {
+    const av = value(a), bv = value(b);
+    if (av < bv) return -1 * dir;
+    if (av > bv) return 1 * dir;
+    return 0;
+  });
+}

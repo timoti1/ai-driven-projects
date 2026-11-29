@@ -15,10 +15,14 @@ class UiSettingsTests(unittest.TestCase):
             self.assertEqual(ui_settings.load(path), {"version": 1, "tables": {}})
             saved = ui_settings.save({"tables": {
                 "history": {"columns": ["run", "when"], "widths": {"when": 180}},
-                "compare": {"columns": ["test", "metric"]},
+                "compare": {"columns": ["test", "metric"], "sort": "depth",
+                            "order": "desc"},
             }}, path)
             self.assertEqual(saved["tables"]["history"]["widths"]["when"], 180)
-            self.assertEqual(ui_settings.load(path), saved)
+            loaded = ui_settings.load(path)
+            self.assertEqual(loaded, saved)
+            self.assertEqual(loaded["tables"]["compare"]["sort"], "depth")
+            self.assertEqual(loaded["tables"]["compare"]["order"], "desc")
 
     def test_invalid_values_are_clamped_or_dropped(self):
         clean = ui_settings.normalize({"tables": {

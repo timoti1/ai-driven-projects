@@ -133,7 +133,7 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .data-table.fixed-layout { table-layout: fixed; }
 .data-table th { position: relative; }
 .data-table th.col-when { overflow: hidden; text-overflow: ellipsis; }
-.data-table th[data-col^="label-"] { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.data-table th[data-col^="label-"], .data-table th[data-col^="label:"] { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .col-resize {
   position: absolute; top: 0; right: -3px; width: 8px; height: 100%;
   cursor: col-resize; user-select: none; touch-action: none;

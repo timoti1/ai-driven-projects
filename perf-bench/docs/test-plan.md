@@ -171,6 +171,7 @@ survives.
 - `test_short_label_removes_model_paths`
 - `test_run_form_exposes_every_option`
 - `test_history_features_are_present`
+- `test_table_preferences_and_compare_controls_are_present`
 
 ### Web API
 
