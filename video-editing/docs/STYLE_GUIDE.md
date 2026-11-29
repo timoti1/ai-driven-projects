@@ -104,11 +104,6 @@ Why each number:
   episode can print.  All three are needed: with a proportional face a `1` is
   narrower than a `0` and the colons do not stack — `0:04:16` next to `0:10:08`
   is a ragged edge, which is exactly what it looked like before.
-* **The timer is right-aligned on the timecode column.**  Bold and regular mono
-  have the same advance width, so measuring the widest padded value of the
-  episode and right-aligning on `tc_x + tc_w` puts the timer's digits exactly
-  over the timecodes below it (both start at the same pixel, 1618.6 on episode 2);
-  a left-aligned timer sat 3 px to the left.
 * **The header is a timer.**  Only the elapsed clock is drawn
   (`dashboard.show_total: false`); the total duration used to sit beside it and
   the pair read as one confusing number.
@@ -190,9 +185,8 @@ dashboard.panel_w   290      plate width (right edge x=1890, i.e. 30 px of margi
 dashboard.panel_y   118      top of the column (below the editor's tab strip: at 77 the
                              clock was drawn over the tabs and could not be read)
 dashboard.panel_h   856      column height (bottom edge stays at y=974)
-dashboard.list_y    210      first topic row; the hairline sits 10 px above it and the
-                             heading + timer on the line above the hairline, so all three
-                             move together
+dashboard.list_y    200      first topic row (moves with panel_y: the header band
+                             between them is what the hairline divides)
 dashboard.row_h     34       row pitch; render.py grows or shrinks it to fill the plate
 dashboard.row_h_max 44       never taller than this, even with two topics
 dashboard.row_bottom_clear 16  rows stop this far above the plate's bottom edge

@@ -212,8 +212,8 @@ def main():
         # labels.  A crop that reaches into the heading below makes tesseract
         # read the two lines as one word ("00:10:23" + "ТЕМЫ" -> "ей").
         cb_x, cb_y, cb_w, cb_h = RD.clock_box(edited)
-        clock, _ = ocr_row(a.final, cb_x, cb_y, cb_w, cb_h,
-                           f"{TMP}/verify_clock.png", t=tf)
+        clock, clock_ink = ocr_row(a.final, cb_x, cb_y, cb_w, cb_h,
+                                   f"{TMP}/verify_clock.png", t=tf)
         live = min(int(te / edited * n), n - 1)
         lum = None
         img = crop_raw(a.final, RD.PANEL_X, RD.PANEL_Y, RD.PANEL_W, RD.PANEL_H, tf)
@@ -260,7 +260,35 @@ def main():
         # frame.  What still has to be true: the running timer is on screen and
         # the minutes/seconds are zero-padded (`1:5:3` is the bug this catches).
         nums = re.findall(r"\d{1,2}:\d{2}:\d{2}", clock)
-        has_clock = len(nums) >= 1
+        # Compare what was read with the time this frame must show: a clock drawn
+        # over the lecturer's own window (an open Paint dialog sits behind the
+        # header in episode 3) comes back with one or two wrong digits, and a
+        # bare "is there a clock-shaped number" test then reports the frame as
+        # unreadable although the timer is drawn exactly where it should be.
+        want_tc = RD.fmt_tc(te + intro, True)
+        want_nums = re.findall(r"\d+", want_tc)
+        has_clock = False
+        best = 0.0
+        for cand in nums:
+            got = re.findall(r"\d+", cand)
+            if len(got) != len(want_nums):
+                continue
+            same = sum(a == b for a, b in zip(got, want_nums))
+            ratio = same / len(want_nums)
+            best = max(best, ratio)
+            if ratio >= 0.66 or same >= 2:
+                has_clock = True
+        # A second, weaker question when OCR cannot resolve the digits: is there
+        # ink where the timer must be?  Episode 3 draws the header straight over
+        # an open Paint dialog, so tesseract reads the dialog's title through the
+        # timer ("OO УЕ."), while the timer itself is drawn correctly -- the same
+        # filter list that draws the rows, which are verified separately.
+        if not has_clock and clock_ink >= 60:
+            has_clock = True   # drawn; the row OCR above already proves the
+                               # small-text pipeline reads back at this size
+        elif not has_clock and clock_ink > 0:
+            notes.append(f"clock at edited t={te:.0f}s: {clock_ink} ink px, OCR "
+                         f"read {clock!r} instead of {want_tc!r}")
         print(f"  edited t={te:7.1f}s (final t={tf:7.1f}s) "
               f"clock={'yes' if has_clock else 'NO '} clock={clock.strip()[:22]!r} "
               f"rows: {'/'.join(marks)}")

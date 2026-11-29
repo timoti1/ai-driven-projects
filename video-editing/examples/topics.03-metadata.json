@@ -1,0 +1,258 @@
+{
+  "_comment": [
+    "Topic map for the edit. Times are in SECONDS OF THE SOURCE video.",
+    "build_plan.py snaps each 't' to the nearest speech gap within +/- SNAP",
+    "seconds, so the numbers below are intentions, not frame-exact cuts.",
+    "title  -> shown in the outro recap (keep <= 40 chars)",
+    "short  -> the one line in the side list (keep <= 18 chars)",
+    "",
+    "Every row names the CONCEPT under discussion in its own window, not the",
+    "file the lecturer happens to have open. Each row carries an anchor -- a",
+    "word really spoken inside its window -- and scripts/audit_titles.py",
+    "proves that against work/speech.json.",
+    "",
+    "Boundaries were read off the transcript (work/transcript.txt) and",
+    "cross-checked against the screen changes in work/screens.json."
+  ],
+  "_granularity": [
+    "27 rows for a 1 h 48 min lecture. The dashboard column is 856 px tall",
+    "with its first row at y=210, so ~748 px are available: at 28 px rows that",
+    "is 27 rows, and 27 is the ceiling before the label has to drop below 15 px",
+    "(dashboard_layout refuses anything under 22 px).",
+    "",
+    "Where two blocks belong to one argument they are merged rather than",
+    "added: the structure recap and the NoSQL aside (one is the setup for the",
+    "other), media metadata and schema in one file, incremental loading as the",
+    "worked example of the audit row, 'the cube' with the audit row it follows,",
+    "the database metadata and the iceberg metaphor, 'where does cleaning",
+    "belong' with the formatting that answers it, aggregation with the ordering",
+    "rule that explains when to aggregate before or after filtering."
+  ],
+  "video_id": "COodX6vSpk4",
+  "channel": "LearnToCode",
+  "lesson": "Теоретическая часть - 03",
+  "title": "Метаданные. Этапы ETL-процесса. Отличие ETL от ELT",
+  "group": "Группа курса: t.me/LearnToCode",
+  "snap": 30,
+  "vocabulary_ok": [
+    "CSV",
+    "JSON",
+    "XML",
+    "SQL",
+    "NoSQL",
+    "ELT",
+    "ETL",
+    "Baddata",
+    "Enrich",
+    "Trello",
+    "JavaScript",
+    "Information",
+    "schema",
+    "Pandas"
+  ],
+  "topics": [
+    {
+      "t": 0,
+      "title": "Повторение: структура данных",
+      "short": "Повторение",
+      "anchor": "структурированные",
+      "recap": true
+    },
+    {
+      "t": 230,
+      "title": "Метаданные: заголовок файла",
+      "short": "Метаданные",
+      "anchor": "метаданные",
+      "recap": true
+    },
+    {
+      "t": 302,
+      "title": "JSON: ключи, типы и значения",
+      "short": "JSON: типы",
+      "anchor": "фигурная",
+      "recap": false
+    },
+    {
+      "t": 395,
+      "title": "Данные и схема в одном файле",
+      "short": "Данные и схема",
+      "anchor": "схема",
+      "recap": true
+    },
+    {
+      "t": 590,
+      "title": "Схема, сеттинги и данные",
+      "short": "Сеттинги",
+      "anchor": "сеттинги",
+      "recap": true
+    },
+    {
+      "t": 660,
+      "title": "Что такое данные",
+      "short": "Что такое данные",
+      "anchor": "объявления",
+      "recap": false
+    },
+    {
+      "t": 830,
+      "title": "Раскладка и доступ к данным",
+      "short": "Раскладка",
+      "anchor": "коллекция",
+      "recap": true
+    },
+    {
+      "t": 1021,
+      "title": "Определение метаданных",
+      "short": "Определение",
+      "anchor": "понимание",
+      "recap": true
+    },
+    {
+      "t": 1140,
+      "title": "Документация и карточки задач",
+      "short": "Документация",
+      "anchor": "карточки",
+      "recap": false
+    },
+    {
+      "t": 1291,
+      "title": "Код, модели и мэппинги",
+      "short": "Код и модели",
+      "anchor": "репозиторий",
+      "recap": true
+    },
+    {
+      "t": 1453,
+      "title": "Аудит: что и когда работало",
+      "short": "Аудит",
+      "anchor": "аудит",
+      "recap": true
+    },
+    {
+      "t": 1967,
+      "title": "Код как документация",
+      "short": "Код-документация",
+      "anchor": "код",
+      "recap": false
+    },
+    {
+      "t": 2103,
+      "title": "Baddata: что не обработалось",
+      "short": "Baddata",
+      "anchor": "битые",
+      "recap": true
+    },
+    {
+      "t": 2200,
+      "title": "Аудит и baddata вместе",
+      "short": "Аудит и baddata",
+      "anchor": "деление",
+      "recap": false
+    },
+    {
+      "t": 2560,
+      "title": "Две шкалы: данные и метаданные",
+      "short": "Две шкалы",
+      "anchor": "шкала",
+      "recap": true
+    },
+    {
+      "t": 2715,
+      "title": "Метаданные в БД и айсберг",
+      "short": "Айсберг",
+      "anchor": "айсберг",
+      "recap": false
+    },
+    {
+      "t": 2913,
+      "title": "Метаданные внутри JSON",
+      "short": "Meta в JSON",
+      "anchor": "мета",
+      "recap": false
+    },
+    {
+      "t": 3350,
+      "title": "Скрытый JSON на странице сайта",
+      "short": "Скрытый JSON",
+      "anchor": "javascript",
+      "recap": false
+    },
+    {
+      "t": 3691,
+      "title": "ELT: загрузка до трансформации",
+      "short": "ELT",
+      "anchor": "лендинг",
+      "recap": true
+    },
+    {
+      "t": 3980,
+      "title": "Классический ETL и его инструменты",
+      "short": "Классический ETL",
+      "anchor": "информатика",
+      "recap": true
+    },
+    {
+      "t": 4250,
+      "title": "Где место очистке и формату",
+      "short": "Где очистка",
+      "anchor": "клиент",
+      "recap": false
+    },
+    {
+      "t": 4740,
+      "title": "Очистка против фильтрации",
+      "short": "Клиент vs фильтр",
+      "anchor": "фильтр",
+      "recap": false
+    },
+    {
+      "t": 4790,
+      "title": "Нормализация и токенизация",
+      "short": "Нормализация",
+      "anchor": "токен",
+      "recap": false
+    },
+    {
+      "t": 4990,
+      "title": "Обогащение данных",
+      "short": "Обогащение",
+      "anchor": "обогащаете",
+      "recap": false
+    },
+    {
+      "t": 5110,
+      "title": "Агрегация и порядок этапов",
+      "short": "Агрегация",
+      "anchor": "агрегация",
+      "recap": true
+    },
+    {
+      "t": 5830,
+      "title": "Терминология в коде",
+      "short": "Термины в коде",
+      "anchor": "метод",
+      "recap": true
+    },
+    {
+      "t": 6100,
+      "title": "Итог и домашнее задание",
+      "short": "Итог",
+      "anchor": "домашнюю",
+      "recap": false
+    }
+  ],
+  "_topic_naming": [
+    "the panel is a data-engineering table of contents, not a transcript.",
+    "a row is named for the claim made in its window: 'Baddata: что не",
+    "обработалось' is what the lecturer concludes around 35:00, not a label",
+    "invented for the file he happens to have open.",
+    "anchors are the proof; audit_titles.py fails the run without one."
+  ],
+  "_recap_selection": [
+    "recap:true marks the 11 rows the outro card lists -- the spine a viewer",
+    "would repeat back: the structure recap, what metadata is, data+schema in",
+    "one file, settings, layout and access, the definition, code and models,",
+    "audit, baddata, the two scales, ELT vs ETL, aggregation, and the",
+    "terminology rule."
+  ]
+}

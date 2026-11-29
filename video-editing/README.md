@@ -10,6 +10,8 @@
   xml, txt, docx, jpg. Плюсы и минусы** (`welkYCNNvMo`, 2:32:05 → 2:19:42, +
   экспериментальная версия `render/final_redub.mp4` с ИИ-редактурой речи и
   zero-shot клонированием голоса автора через `llama-swap`)
+- `episodes/03-metadata/` — **Теоретическая часть — 03. Метаданные. Этапы
+  ETL-процесса. Отличие ETL от ELT** (`COodX6vSpk4`, 1:48:39 → 1:44:18)
 
 ## Что это за папка
 
@@ -145,10 +147,6 @@ VIDPROJ_EPISODE=$EP $V/.venv/bin/python $V/scripts/redub_voice.py --duration 180
 корне репозитория. `render.py`, `make_plate.py`, `probe_dashboard.py` и
 `panel_gates.py` читают его; эпизод может переопределить отдельные ключи своим
 `episodes/<name>/edit/style.json` (только геометрию, не цвета и не шрифты).
-
-Шрифты лежат в `fonts/`: Manrope (OFL) для всего текста, синтезированный
-`Manrope-Medium-Italic.ttf` для ссылок и `DejaVuSansMono.ttf` (Bitstream Vera,
-`fonts/DejaVu-LICENSE.txt`) для колонки таймкодов.
 
 Список тем больше не лежит на серой пластине: колонка справа — это
 `таймкод | название темы | тонкий прогресс-бар` прямо поверх видео, одним

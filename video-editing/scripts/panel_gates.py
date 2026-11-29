@@ -62,6 +62,7 @@ def style_gates():
         "motion": float(d.get("gate_motion", 0.15)),
         "motion_window": float(d.get("gate_motion_window", 15.0)),
         "structure_lock": float(d.get("gate_structure_lock", 25.0)),
+        "structure_spread": float(d.get("gate_structure_spread", 90.0)),
     }
 
 
@@ -106,6 +107,9 @@ def main():
     ap.add_argument("--motion-window", type=float, default=g["motion_window"],
                     help="seconds of slack around an activity, so an opening "
                          "window keeps the panel hidden while it opens")
+    ap.add_argument("--structure-spread", type=float, default=g["structure_spread"],
+                    help="luminance range (p95-p5) that marks a *picture* rather "
+                         "than window chrome: only those are protected while still")
     ap.add_argument("--structure-lock", type=float, default=g["structure_lock"],
                     help="structure share (%%) dense enough to be protected even "
                          "when the picture is still (a full window or photo)")
@@ -170,7 +174,16 @@ def main():
     else:
         padded = active
 
-    occupied = (struct > a.ink_pct) & (padded | (struct > a.structure_lock))
+    # The lock protects *pictures*, not window chrome.  An open Paint property
+    # sheet is dense structure with a narrow luminance range (measured spread
+    # 36-37 levels); a photo or a player covers the whole range (255).  Without
+    # this distinction a dialog left open for 41 minutes switched the panel off
+    # for 41 minutes (episode 3: 48 % of the episode), which is the same
+    # complaint as before, one UI element later.
+    spread = (np.percentile(rect, 95, axis=(1, 2))
+              - np.percentile(rect, 5, axis=(1, 2)))
+    locked = (struct > a.structure_lock) & (spread > a.structure_spread)
+    occupied = (struct > a.ink_pct) & (padded | locked)
     hot = np.where(occupied)[0]
     occ_src = [[s / 2.0 - a.pad, (e + 1) / 2.0 + a.pad] for s, e in
                [(int(g[0]), int(g[-1])) for g in
@@ -206,6 +219,7 @@ def main():
         "ink_pct": a.ink_pct, "pad": a.pad, "merge": a.merge,
         "motion": a.motion, "motion_window": a.motion_window,
         "structure_lock": a.structure_lock,
+        "structure_spread": a.structure_spread,
         "min_visible": a.min_visible, "min_hidden": a.min_hidden,
         "edited_duration": total,
         "visible": [[round(s, 3), round(e, 3)] for s, e in vis],
@@ -214,7 +228,8 @@ def main():
 
     print(f"panel footprint x>={px} w={pw} y>={py} h={ph}")
     print(f"structure > {a.ink_pct}% and (motion > {a.motion} within "
-          f"{a.motion_window}s, or structure > {a.structure_lock}%) -> "
+          f"{a.motion_window}s, or structure > {a.structure_lock}% with "
+          f"spread > {a.structure_spread}) -> "
           f"{len(hot)} of {N} frames occupied "
           f"({hot.size / N * 100:.2f}%)")
     print(f"{len(vis)} visible / {len(hid)} hidden range(s); "

@@ -686,3 +686,29 @@ into `edit/panel_gates.json` for every episode.  `dashboard.visible_ink_share`
 (`0.02` = 2 % structure) is the dial; setting it to `1.0` — or deleting
 `panel_gates.json`, which `render.py` reads as "always draw" — gives a permanent
 panel at the cost of covering the lecturer.
+
+## 29. A second episode is a config, not a port — and the third one proved it
+
+Episode 3 (`COodX6vSpk4`, metadata and ETL vs ELT) needed exactly two things that
+were not already in the tree: `edit/topics.json` (27 rows, each with an anchor)
+and `episode.txt`.  Everything else — download, analysis, cut plan, gates, audit,
+render, verify, description — ran unchanged, because all of it resolves paths
+through `scripts/project.py` and all of the look comes from `style.json`.
+
+What did change is a tuning value, and it changed for a measured reason: the
+gate's "dense structure stays hidden even when still" rule was protecting an
+open Paint dialog for 41 minutes (48 % of the episode).  Pictures and UI chrome
+separate cleanly on luminance spread (255 vs 36), so the rule now reads
+`structure > 25 % AND spread > 90` (GOTCHAS 59).
+
+Numbers for the three finished episodes, same pipeline, same look:
+
+| episode | source | edited | cuts | panel hidden |
+|---|---|---|---|---|
+| 01-etl | 1:49:37 | 1:43:01 | 413 | 6.8 % |
+| 02-formats | 2:32:05 | 2:19:25 | 833 | 5.1 % |
+| 03-metadata | 1:48:39 | 1:44:01 | 360 | 7.7 % |
+
+**Breaks if you change it.**  A new episode that carries its own copy of the
+scripts or the fonts stops being a config.  The only per-episode file that may
+override the look is `episodes/<name>/edit/style.json`, and only for geometry.
