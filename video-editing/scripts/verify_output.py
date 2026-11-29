@@ -206,12 +206,14 @@ def main():
         # The clock line: "MM:SS / 1:43:58".  Labels are always drawn (current,
         # done or upcoming), so a row that will not OCR means the overlay is
         # either absent or too small/low-contrast to read.
-        # Height CLOCK_FS + 6, not +12: the header text sits ~30 px below the
-        # clock's top, and a crop that reaches into it makes tesseract read the
-        # two lines as one word ("0:10:23" + "ТЕМЫ" -> "ей").
-        clock, _ = ocr_row(a.final, col["label_x"], RD.CLOCK_Y,
-                           col["label_w"], RD.CLOCK_FS + 6, f"{TMP}/verify_clock.png",
-                           t=tf)
+        # The crop comes from render.clock_box(), i.e. the same rectangle the
+        # renderer painted: bare layout puts the timer at the head of the
+        # timecode column at label size, the plated one keeps it above the
+        # labels.  A crop that reaches into the heading below makes tesseract
+        # read the two lines as one word ("00:10:23" + "ТЕМЫ" -> "ей").
+        cb_x, cb_y, cb_w, cb_h = RD.clock_box(edited)
+        clock, _ = ocr_row(a.final, cb_x, cb_y, cb_w, cb_h,
+                           f"{TMP}/verify_clock.png", t=tf)
         live = min(int(te / edited * n), n - 1)
         lum = None
         img = crop_raw(a.final, RD.PANEL_X, RD.PANEL_Y, RD.PANEL_W, RD.PANEL_H, tf)
@@ -373,8 +375,14 @@ def main():
             # pixels changed).
             changed = float((np.abs(fl - sl) > 30).mean())
             if kind == "visible":
-                ok = diff < 12.0 and changed > 0.004
-                how = f"text only ({changed * 100:.1f}% of the rect changed)"
+                # Bare layout: evidence is *ink*, not "the rect is untouched".
+                # The first version also required mean|diff| < 12, which is only
+                # true while the source behind the column is a flat canvas — the
+                # gate legitimately leaves the column visible over a static
+                # browser window now, and that failed a perfectly drawn panel
+                # (measured at edited t=2928 s).
+                ok = changed > 0.004
+                how = f"ink present ({changed * 100:.1f}% of the rect changed)"
             else:
                 ok = diff < 3.0
                 how = "nothing drawn"

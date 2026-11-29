@@ -495,6 +495,36 @@ def columns(total):
             "label_w": right - label_x, "right": right}
 
 
+def clock_box(total):
+    """
+    Where the elapsed clock is drawn, as (x, y, w, h) in frame pixels.
+
+    One function for two callers, so the checker measures the pixels the
+    renderer actually painted: bare layout puts the timer at the head of the
+    timecode column at the list heading's size; the plated layout keeps the old
+    26 px clock above the labels.
+    """
+    col = columns(total)
+    if USE_PLATE:
+        return col["label_x"], CLOCK_Y, col["label_w"], CLOCK_FS + 6
+    fs = min(TC_FS, dashboard_layout_fs(total))
+    # Width is the timecode column, not the whole header line: the heading sits
+    # on the same baseline, and a crop that includes it makes tesseract read
+    # "00:10:30 ТЕМЫ ВЫПУСКА" as one string.
+    w = (col["tc_w"] + 4) if TC_ON else 220
+    return (col["tc_x"] if TC_ON else col["label_x"]), HEAD_Y, w, fs + 6
+
+
+def dashboard_layout_fs(total):
+    """Label font size for this episode (the timecode never exceeds it)."""
+    tops_path = PR.edit("topics_edited.json")
+    try:
+        tops = json.load(open(tops_path, encoding="utf-8"))["topics"]
+    except (OSError, KeyError):
+        return TC_FS
+    return dashboard_layout(tops, total)[3]
+
+
 def dashboard_layout(topics, total=None):
     """Row height and label size that actually fit the plate.
 

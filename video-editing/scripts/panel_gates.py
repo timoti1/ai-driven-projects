@@ -59,6 +59,9 @@ def style_gates():
         "merge": float(d.get("gate_merge_source", 4.0)),
         "min_visible": float(d.get("gate_min_visible_source", 6.0)),
         "min_hidden": float(d.get("gate_min_hidden_source", 2.0)),
+        "motion": float(d.get("gate_motion", 0.15)),
+        "motion_window": float(d.get("gate_motion_window", 15.0)),
+        "structure_lock": float(d.get("gate_structure_lock", 25.0)),
     }
 
 
@@ -98,6 +101,14 @@ def main():
                     help="ignore clear stretches shorter than this (anti-flicker)")
     ap.add_argument("--min-hidden", type=float, default=g["min_hidden"],
                     help="ignore occupied stretches shorter than this")
+    ap.add_argument("--motion", type=float, default=g["motion"],
+                    help="mean thumbnail change (levels) that counts as activity")
+    ap.add_argument("--motion-window", type=float, default=g["motion_window"],
+                    help="seconds of slack around an activity, so an opening "
+                         "window keeps the panel hidden while it opens")
+    ap.add_argument("--structure-lock", type=float, default=g["structure_lock"],
+                    help="structure share (%%) dense enough to be protected even "
+                         "when the picture is still (a full window or photo)")
     ap.add_argument("-o", "--out", default=PR.edit("panel_gates.json"))
     PR.add_episode_flag(ap)
     a = ap.parse_args()
@@ -132,10 +143,35 @@ def main():
     # So occupancy is the share of the footprint that deviates from the rect's
     # own median luminance -- a flat area of any colour scores ~0, a dialog or a
     # picture scores tens of percent.
-    rect = th[:, y0:y1, x0:x1].astype(np.int16)
+    rect = th[:, y0:y1, x0:x1].astype(np.float32)
     med = np.median(rect, axis=(1, 2), keepdims=True)
-    frac = (np.abs(rect - med) > 25).mean(axis=(1, 2))
-    hot = np.where(frac * 100 > a.ink_pct)[0]
+    struct = (np.abs(rect - med) > 25).mean(axis=(1, 2)) * 100.0
+
+    # Structure alone is not "the lecturer is using this area": a browser window
+    # left open for 40 minutes is full of structure and completely static, and
+    # switching the panel off for those 40 minutes is not what the panel is for
+    # (episode 1: 44 % of the episode hidden, one continuous 39-minute stretch
+    # over an idle window).
+    #
+    # So occupancy needs *activity* as well:
+    #   structure in this frame, and
+    #   the rectangle changed recently (within gate_motion_window seconds), or
+    #   the structure is so dense that it can only be a full window/photo, which
+    #   stays protected even while it is still.
+    motion = np.zeros(len(rect), dtype=np.float32)
+    motion[1:] = np.abs(np.diff(rect, axis=0)).mean(axis=(1, 2))
+    active = motion > a.motion
+
+    # widen activity by +-gate_motion_window, so opening a window hides the panel
+    # while it is being opened, not only on the frame that changed
+    span = max(1, int(round(a.motion_window * 2.0)))     # thumbnails are 2 fps
+    if active.any():
+        padded = np.convolve(active.astype(np.float32), np.ones(span), mode="same") > 0
+    else:
+        padded = active
+
+    occupied = (struct > a.ink_pct) & (padded | (struct > a.structure_lock))
+    hot = np.where(occupied)[0]
     occ_src = [[s / 2.0 - a.pad, (e + 1) / 2.0 + a.pad] for s, e in
                [(int(g[0]), int(g[-1])) for g in
                 np.split(hot, np.where(np.diff(hot) > a.merge * 2)[0] + 1)]] if len(hot) else []
@@ -168,6 +204,8 @@ def main():
             "Short stretches are swallowed so the panel never flickers.",
         ],
         "ink_pct": a.ink_pct, "pad": a.pad, "merge": a.merge,
+        "motion": a.motion, "motion_window": a.motion_window,
+        "structure_lock": a.structure_lock,
         "min_visible": a.min_visible, "min_hidden": a.min_hidden,
         "edited_duration": total,
         "visible": [[round(s, 3), round(e, 3)] for s, e in vis],
@@ -175,7 +213,9 @@ def main():
     }, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
     print(f"panel footprint x>={px} w={pw} y>={py} h={ph}")
-    print(f"ink threshold {a.ink_pct}% -> {len(hot)} of {N} frames occupied "
+    print(f"structure > {a.ink_pct}% and (motion > {a.motion} within "
+          f"{a.motion_window}s, or structure > {a.structure_lock}%) -> "
+          f"{len(hot)} of {N} frames occupied "
           f"({hot.size / N * 100:.2f}%)")
     print(f"{len(vis)} visible / {len(hid)} hidden range(s); "
           f"panel hidden {hidden_s:.1f}s of {total:.1f}s "

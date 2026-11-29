@@ -670,10 +670,16 @@ The panel is not a permanent overlay: `panel_gates.py` measures what is drawn in
 its rectangle and switches it off there, because covering a diagram the lecturer
 is explaining is worse than having no table of contents for a minute.
 
-Measured on the finished episodes: episode 1 hides 2761 s of 6239 (44.3 %), with
-one continuous stretch of 39 minutes (a browser kept open in the right column);
-episode 2 hides 693 s of 8365 (8.3 %), the longest being 4:50 over the image
-viewer and the media player near the end.
+Measured on the finished episodes: episode 1 hides 422 s of 6239 (6.8 %),
+episode 2 hides 669 s of 8365 (8.0 %) — the longest stretches being 4:50 and 4:24
+over the image viewer and the media player in episode 2.
+
+Occupancy needs **activity**, not just content: a browser window left open in the
+right column is full of structure and completely still, and the first version of
+this gate switched the panel off for the last 39 minutes of episode 1 because of
+it (44.3 % of the episode).  The rule is now `structure > threshold` AND
+(`motion within +-15 s` OR `structure > 25 %`), so an idle window gets covered
+while a full photo or player still does not.
 
 This is the intended behaviour, not a rendering bug, and the numbers are written
 into `edit/panel_gates.json` for every episode.  `dashboard.visible_ink_share`
