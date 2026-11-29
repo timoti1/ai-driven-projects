@@ -189,7 +189,7 @@ function setNav(name) {
 }
 
 function field(name, label, type = 'text', value = '', extra = '') {
-  return `<div class="field"><label for="f-${name}">${esc(label)}</label>
+  return `<div class="field"><label for="f-${name}" title="${esc(label)}">${esc(label)}</label>
     <input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${extra}></div>`;
 }
 
@@ -226,14 +226,14 @@ function runForm() {
     <div id="form-error" class="card hidden" style="border-color:#fecaca;background:var(--danger-soft)"></div>
     <form id="run-form" class="card">
       <div class="card-head"><h2 style="margin:0">Target</h2><span class="muted">models refresh from the selected server</span></div>
-      <div class="row">
+      <div class="row form-grid">
         <div class="field"><label for="preset">Preset</label><select id="preset"><option value="">Custom target</option>${state.targets.map(t => `<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')}</select></div>
         ${field('host', 'Host', 'text', d.host)}
         ${field('port', 'Port', 'number', d.port)}
         ${field('scheme', 'Scheme', 'text', d.scheme)}
         ${field('path_prefix', 'Path prefix', 'text', d.path_prefix)}
       </div>
-      <div class="row">
+      <div class="row form-grid">
         ${modelSelect('f-model', 'model', d.model)}
         <div class="field" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn" id="refresh-models" type="button">Refresh models</button></div>
         ${field('api_key_env', 'API key environment variable', 'text', d.api_key_env)}
@@ -243,7 +243,7 @@ function runForm() {
       <div class="chips" id="suite-chips">${testBoxes}</div>
       <p class="muted" id="suite-help">Select one or more suites. A custom suite path can be added on the command line.</p>
       <div class="card-head" style="margin-top:18px"><h2 style="margin:0">Run settings</h2></div>
-      <div class="row">
+      <div class="row form-grid">
         ${field('tag', 'Tag', 'text', d.tag)}
         ${field('repeat', 'Repetitions', 'number', d.repeat, 'min="1"')}
         ${field('timeout', 'Request timeout (s)', 'number', d.timeout, 'min="1"')}
@@ -251,13 +251,13 @@ function runForm() {
         ${field('out', 'Results directory', 'text', d.out || 'results')}
       </div>
       <details><summary>Advanced</summary>
-        <div class="row">
-          ${field('depths', 'Context depths (comma separated)', 'text', (d.depths || []).join(','))}
-          ${field('pp_sizes', 'Prefill sizes (comma separated)', 'text', (d.pp_sizes || []).join(','))}
+        <div class="row form-grid">
+          ${field('depths', 'Context depths', 'text', (d.depths || []).join(','))}
+          ${field('pp_sizes', 'Prefill sizes', 'text', (d.pp_sizes || []).join(','))}
           ${field('prompt_tokens', 'Spec-decode prompt tokens', 'number', d.prompt_tokens)}
           ${field('llama_bench', 'llama-bench executable', 'text', d.llama_bench)}
           ${field('gguf', 'GGUF file', 'text', d.gguf)}
-          ${field('bench_args', 'llama-bench extra args', 'text', d.bench_args)}
+          ${field('bench_args', 'Extra args', 'text', d.bench_args)}
         </div>
       </details>
     </form>
@@ -642,15 +642,15 @@ async function abView() {
   const main = $('#main');
   const specs = (await api('/api/ab/specs')).specs || [];
   main.innerHTML = `<div class="page-head"><div><h1>A/B and contention probe</h1><p>The selected spec contains shell templates and runs processes on this host.</p></div></div>
-    <form id="ab-form" class="card"><div class="row"><div class="field"><label for="ab-spec">Spec</label><select id="ab-spec" name="spec">${specs.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.mode)})</option>`).join('')}</select></div>
+    <form id="ab-form" class="card"><div class="row form-grid"><div class="field"><label for="ab-spec">Spec</label><select id="ab-spec" name="spec">${specs.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.mode)})</option>`).join('')}</select></div>
     <div class="field"><label for="ab-mode">Mode</label><select id="ab-mode" name="mode"><option>ab</option><option>probe</option></select></div>
     ${field('ab-reps','Repetitions','number','3')}${field('ab-rounds','Rounds','number','2')}${field('ab-gen','Generated tokens','number','1024')}${field('ab-pt','Prompt tokens','number','8000')}${field('ab-port','Port','number','')}${field('ab-rt','Ready timeout','number','')}${field('ab-timeout','Timeout','number','1800')}${field('ab-tag','Tag','text','')}</div>
     <button class="btn btn-primary" type="submit">Start</button></form>
     <div id="ab-live" class="card hidden"><h2 id="ab-title">Running</h2><div class="log" id="ab-log"></div></div>`;
   $('#ab-form').onsubmit = async (e) => {
     e.preventDefault();
-    const body = { spec: $('#ab-spec').value, mode: $('#ab-mode').value, reps: +$('#ab-reps').value, rounds: +$('#ab-rounds').value, gen: +$('#ab-gen').value, prompt_tokens: +$('#ab-pt').value, timeout: +$('#ab-timeout').value, tag: $('#ab-tag').value };
-    for (const [k, id] of [['port','ab-port'],['ready_timeout','ab-rt']]) if ($('#'+id).value) body[k] = +$('#'+id).value;
+    const body = { spec: $('#ab-spec').value, mode: $('#ab-mode').value, reps: +$('#f-ab-reps').value, rounds: +$('#f-ab-rounds').value, gen: +$('#f-ab-gen').value, prompt_tokens: +$('#f-ab-pt').value, timeout: +$('#f-ab-timeout').value, tag: $('#f-ab-tag').value };
+    for (const [k, id] of [['port','f-ab-port'],['ready_timeout','f-ab-rt']]) if ($('#'+id).value) body[k] = +$('#'+id).value;
     try {
       const res = await api('/api/ab/runs', { method: 'POST', body: JSON.stringify(body) });
       $('#ab-live').classList.remove('hidden'); $('#ab-title').textContent = `Running ${res.mode} ${res.spec.name}`;
@@ -665,7 +665,7 @@ async function abView() {
 function loadView() {
   const d = state.defaults || state.options.defaults;
   $('#main').innerHTML = `<div class="page-head"><div><h1>Load generator</h1><p>Saturate an OpenAI-compatible endpoint to create real background load.</p></div></div>
-    <form id="load-form" class="card"><div class="row">${field('l-host','Host','text',d.host)}${field('l-port','Port','number',d.port)}${modelSelect('l-model','model',d.model, 'Model')}
+    <form id="load-form" class="card"><div class="row form-grid">${field('l-host','Host','text',d.host)}${field('l-port','Port','number',d.port)}${modelSelect('l-model','model',d.model, 'Model')}
     <div class="field" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn" id="load-refresh-models" type="button">Refresh models</button></div>
     ${field('l-prefix','Path prefix','text',d.path_prefix)}${field('l-max','Max tokens','number','512')}${field('l-conc','Concurrency','number','2')}${field('l-dur','Duration (s)','number','120')}${field('l-timeout','Timeout (s)','number','900')}${field('l-temp','Temperature','number','0.7')}</div>
     <div class="field"><label for="l-prompt">Prompt</label><textarea id="l-prompt">Write a long, detailed essay about distributed systems, cache coherence, and the failure modes of replicated logs.</textarea></div>
@@ -678,7 +678,7 @@ function loadView() {
   $('#load-refresh-models').onclick = async () => {
     const b = $('#load-refresh-models'); b.disabled = true; b.textContent = 'Loading…';
     try {
-      const params = new URLSearchParams({ host: $('#l-host').value, port: $('#l-port').value, path_prefix: $('#l-prefix').value });
+      const params = new URLSearchParams({ host: $('#f-l-host').value, port: $('#f-l-port').value, path_prefix: $('#f-l-prefix').value });
       const r = await api('/api/models?' + params);
       setModelOptions($('#l-model'), r.models || [], r.loaded?.id || $('#l-model').value);
       status(r.error || `${r.models.length} model(s) found`);
@@ -690,7 +690,7 @@ function loadView() {
     e.preventDefault();
     const selectedModel = $('#l-model').value === '__custom__'
       ? $('#l-model-custom').value.trim() : $('#l-model').value;
-    const body = { host: $('#l-host').value, port: +$('#l-port').value, model: selectedModel, path_prefix: $('#l-prefix').value, prompt: $('#l-prompt').value, max_tokens: +$('#l-max').value, concurrency: +$('#l-conc').value, duration: +$('#l-dur').value, timeout: +$('#l-timeout').value, temperature: +$('#l-temp').value };
+    const body = { host: $('#f-l-host').value, port: +$('#f-l-port').value, model: selectedModel, path_prefix: $('#f-l-prefix').value, prompt: $('#l-prompt').value, max_tokens: +$('#f-l-max').value, concurrency: +$('#f-l-conc').value, duration: +$('#f-l-dur').value, timeout: +$('#f-l-timeout').value, temperature: +$('#f-l-temp').value };
     try {
       const res = await api('/api/hammer/runs', { method: 'POST', body: JSON.stringify(body) });
       $('#load-live').classList.remove('hidden'); $('#load-title').textContent = `Running ${res.job_id}`;

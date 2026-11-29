@@ -33,7 +33,8 @@ class FrontendContractTests(unittest.TestCase):
     def test_table_preferences_and_compare_controls_are_present(self):
         for marker in ("pickerHtml", "wirePicker", "resetUiSettings",
                        "compare-sort", "compare-order", "label:",
-                       "DETAIL_METRIC_COLS", "DETAIL_ROW_COLS"):
+                       "DETAIL_METRIC_COLS", "DETAIL_ROW_COLS",
+                       "#f-l-host", "#f-ab-reps", "row form-grid"):
             self.assertIn(marker, self.js)
 
     def test_no_external_assets(self):

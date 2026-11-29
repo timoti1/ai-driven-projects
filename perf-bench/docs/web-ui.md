@@ -137,6 +137,12 @@ and it must contain every benchmark option.
 +-----------------------------------------------------------------------+
 ```
 
+Form groups use a CSS grid with `repeat(auto-fit, minmax(190px, 1fr))`, so the
+number of columns grows with the window instead of leaving unused space. Field
+labels are single-line with ellipsis and a title tooltip, and inputs align to the
+bottom of their grid cell. Advanced labels are shortened (`Context depths`,
+`Prefill sizes`, `Extra args`) to avoid multi-line labels.
+
 Behavior:
 
 - The target row uses a preset selector plus host, port, scheme and path prefix.
