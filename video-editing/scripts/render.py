@@ -148,9 +148,18 @@ HEAD_FS = int(_D.get("list_header_fontsize", _D.get("header_fontsize", 13)))
 # plate PNG (make_plate.py), so its position is defined once here in plate-local
 # coordinates and make_plate.py imports it -- two files computing the same line
 # independently is how the rule and the text end up 6 px apart.
-RULE_Y = min(LIST_Y - PANEL_Y - 10, 14 + HEAD_FS + 8 + CLOCK_FS + 12)
+# The hairline always sits a fixed 10 px above the first row, and the heading and
+# the timer sit on the line above it.  It used to be capped by a term computed
+# from the clock's size, so moving `list_y` moved the rows but left the heading
+# behind (the gap under the rule grew and the two drifted apart).
+RULE_Y = LIST_Y - PANEL_Y - 10
 CLOCK_Y = PANEL_Y + 16
 HEAD_Y = PANEL_Y + RULE_Y - 6 - HEAD_FS
+if RULE_Y < HEAD_FS + 16:
+    raise SystemExit(
+        f"style.json dashboard: list_y={LIST_Y} leaves only {RULE_Y} px above the "
+        f"list for the heading ({HEAD_FS} px) and the plate's top inset -- raise "
+        f"list_y by at least {HEAD_FS + 16 - RULE_Y} px")
 LIST_HEAD = _D.get("list_header", "ТЕМЫ ВЫПУСКА")
 ROW_BAR_H = _D.get("row_bar_h", 3)
 STEPS = _D.get("progress_steps", 8)
@@ -619,9 +628,16 @@ def dashboard_filters(topics, total):
         # size and same bold cut as "ТЕМЫ ВЫПУСКА", only in the clock blue.  A
         # 26 px clock above 14 px headings read as a separate object floating
         # over the list (and it pushed the heading off its row).
+        # Right-aligned on the same column as the rows, using the widest value
+        # the clock's own format can print: bold mono has the same advance width
+        # as regular mono, so a left-aligned timer sat those 3 px left of the
+        # times below it and never lined up.
+        clk_ref = fmt_tc(total, TC_PAD)
+        clk_x = ((col['tc_x'] + col['tc_w']
+                  - text_w(clk_ref, FONT_MONO_B, tc_fs)) if TC_ON else label_x)
         f.append(f"drawtext=fontfile={FONT_MONO_B}:text='{TC_EXPR_PAD}'"
                  f":fontcolor={clock_col}:fontsize={tc_fs}"
-                 f":x={col['tc_x'] if TC_ON else label_x}:y={head_y}"
+                 f":x={clk_x:.0f}:y={head_y}"
                  f":{txt_edge}:" + gate(None))
     if SHOW_TOTAL:
         total_tc = fmt_tc(total)

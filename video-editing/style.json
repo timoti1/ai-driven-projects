@@ -78,7 +78,7 @@
     "timecode_gap": 18,
     "timecode_pad_hours": true,
     "show_total": false,
-    "list_y": 200,
+    "list_y": 210,
     "row_h": 34,
     "row_fontsize": 15,
     "row_bar_h": 2,
