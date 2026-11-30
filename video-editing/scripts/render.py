@@ -391,7 +391,10 @@ VIS = visibility_expr()
 def gate(expr):
     """AND a per-frame condition with the dashboard's visibility windows."""
     if expr is None:
-        return f"enable='{VIS}'"
+        # No gates at all (no panel_gates.json, or the probe measuring the look
+        # on a synthetic timeline) means "always": an empty string here would
+        # leave `enable=''` and ffmpeg rejects the whole graph.
+        return f"enable='{VIS}'" if VIS is not None else "enable='1'"
     if VIS is None:
         return f"enable='{expr}'"
     return f"enable='({expr})*({VIS})'"

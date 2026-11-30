@@ -712,3 +712,32 @@ Numbers for the three finished episodes, same pipeline, same look:
 **Breaks if you change it.**  A new episode that carries its own copy of the
 scripts or the fonts stops being a config.  The only per-episode file that may
 override the look is `episodes/<name>/edit/style.json`, and only for geometry.
+
+## 30. Four episodes, one pipeline: what actually varies
+
+Episode 4 (`Jq4okBuSznc`, requirements and mapping documents) again needed only
+`edit/topics.json` and `episode.txt`.  What the four episodes have cost so far is
+a small set of per-recording numbers, and every one of them is measured rather
+than guessed:
+
+| episode | source | edited | cuts | topics | panel hidden |
+|---|---|---|---|---|---|
+| 01-etl | 1:49:37 | 1:43:01 | 413 | 22 | 6.8 % |
+| 02-formats | 2:32:05 | 2:19:25 | 833 | 25 | 5.1 % |
+| 03-metadata | 1:48:39 | 1:44:01 | 360 | 27 | 7.7 % |
+| 04-docs | 1:52:14 | 1:46:18 | 478 | 27 | 19.1 % |
+
+Episode 4 hides the panel five times more than the others: the lecturer shows
+Google Cloud console pages in that column (a static marketing page with "Sign in"
+buttons is structure without motion, and it is not dense enough for the picture
+lock).  The rule is unchanged and still right — content the lecturer is showing
+is not covered — but the number is a property of the recording, not of the style,
+which is why it is recorded per episode instead of being tuned globally.
+
+Two checker bugs came out of this episode and are fixed for all of them: the
+probe measured through the episode's own gate windows (GOTCHAS 61) and treaten a
+hyphenated label as one token (GOTCHAS 62).
+
+**Breaks if you change it.**  A global "hide 5 % of every episode" target would
+have covered the console pages in this one.  The gate threshold moves only with a
+measurement, never with a desired percentage.

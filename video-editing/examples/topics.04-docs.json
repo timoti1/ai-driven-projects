@@ -1,0 +1,256 @@
+{
+  "_comment": [
+    "Topic map for the edit. Times are in SECONDS OF THE SOURCE video.",
+    "build_plan.py snaps each 't' to the nearest speech gap within +/- SNAP",
+    "seconds, so the numbers below are intentions, not frame-exact cuts.",
+    "title  -> shown in the outro recap (keep <= 40 chars)",
+    "short  -> the one line in the side list (keep <= 18 chars)",
+    "",
+    "Every row names the CONCEPT under discussion in its own window, not the",
+    "file the lecturer happens to have open. Each row carries an anchor -- a",
+    "word really spoken inside its window -- and scripts/audit_titles.py",
+    "proves that against work/speech.json.",
+    "",
+    "Boundaries were read off the transcript (work/transcript.txt) and",
+    "cross-checked against the screen changes in work/screens.json."
+  ],
+  "_granularity": [
+    "27 rows for a 1 h 52 min lecture: the column holds 27 rows at ~28 px",
+    "before the label drops under 15 px, so blocks are merged rather than added.",
+    "",
+    "Merged because they are one argument: the source overview with the first",
+    "iteration it produced, the report's purpose with the visualiser who works",
+    "inside it, the analytical system with the cross-country comparison that",
+    "motivates it, the rolled-back mileage with the history it proves, and the",
+    "mapping document with the wrap-up that points at it.",
+    "",
+    "A row is an argument, not a mention: the FTP aside, the Australian parts",
+    "catalogue and the renovation anecdote are evidence inside bigger rows."
+  ],
+  "video_id": "Jq4okBuSznc",
+  "channel": "LearnToCode",
+  "lesson": "Теоретическая часть - 04",
+  "title": "Добавляем документы для архитектуры, моделей, мэппингов, иначе будет хаос",
+  "group": "Группа курса: t.me/LearnToCode",
+  "snap": 30,
+  "vocabulary_ok": [
+    "BigQuery",
+    "Looker",
+    "Data Lake",
+    "Data Warehouse",
+    "FTP",
+    "SQL",
+    "OLAP",
+    "staging",
+    "soft delete",
+    "mapping",
+    "user story",
+    "full stack",
+    "Full stack"
+  ],
+  "topics": [
+    {
+      "t": 0,
+      "title": "Повторение: GCP и BigQuery",
+      "short": "Повторение",
+      "anchor": "google",
+      "recap": true
+    },
+    {
+      "t": 210,
+      "title": "Data Lake: озеро данных",
+      "short": "Data Lake",
+      "anchor": "озеро",
+      "recap": true
+    },
+    {
+      "t": 384,
+      "title": "Источники и первая итерация",
+      "short": "Источники",
+      "anchor": "ftp",
+      "recap": false
+    },
+    {
+      "t": 840,
+      "title": "Бизнес-логика до отчёта",
+      "short": "Логика до отчёта",
+      "anchor": "бизнес",
+      "recap": false
+    },
+    {
+      "t": 1090,
+      "title": "Отчёт: визуализация для решений",
+      "short": "Цель отчёта",
+      "anchor": "визуализации",
+      "recap": true
+    },
+    {
+      "t": 1368,
+      "title": "Трансформации не для отчёта",
+      "short": "Не для отчёта",
+      "anchor": "трансформации",
+      "recap": true
+    },
+    {
+      "t": 1803,
+      "title": "Работа дата-инженера",
+      "short": "Дата-инженер",
+      "anchor": "инженер",
+      "recap": true
+    },
+    {
+      "t": 1867,
+      "title": "Data Warehouse и история",
+      "short": "Data Warehouse",
+      "anchor": "истори",
+      "recap": true
+    },
+    {
+      "t": 1928,
+      "title": "Второй источник, другие атрибуты",
+      "short": "Второй источник",
+      "anchor": "атрибуты",
+      "recap": false
+    },
+    {
+      "t": 2115,
+      "title": "Общий знаменатель данных",
+      "short": "Знаменатель",
+      "anchor": "знаменател",
+      "recap": false
+    },
+    {
+      "t": 2208,
+      "title": "Аналитика и сравнение стран",
+      "short": "Сравнение стран",
+      "anchor": "аналитическ",
+      "recap": true
+    },
+    {
+      "t": 2487,
+      "title": "Интеграцию решает не программист",
+      "short": "Кто решает",
+      "anchor": "интегрировать",
+      "recap": false
+    },
+    {
+      "t": 2547,
+      "title": "Обогащение данных",
+      "short": "Обогащение",
+      "anchor": "обогащен",
+      "recap": true
+    },
+    {
+      "t": 2764,
+      "title": "Внешние справочники",
+      "short": "Справочники",
+      "anchor": "мощность",
+      "recap": false
+    },
+    {
+      "t": 2986,
+      "title": "История цен из скрапинга",
+      "short": "История цен",
+      "anchor": "истори",
+      "recap": true
+    },
+    {
+      "t": 3112,
+      "title": "Скрученный пробег и история",
+      "short": "Скрученный пробег",
+      "anchor": "пробег",
+      "recap": false
+    },
+    {
+      "t": 3530,
+      "title": "Оперативные и исторические записи",
+      "short": "Soft delete",
+      "anchor": "софт",
+      "recap": false
+    },
+    {
+      "t": 3899,
+      "title": "Факты и измерения",
+      "short": "Факты",
+      "anchor": "факт",
+      "recap": true
+    },
+    {
+      "t": 4104,
+      "title": "Модель у каждого своя",
+      "short": "Модель у всех своя",
+      "anchor": "смоделир",
+      "recap": false
+    },
+    {
+      "t": 4469,
+      "title": "Команды и интерфейсы",
+      "short": "Команды",
+      "anchor": "фронтенд",
+      "recap": false
+    },
+    {
+      "t": 4609,
+      "title": "Разработчик делает как хочет",
+      "short": "Отсебятина",
+      "anchor": "отсебятин",
+      "recap": false
+    },
+    {
+      "t": 4877,
+      "title": "Требования и архитектура",
+      "short": "Требования",
+      "anchor": "требовани",
+      "recap": true
+    },
+    {
+      "t": 4970,
+      "title": "Этап интеграции данных",
+      "short": "Этап интеграции",
+      "anchor": "staging",
+      "recap": false
+    },
+    {
+      "t": 5331,
+      "title": "Профайлинг и споры",
+      "short": "Профайлинг",
+      "anchor": "профайлинг",
+      "recap": false
+    },
+    {
+      "t": 5557,
+      "title": "Роли, заказчик, требования",
+      "short": "Заказчик",
+      "anchor": "заказчик",
+      "recap": false
+    },
+    {
+      "t": 5962,
+      "title": "Саммари после встречи",
+      "short": "Саммари",
+      "anchor": "самари",
+      "recap": true
+    },
+    {
+      "t": 6304,
+      "title": "Mapping-документ и итог",
+      "short": "Mapping",
+      "anchor": "mapping",
+      "recap": true
+    }
+  ],
+  "_topic_naming": [
+    "the panel is a data-engineering table of contents, not a transcript.",
+    "a row is named for the claim made in its window: 'Трансформации не для",
+    "отчёта' is the argument of 22:48-30:00, not a label for the Looker window",
+    "on screen.",
+    "anchors are the proof; audit_titles.py fails the run without one."
+  ],
+  "_recap_selection": [
+    "recap:true marks the 13 rows the outro card lists -- what the series is",
+    "built on (GCP, Data Lake), where the work belongs (the report's purpose,",
+    "transformations outside it, the data engineer, the warehouse), what the",
+    "data costs (enrichment, price history, facts), and what keeps a project",
+    "from chaos (requirements, the summary mail, the mapping document)."
+  ]
+}

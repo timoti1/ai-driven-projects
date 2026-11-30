@@ -234,7 +234,10 @@ def readable(label, ocr_line, ink_px, min_ink=30, any_token=False):
     cannot reliably resolve three 15 px letters, so those are checked as "is
     there ink where the label should be" instead.
     """
-    parts = [fold(p) for p in label.split() if fold(p)]
+    # Split on punctuation as well as spaces: "Mapping-документ" is two words
+    # for a reader, and folding it into one token makes the check fail on a line
+    # that OCR read correctly apart from the Latin half (measured on episode 4).
+    parts = [fold(p) for p in re.split(r"[^0-9A-Za-zА-Яа-яЁё]+", label) if fold(p)]
     if not parts:
         return True
     longest = max(parts, key=len)
@@ -438,6 +441,11 @@ def main():
     n = len(topics)
     for i, t in enumerate(topics):                      # squeeze all rows into 4 s
         t["start"], t["end"] = 4.0 * i / n, 4.0 * (i + 1) / n
+    # The probe measures the LOOK, not the gating: the gate windows of the real
+    # episode are in edited seconds and a 4-second synthetic timeline lands
+    # inside the first hidden range of some episodes (episode 4 hides 0.0-9.2 s),
+    # which switched every filter off and made the probe report "no ink at all".
+    R.VIS = None
     dash = ",".join(R.dashboard_filters(topics, 4.0))
 
     if not R.USE_PLATE:
