@@ -269,7 +269,21 @@ def readable(label, ocr_line, ink_px, min_ink=30, any_token=False):
             return False
         hit = [p for p in parts if len(p) >= 5 and p in fold(ocr_line)]
         return bool(hit)
-    return longest in fold(ocr_line)
+    if longest in fold(ocr_line):
+        return True
+    # A long Cyrillic word comes back from tesseract in Latin lookalikes that no
+    # table can undo: 'однозначность' measured as 'OQHO3HAYHOCTb' (д->Q, з->3,
+    # ч->Y, ь->b).  For words of 8+ characters the read is still correct, so
+    # accept a close match rather than demanding a letter-exact one.
+    if len(longest) >= 8:
+        import difflib
+        best = 0.0
+        for cand in re.split(r"[^0-9A-Za-zА-Яа-яЁё]+", ocr_line):
+            cand = fold(cand)
+            if len(cand) >= 4:
+                best = max(best, difflib.SequenceMatcher(None, longest, cand).ratio())
+        return best >= 0.6
+    return False
 
 
 def alnum(text):
@@ -359,7 +373,10 @@ def bare_main(a, topics, n, dash):
                                       f"{WORK}/probe_bare_{name}_tc{i}.png")
             state = "current" if i == live else ("done" if i < live else "upcoming")
             if state in ("current", "done"):
-                if ink > 150 and readable(topics[i]["short"], line, ink):
+                # 100 px, not 150: a four-letter label at 14-15 px carries ~130
+                # ink pixels, and a 150 threshold failed 'Роли' although OCR read
+                # it back perfectly (same fix as verify_output.py).
+                if ink > 100 and readable(topics[i]["short"], line, ink):
                     ok_rows += 1
                 else:
                     missing.append(f"{topics[i]['short']} [{state}] (ocr: {line.strip()[:32]!r})")

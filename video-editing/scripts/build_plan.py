@@ -171,6 +171,26 @@ def main():
                 return float(np.nanmax(rms[lo:hi]))
         return -99.0
 
+    def interval_db(cs, ce):
+        """
+        Loudest 10 ms frame anywhere inside the interval that would be cut.
+
+        The two edge probes alone are not enough.  In episode 5 a pause began
+        170 ms before the end of the word before it: both 100 ms probes read room
+        tone, the cut went in, and 2.4 s of "Кимбалу" lost its tail at -25.7 dB.
+        verify_output.py caught it; this guard now looks at the whole interval,
+        so a splice is only made when everything being deleted is quiet.
+        Widening the *edge* windows instead is wrong -- it rejects ordinary
+        pauses, whose splices sit 160 ms from the next word (measured: 471 cuts
+        skipped out of 502).
+        """
+        if rms is None:
+            return -99.0
+        lo, hi = max(0, int(cs / 0.01)), min(len(rms), int(ce / 0.01))
+        if hi <= lo:
+            return -99.0
+        return float(np.nanmax(rms[lo:hi]))
+
     def edge_for(d):
         """Two tiers: a normal pause keeps a breath, a long dead-air pause is
         cut down much harder because that is where the lecture drags."""
@@ -192,7 +212,7 @@ def main():
         # the silence detector floor (-33 dB) is only ~5 dB below normal speech
         # level on this recording, so a "pause" can still contain the tail of a
         # quiet word; refuse the cut rather than clip a syllable
-        lv = max(edge_db(cs), edge_db(ce))
+        lv = max(edge_db(cs), edge_db(ce), interval_db(cs, ce))
         if lv > a.edge_max_db:
             skipped_loud.append({"t": round(s, 2), "dur": round(d, 2),
                                  "edge_db": round(lv, 1)})
@@ -206,6 +226,14 @@ def main():
             removed.append([s, e])
 
     removed = merge_intervals(removed, gap=0.30)
+    # Merging two quiet cuts can bridge a gap that is NOT quiet: episode 5 had a
+    # 2.4 s interval whose two halves were room tone and whose bridged middle
+    # held the tail of a word at -25.7 dB.  Each half passed the guard, the
+    # merged interval did not, so the merged interval is re-checked and dropped
+    # (keeping the audio) rather than cut.
+    before = len(removed)
+    removed = [iv for iv in removed if interval_db(iv[0], iv[1]) <= a.edge_max_db]
+    merged_drop = before - len(removed)
 
     # invert -> kept intervals
     kept, cur = [], 0.0 + a.head_trim
@@ -294,6 +322,7 @@ def main():
         "fillers_cut": len(filler_cuts),
         "skipped_drawing": len(skipped_motion),
         "skipped_loud_edge": len(skipped_loud),
+        "skipped_merge_loud": merged_drop,
         "params": vars(a),
     }
     json.dump(stats, open(PR.edit("stats.json"), "w"), indent=2)

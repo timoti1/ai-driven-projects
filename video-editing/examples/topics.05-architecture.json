@@ -1,0 +1,259 @@
+{
+  "_comment": [
+    "Topic map for the edit. Times are in SECONDS OF THE SOURCE video.",
+    "build_plan.py snaps each 't' to the nearest speech gap within +/- SNAP",
+    "seconds, so the numbers below are intentions, not frame-exact cuts.",
+    "title  -> shown in the outro recap (keep <= 40 chars)",
+    "short  -> the one line in the side list (keep <= 18 chars)",
+    "",
+    "Every row names the CONCEPT under discussion in its own window, not the",
+    "file the lecturer happens to have open. Each row carries an anchor -- a",
+    "word really spoken inside its window -- and scripts/audit_titles.py",
+    "proves that against work/speech.json.",
+    "",
+    "Boundaries were read off the transcript (work/transcript.txt) and",
+    "cross-checked against the screen changes in work/screens.json."
+  ],
+  "_granularity": [
+    "27 rows for a 2 h 04 min lecture: that is the ceiling at ~28 px rows, so",
+    "blocks are merged rather than added.",
+    "",
+    "Merged because they are one argument: the mapping example with the rules",
+    "for price, year and engine displacement, the notes tab with the source",
+    "changing under it, reading the document with the disputes it settles, the",
+    "regular-expression argument with the atomic-field consequence of it, the",
+    "architecture layers with the assignments that follow from them, star schema",
+    "with the presentation layer and the data-flow diagram, ETL vs ELT with the",
+    "orchestration that turns both into one pipeline, and 'the mapping describes",
+    "the table' with 'test on a 100-row copy'.",
+    "",
+    "The lecture also spends two minutes on course logistics; those stay inside",
+    "the rows they interrupt rather than becoming rows of their own."
+  ],
+  "video_id": "ouSHOrzzoAs",
+  "channel": "LearnToCode",
+  "lesson": "Теоретическая часть - 05",
+  "title": "Архитектура хранилища данных и мэппинг-документы",
+  "group": "Группа курса: t.me/LearnToCode",
+  "snap": 30,
+  "vocabulary_ok": [
+    "mapping",
+    "Source",
+    "Destination",
+    "BigQuery",
+    "Data Lake",
+    "Data Warehouse",
+    "staging",
+    "star schema",
+    "Kimball",
+    "ETL",
+    "ELT",
+    "SQL",
+    "data mart",
+    "data flow"
+  ],
+  "topics": [
+    {
+      "t": 0,
+      "title": "Mapping: Source, Transform, Destination",
+      "short": "Три части",
+      "anchor": "mapping",
+      "recap": true
+    },
+    {
+      "t": 159,
+      "title": "Документ должен быть однозначным",
+      "short": "Однозначность",
+      "anchor": "документ",
+      "recap": true
+    },
+    {
+      "t": 220,
+      "title": "Кто пишет документ, кто код",
+      "short": "Роли",
+      "anchor": "аналитик",
+      "recap": false
+    },
+    {
+      "t": 281,
+      "title": "Пример: card_id и бренд",
+      "short": "card_id",
+      "anchor": "карта",
+      "recap": false
+    },
+    {
+      "t": 378,
+      "title": "Разработчик делает как написано",
+      "short": "Как написано",
+      "anchor": "приказ",
+      "recap": false
+    },
+    {
+      "t": 470,
+      "title": "Кто отвечает за ошибку",
+      "short": "Ответственность",
+      "anchor": "ответственность",
+      "recap": true
+    },
+    {
+      "t": 592,
+      "title": "Документ — источник правды",
+      "short": "Source of truth",
+      "anchor": "строгим",
+      "recap": true
+    },
+    {
+      "t": 686,
+      "title": "Модель из title и другие файлы",
+      "short": "Модель",
+      "anchor": "модель",
+      "recap": false
+    },
+    {
+      "t": 902,
+      "title": "Пример данных в документе",
+      "short": "Пример данных",
+      "anchor": "строчки",
+      "recap": true
+    },
+    {
+      "t": 1060,
+      "title": "Прайс, год, объём: правила",
+      "short": "Правила полей",
+      "anchor": "прайс",
+      "recap": false
+    },
+    {
+      "t": 1347,
+      "title": "Колонка примеров в мэппинге",
+      "short": "Колонка примеров",
+      "anchor": "пример",
+      "recap": false
+    },
+    {
+      "t": 1580,
+      "title": "Замечания: дубликаты и bad data",
+      "short": "Замечания",
+      "anchor": "дубликаты",
+      "recap": false
+    },
+    {
+      "t": 1824,
+      "title": "Как читают документ и спорят",
+      "short": "Чтение и спор",
+      "anchor": "закладк",
+      "recap": false
+    },
+    {
+      "t": 2170,
+      "title": "Зачем документация проекту",
+      "short": "Документация",
+      "anchor": "документация",
+      "recap": true
+    },
+    {
+      "t": 2320,
+      "title": "Лейблы и нормальные формы",
+      "short": "Нормальные формы",
+      "anchor": "нормальной",
+      "recap": true
+    },
+    {
+      "t": 2647,
+      "title": "Регулярки и атомарные поля",
+      "short": "Регулярки",
+      "anchor": "регулярн",
+      "recap": false
+    },
+    {
+      "t": 3170,
+      "title": "Зачем документы: болото и визы",
+      "short": "Визы",
+      "anchor": "виз",
+      "recap": false
+    },
+    {
+      "t": 3376,
+      "title": "Архитектура: слои хранилища",
+      "short": "Слои",
+      "anchor": "source",
+      "recap": true
+    },
+    {
+      "t": 3920,
+      "title": "Staging 1 и staging 2",
+      "short": "Staging",
+      "anchor": "staging",
+      "recap": true
+    },
+    {
+      "t": 4398,
+      "title": "Data Warehouse: история и ретеншн",
+      "short": "Data Warehouse",
+      "anchor": "истори",
+      "recap": true
+    },
+    {
+      "t": 4587,
+      "title": "Star schema и слой отчётов",
+      "short": "Star schema",
+      "anchor": "кимбал",
+      "recap": true
+    },
+    {
+      "t": 4903,
+      "title": "Data flow и что под контролем",
+      "short": "Data flow",
+      "anchor": "диаграммы",
+      "recap": false
+    },
+    {
+      "t": 5300,
+      "title": "ETL и ELT — это зум",
+      "short": "ETL и ELT",
+      "anchor": "масштаб",
+      "recap": true
+    },
+    {
+      "t": 6065,
+      "title": "Мэппинг для av.by",
+      "short": "Мэппинг av.by",
+      "anchor": "закладок",
+      "recap": false
+    },
+    {
+      "t": 6190,
+      "title": "Дефолты и критичные атрибуты",
+      "short": "Дефолты",
+      "anchor": "description",
+      "recap": true
+    },
+    {
+      "t": 6630,
+      "title": "Card_id: int против string",
+      "short": "Тип card_id",
+      "anchor": "строков",
+      "recap": false
+    },
+    {
+      "t": 6820,
+      "title": "Мэппинг описывает и таблицу",
+      "short": "Таблица и копии",
+      "anchor": "задание",
+      "recap": true
+    }
+  ],
+  "_topic_naming": [
+    "the panel is a data-engineering table of contents, not a transcript.",
+    "a row is named for the claim made in its window: 'Кто отвечает за ошибку'",
+    "is the argument of 07:50-09:52, not a label for the slide on screen.",
+    "anchors are the proof; audit_titles.py fails the run without one."
+  ],
+  "_recap_selection": [
+    "recap:true marks the 14 rows the outro card lists -- what a mapping document",
+    "is and why it must be unambiguous, who answers for it, why it is the source",
+    "of truth, what its examples do, why a project needs the documentation at",
+    "all, the normal-form argument, and the layer stack from landing to star",
+    "schema, ending with ETL/ELT and the defaults that keep a load honest."
+  ]
+}

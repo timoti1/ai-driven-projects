@@ -433,8 +433,35 @@ def cut_filter(kept):
     """
     expr = "+".join(f"between(n,{int(round(s * FPS))},{int(round(e * FPS)) - 1})"
                     for s, e in kept)
+    # Deliverable is always 1920x1080: the cards, the panel geometry and every
+    # number in style.json are authored in that frame.  A source recorded at
+    # 720p (episode 5 is 1280x720 -- YouTube has no 1080p for it) is scaled up
+    # once, here, so the panel and the cards are drawn at 1:1 and the series
+    # keeps one frame size.  A source that is already 1080p gets no scale node.
+    up = ""
+    sw, sh = source_size()
+    if (sw, sh) != (W_CANVAS, H_CANVAS):
+        up = f",scale={W_CANVAS}:{H_CANVAS}:flags=lanczos"
+        print(f"source is {sw}x{sh}: scaling to {W_CANVAS}x{H_CANVAS} in the cut "
+              f"filter (one resize, before the dashboard is drawn)")
     return [f"[0:v]select='{expr}',setpts=N/FRAME_RATE/TB,"
-            f"fps={FPS},format=yuv420p,setsar=1[bc]"]
+            f"fps={FPS}{up},format=yuv420p,setsar=1[bc]"]
+
+
+_SRC_SIZE = {}
+
+
+def source_size():
+    """(width, height) of the source video, probed once per run."""
+    if not _SRC_SIZE:
+        src = source_file(json.load(open(PR.edit("topics.json"), encoding="utf-8")))
+        p = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                            "-show_entries", "stream=width,height",
+                            "-print_format", "json", src],
+                           capture_output=True, text=True)
+        st = json.loads(p.stdout)["streams"][0]
+        _SRC_SIZE["wh"] = (int(st["width"]), int(st["height"]))
+    return _SRC_SIZE["wh"]
 
 
 def assert_cfr(meta):

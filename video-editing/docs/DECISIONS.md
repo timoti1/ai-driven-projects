@@ -741,3 +741,33 @@ hyphenated label as one token (GOTCHAS 62).
 **Breaks if you change it.**  A global "hide 5 % of every episode" target would
 have covered the console pages in this one.  The gate threshold moves only with a
 measurement, never with a desired percentage.
+
+## 31. Five episodes: the look is fixed, the numbers are the recording's
+
+| episode | source | edited | cuts | topics | hidden |
+|---|---|---|---|---|---|
+| 01-etl | 1080p 1:49:37 | 1:43:01 | 413 | 22 | 6.8 % |
+| 02-formats | 1080p 2:32:05 | 2:19:25 | 833 | 25 | 5.1 % |
+| 03-metadata | 1080p 1:48:39 | 1:44:01 | 360 | 27 | 7.7 % |
+| 04-docs | 1080p 1:52:14 | 1:46:18 | 478 | 27 | 19.1 % |
+| 05-architecture | **720p** 2:04:09 | 1:56:56 | 486 | 27 | 63.8 % |
+
+Episode 5 is the first one where two things the pipeline took for granted stopped
+being true, and both are now handled by measurement rather than by assumption:
+
+* **the source is 1280×720** (YouTube has no 1080p for it).  The deliverable stays
+  1920×1080 and the source is upscaled once, inside the cut filter, so the cards
+  and the panel are drawn 1:1 and the series keeps one frame size;
+* **the panel is hidden 63.8 % of the episode**, because the lecturer works in a
+  full-screen spreadsheet — the mapping document itself — for most of the lecture.
+  The gate is doing its job; a panel that covered the document he is reading would
+  be worse than a panel that is often absent.
+
+The one thing that did *not* change is the look: same colours, same rows, same
+bars, same cards, same timing.  Five recordings, five very different shapes of
+work on screen, one appearance.
+
+**Breaks if you change it.**  A fixed "hide about 5 %" target would have put the
+panel on top of the spreadsheet in episode 5.  Frame size is normalised in one
+place (the cut filter); adding a second scale anywhere else would soften the
+image twice and desynchronise the frame count from the plan.

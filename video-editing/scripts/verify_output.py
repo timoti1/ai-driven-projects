@@ -381,9 +381,18 @@ def main():
     hidden = [0.5 * (lo + hi) for lo, hi in gates["hidden"] if hi - lo >= 6.0]
     samples = [("visible", te) for te in probe_times[:2]] + \
               [("hidden", te) for te in hidden[:3]]
+    # The source may be smaller than the deliverable (episode 5 is 1280x720 and
+    # render.py scales it to 1920x1080): the panel rect is authored in the
+    # 1080p frame, so the crop on the SOURCE has to be scaled by the same ratio
+    # or it measures a different part of the screen.
+    d_src = ffprobe_streams(src)
+    sv = next((z for z in d_src["streams"] if z.get("codec_type") == "video"), None)
+    kx = (w / float(sv["width"])) if sv else 1.0
+    ky = (h / float(sv["height"])) if sv else 1.0
     for kind, te in samples:
         fin = crop_raw(a.final, x, y, w, h, te + intro)
-        srcf = crop_raw(src, x, y, w, h, edited_to_source(te))
+        srcf = crop_raw(src, int(x * kx), int(y * ky),
+                        int(w * kx), int(h * ky), edited_to_source(te))
         if fin is None or srcf is None:
             continue
         if fin.shape != srcf.shape:
