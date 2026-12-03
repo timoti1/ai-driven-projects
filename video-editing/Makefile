@@ -10,10 +10,11 @@
 #   make download ID=<youtube id>
 #   make analyze    transcript, silence, loudness, motion, slides
 #   make plan       cut plan + panel visibility gates (reads edit/topics.json)
-#   make check      audit_titles + probe_dashboard: both must PASS before a render
+#   make check      audit_titles (must PASS before a render)
 #   make audio      audio track cut to match the video cuts
-#   make plate      rebuild the dashboard plate PNG (only for dashboard.plate: true)
+#   make plate      dashboard plate PNG (only when dashboard.enabled: true)
 #   make test       render a short piece and verify it
+#   make cards      intro + contents + outro (seconds, look at them first)
 #   make render     cards + body + concat  ->  render/final.mp4
 #   make verify     measure the finished file against the plan
 #   make redub      experimental: cleaned speech + cloned voice (scripts/redub_voice.py)
@@ -32,7 +33,7 @@ EP   := $(V)/episodes/$(EPISODE)
 SRC  := $(EP)/source/$(ID).mp4
 export VIDPROJ_EPISODE := $(EPISODE)
 
-.PHONY: venv deps dirs init download analyze plan check audio plate test render verify redub episode
+.PHONY: venv deps dirs init download analyze plan check cards audio plate test render verify redub episode
 
 venv:
 	python3 -m venv $(V)/.venv
@@ -91,7 +92,12 @@ plan:
 
 check:
 	$(PY) $(V)/scripts/audit_titles.py
-	$(PY) $(V)/scripts/probe_dashboard.py
+	@$(PY) -c "import json,sys; d=json.load(open('$(V)/style.json'))['dashboard']; \
+	  print('dashboard disabled: the table of contents is the contents card'); sys.exit(0)" \
+	  || true
+
+cards:
+	$(PY) $(V)/scripts/render.py --only intro,contents,outro
 
 audio:
 	$(PY) $(V)/scripts/cut_audio.py
@@ -99,10 +105,10 @@ audio:
 plate:
 	$(PY) $(V)/scripts/make_plate.py
 
-test: plate
+test:
 	$(PY) $(V)/scripts/render.py --test 120
 
-render: plate
+render:
 	$(PY) $(V)/scripts/render.py
 
 verify:

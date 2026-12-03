@@ -182,6 +182,11 @@ PLATE = (_D.get("plate_png", "render/panel_plate.png")
 # on the video as "timecode | label | thin progress bar", so the lecture stays
 # visible and the panel stops reading as one big grey rectangle.
 USE_PLATE = bool(_D.get("plate", True))
+# The side column can be switched off entirely: the table of contents is then a
+# card between the intro and the lecture ("contents" in cards.*).  When it is
+# off, content() adds no dashboard filters at all -- the body is the lecture
+# with the pauses cut, nothing more.
+DASH_ON = bool(_D.get("enabled", True))
 RAIL_INSET = _D.get("rail_inset", 4)
 RAIL_X = PANEL_X + RAIL_INSET
 RAIL_Y = PANEL_Y + RAIL_INSET * 2
@@ -243,6 +248,16 @@ TXT_META = _P.get("text_card_meta", "0x9fb0c3")
 CARD_BG = _P.get("card_bg", "0x0b0f16")
 
 INTRO_DUR = _C.get("intro_dur", 7.0)
+# Contents card, shown between the intro and the lecture: the same background,
+# the same accent rule and the same faces as the two cards around it, listing
+# every topic with its edited timestamp.  The dashboard column is gone from the
+# lecture itself (`dashboard.enabled: false`), so this card is the only place a
+# viewer sees the table of contents.
+CONTENTS_DUR = _C.get("contents_dur", 7.0)
+CONTENTS_HEADING = _C.get("contents_heading", "Что разбираем в этом выпуске")
+CONTENTS_BOTTOM = _C.get("contents_bottom", 1000)
+CONTENTS_FS_MAX = _C.get("contents_fontsize", 24)
+CONTENTS_TC_GAP = _C.get("contents_tc_gap", 18)
 OUTRO_DUR = _C.get("outro_dur", 10.0)
 CARD_X = _C.get("card_x", 120)
 CARD_W = W_CANVAS - 2 * CARD_X
@@ -842,7 +857,10 @@ def content(total_override=0.0, preset="veryfast", vaqp=20):
     # drawn on top is gated by the same windows in gate().  The bare layout has
     # no plate at all, so the content graph gets no extra input and no overlay.
     ov_en = f":enable='{VIS}'" if VIS else ""
-    if USE_PLATE:
+    if not DASH_ON:
+        # No side column at all: the body is the lecture with the pauses cut.
+        parts.append("[bc]null[db]")
+    elif USE_PLATE:
         parts.append("[2:v]format=yuva420p[plv]")
         parts.append(f"[bc][plv]overlay=x={PANEL_X}:y={PANEL_Y}"
                      f":eof_action=repeat:format=auto{ov_en}[ov]")
@@ -864,7 +882,7 @@ def content(total_override=0.0, preset="veryfast", vaqp=20):
     wav = audio_wav()
     in0 = (["-to", f"{total_override + 2.0:.3f}"] if total_override else []) + ["-i", source_file(meta)]
     in2 = (["-t", f"{total:.3f}"] if total_override else []) + ["-i", wav]
-    in_plate = ["-i", plate_png()] if USE_PLATE else []
+    in_plate = ["-i", plate_png()] if (USE_PLATE and DASH_ON) else []
     out = os.path.join(R, "content_test.mp4" if total_override else "content.mp4")
     run(["ffmpeg", "-y", "-v", "error", "-stats",
          "-extra_hw_frames", str(EXTRA_HW), "-vaapi_device", VAAPI_DEVICE] +
@@ -1056,6 +1074,66 @@ def outro_group(meta, y):
     return {"fontsize": fs, "y": y, "gap": gap, "width": x, "segments": segs}
 
 
+def contents_layout(tops):
+    """
+    (picks, fontsize, [y per row]) for the contents card.
+
+    verify_output.py measures the rows this returns, so the card it checks is the
+    card that gets drawn -- same rule as outro_layout().
+    """
+    n = max(len(tops), 1)
+    hfs = _C.get("outro_heading_fontsize", 44)
+    while hfs > 24 and text_w(CONTENTS_HEADING, FONT, hfs) > CARD_W:
+        hfs -= 2
+    top = 170 + hfs + 40
+    pitch = (CONTENTS_BOTTOM - top) / n
+    fs = min(CONTENTS_FS_MAX, int(pitch / 1.32))
+    while fs > 12 and max(text_w(t["title"], FONT_R, fs) for t in tops) > CARD_W - 190:
+        fs -= 1
+    return list(tops), fs, [int(round(top + i * pitch)) for i in range(n)]
+
+
+def contents_card():
+    """
+    The table of contents as a card: same background, accent rule and faces as
+    the intro and the outro, one row per topic with its edited timestamp.
+
+    Sizing is measured, not chosen: the row pitch is what is left between the
+    heading rule and `cards.contents_bottom`, divided by the number of topics,
+    and the title size is the largest that fits that pitch (floor 12 px).  A
+    22-topic episode gets 30 px rows at 21 px; a 27-topic one 26 px at 18 px.
+    """
+    d = CONTENTS_DUR
+    tops = [dict(t) for t in json.load(open(
+        PR.edit("topics_edited.json"), encoding="utf-8"))["topics"]]
+    n = max(len(tops), 1)
+    tops, fs, ys = contents_layout(tops)
+    hfs = _C.get("outro_heading_fontsize", 44)
+    while hfs > 24 and text_w(CONTENTS_HEADING, FONT, hfs) > CARD_W:
+        hfs -= 2
+    pitch = ys[1] - ys[0] if n > 1 else 0
+
+    v = [f"drawtext=fontfile={FONT}:text='{esc(CONTENTS_HEADING)}'"
+         f":fontcolor={ACCENT}:fontsize={hfs}:x={RECAP_X}:y=170",
+         f"drawbox=x={RECAP_X}:y={170 + hfs + 16}:w={CARD_W}:h=3:"
+         f"color={ACCENT}@0.5:t=fill"]
+    for t, y in zip(tops, ys):
+        tcs = fmt_tc(t["start"], TC_PAD)
+        v.append(f"drawtext=fontfile={FONT_MONO_B}:text='{esc(tcs)}'"
+                 f":fontcolor={ACCENT}:fontsize={max(12, fs - 4)}"
+                 f":x={RECAP_X}:y={y}")
+        v.append(f"drawtext=fontfile={FONT_R}:text='{esc(t['title'])}'"
+                 f":fontcolor={TXT_CARD}:fontsize={fs}"
+                 f":x={RECAP_X + int(text_w('00:00:00', FONT_MONO_B, max(12, fs - 4))) + CONTENTS_TC_GAP}"
+                 f":y={y}")
+    v.append("fade=t=in:st=0:d=%.1f,fade=t=out:st=%.1f:d=%.1f"
+             % (_T.get("intro_fade_in", 0.8), d - _T.get("intro_fade_out", 0.9),
+                _T.get("intro_fade_out", 0.9)))
+    print(f"contents: {n} rows, pitch {pitch:.1f} px, title {fs} px, "
+          f"timecode {max(12, fs - 4)} px, last row y={ys[-1]}")
+    card(v, d, os.path.join(R, "contents.mp4"))
+
+
 def outro(meta):
     """Recap card. 'выпуск', not 'урок': these are episodes of a course."""
     d = OUTRO_DUR
@@ -1114,7 +1192,8 @@ def outro(meta):
 
 def concat():
     lst = os.path.join(R, "concat.txt")
-    open(lst, "w").write("file 'intro.mp4'\nfile 'content.mp4'\nfile 'outro.mp4'\n")
+    open(lst, "w").write("file 'intro.mp4'\nfile 'contents.mp4'\n"
+                         "file 'content.mp4'\nfile 'outro.mp4'\n")
     run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst,
          "-c", "copy", "-movflags", "+faststart", os.path.join(R, "final.mp4")],
         PR.log("concat.txt"))
@@ -1124,7 +1203,7 @@ def concat():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", type=float, default=0)
-    ap.add_argument("--only", default="content,intro,outro,concat")
+    ap.add_argument("--only", default="content,intro,contents,outro,concat")
     ap.add_argument("--preset", default="veryfast")
     ap.add_argument("--vaqp", type=int, default=20,
                     help="h264_vaapi global quality (lower = better)")
@@ -1138,6 +1217,8 @@ def main():
         content(a.test, a.preset, a.vaqp)
     if "intro" in only:
         intro(meta)
+    if "contents" in only:
+        contents_card()
     if "outro" in only:
         outro(meta)
     if "concat" in only and not a.test:

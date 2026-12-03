@@ -35,6 +35,12 @@ TMP = "/tmp"
 # right column.
 
 
+def RD_style():
+    """style.json as render.py sees it (root merged with the episode override)."""
+    import project as _PR
+    return _PR.load_style()
+
+
 def ffprobe_streams(path):
     p = subprocess.run(["ffprobe", "-v", "error", "-print_format", "json",
                         "-show_streams", "-show_format", path],
@@ -100,9 +106,14 @@ def main():
     edited = top["edited_duration"]
     intro = float(os.environ.get("INTRO_DUR", 7.0))
     outro = float(os.environ.get("OUTRO_DUR", 10.0))
-    expect = edited + intro + outro
+    # The contents card sits between the intro and the lecture, so it is part of
+    # the expected length: intro + contents + body + outro.
+    _style = RD_style()
+    contents_dur = float(_style.get("cards", {}).get("contents_dur", 7.0))
+    expect = edited + intro + contents_dur + outro
     print(f"  final={dur:.2f}s  expected~{expect:.2f}s "
-          f"(edited {edited:.2f} + cards {intro + outro:.1f})")
+          f"(edited {edited:.2f} + intro {intro:.1f} + contents {contents_dur:.1f} "
+          f"+ outro {outro:.1f})")
     if abs(dur - expect) > 2.0:
         fails.append(f"duration off by {dur - expect:+.2f}s")
     intro_txt = ocr(a.final, intro * 0.5, h=1080, y=0)
@@ -116,7 +127,11 @@ def main():
     import render as RD
     from probe_dashboard import crop_raw, ocr_row, readable, fold, row_glyph
 
-    gates = json.load(open(PR.edit("panel_gates.json"), encoding="utf-8"))
+    # panel_gates.json only exists for a build with the side column; the bare
+    # card layout does not need it, so a missing file is not an error.
+    _gp = PR.edit("panel_gates.json")
+    gates = json.load(open(_gp, encoding="utf-8")) if os.path.exists(_gp) else {
+        "visible": [], "hidden": [], "edited_duration": top["edited_duration"]}
     kept = cuts["kept"]
 
     def edited_to_source(te):
@@ -148,7 +163,8 @@ def main():
     if v:
         num, _, den = v["r_frame_rate"].partition("/")
         fps = float(num) / float(int(den or 1))
-    want_final = round(edited * fps) + round(intro * fps) + round(outro * fps)
+    want_final = (round(edited * fps) + round(intro * fps)
+                  + round(contents_dur * fps) + round(outro * fps))
     got_final = int(v.get("nb_frames", -1)) if v else -1
     vdur = float(v.get("duration", 0)) if v else 0.0
     adur = float(au.get("duration", 0)) if au else 0.0
@@ -194,245 +210,273 @@ def main():
         te0 = pick_visible(frac)
         return te0, min(int(te0 / edited * n), n - 1)
 
-    print("\n== 3. dashboard drawn and readable (OCR of the topic column) ==")
-    topics = [dict(t) for t in top["topics"]]
-    n = len(topics)
-    col = RD.columns(edited)
-    _, _, row_h, row_fs = RD.dashboard_layout(topics, edited)
-    probe_times = [pick_visible(f) for f in (0.10, 0.35, 0.60, 0.85)]
-    bad = 0
-    for te in probe_times:
-        tf = te + intro
-        # The clock line: "MM:SS / 1:43:58".  Labels are always drawn (current,
-        # done or upcoming), so a row that will not OCR means the overlay is
-        # either absent or too small/low-contrast to read.
-        # The crop comes from render.clock_box(), i.e. the same rectangle the
-        # renderer painted: bare layout puts the timer at the head of the
-        # timecode column at label size, the plated one keeps it above the
-        # labels.  A crop that reaches into the heading below makes tesseract
-        # read the two lines as one word ("00:10:23" + "ТЕМЫ" -> "ей").
-        cb_x, cb_y, cb_w, cb_h = RD.clock_box(edited)
-        clock, clock_ink = ocr_row(a.final, cb_x, cb_y, cb_w, cb_h,
-                                   f"{TMP}/verify_clock.png", t=tf)
-        live = min(int(te / edited * n), n - 1)
-        lum = None
-        img = crop_raw(a.final, RD.PANEL_X, RD.PANEL_Y, RD.PANEL_W, RD.PANEL_H, tf)
-        if img is not None:
-            lum = img.max(axis=2)
-        base = float(np.median(lum)) if lum is not None else 0.0
-        hgt = max(int(row_h) - RD.ROW_BAR_H - 4, 12)
+    if not RD.DASH_ON:
+        # No side column in this build: the table of contents is a card between
+        # the intro and the lecture.  Sections 3-5 verify the column, so they are
+        # replaced by one check of the card, row by row.
+        print("\n== 3. contents card, read back row by row ==")
+        picks_c, cfs, cys = RD.contents_layout(top["topics"])
+        t_card = intro + contents_dur * 0.5
+        ok_rows, miss_rows = 0, []
+        for t_c, y_c in zip(picks_c, cys):
+            line_c, ink_c = ocr_row(a.final, RD.RECAP_X, int(y_c) - 2, 1000,
+                                    int(cfs * 1.3) + 4,
+                                    f"{TMP}/verify_contents.png", t=t_card)
+            good_c = ink_c > 80 and readable(t_c["title"], line_c, ink_c, any_token=True)
+            ok_rows += good_c
+            if not good_c:
+                miss_rows.append(f"{t_c['title']!r} -> {line_c.strip()[:34]!r}")
+        print(f"  {ok_rows}/{len(picks_c)} topic rows drawn and readable at {cfs}px")
+        for m_c in miss_rows[:5]:
+            print(f"     contents row not readable: {m_c}")
+        facts["contents_rows"] = [ok_rows, len(picks_c)]
+        if ok_rows < len(picks_c):
+            fails.append(f"contents card: {len(picks_c) - ok_rows} of "
+                         f"{len(picks_c)} rows missing or unreadable")
+        print("\n== 4./5. side column disabled (dashboard.enabled=false) ==")
+        print("  body is the lecture with the pauses cut; nothing is overlaid")
+        probe_times = [edited * f for f in (0.10, 0.35, 0.60, 0.85)]
+    else:
 
-        def row_at(idx):
-            y0 = int(RD.LIST_Y + idx * row_h) + 2
-            line, ink = ocr_row(a.final, col["label_x"] - 7, y0,
-                                col["label_w"] + 14, hgt,
-                                f"{TMP}/verify_row{idx}.png", t=tf)
-            ratio = 0.0
-            if lum is not None:
-                gl, n_ink = row_glyph(lum, y0 - RD.PANEL_Y, hgt,
-                                  col["label_x"] - RD.PANEL_X,
-                                  col["label_x"] - RD.PANEL_X + col["label_w"])
-                ratio = (gl + 1) / (base + 1) if n_ink else 0.0
-            return line, ink, ratio
+        print("\n== 3. dashboard drawn and readable (OCR of the topic column) ==")
+        topics = [dict(t) for t in top["topics"]]
+        n = len(topics)
+        col = RD.columns(edited)
+        _, _, row_h, row_fs = RD.dashboard_layout(topics, edited)
+        probe_times = [pick_visible(f) for f in (0.10, 0.35, 0.60, 0.85)]
+        bad = 0
+        for te in probe_times:
+            tf = te + intro
+            # The clock line: "MM:SS / 1:43:58".  Labels are always drawn (current,
+            # done or upcoming), so a row that will not OCR means the overlay is
+            # either absent or too small/low-contrast to read.
+            # The crop comes from render.clock_box(), i.e. the same rectangle the
+            # renderer painted: bare layout puts the timer at the head of the
+            # timecode column at label size, the plated one keeps it above the
+            # labels.  A crop that reaches into the heading below makes tesseract
+            # read the two lines as one word ("00:10:23" + "ТЕМЫ" -> "ей").
+            cb_x, cb_y, cb_w, cb_h = RD.clock_box(edited)
+            clock, clock_ink = ocr_row(a.final, cb_x, cb_y, cb_w, cb_h,
+                                       f"{TMP}/verify_clock.png", t=tf)
+            live = min(int(te / edited * n), n - 1)
+            lum = None
+            img = crop_raw(a.final, RD.PANEL_X, RD.PANEL_Y, RD.PANEL_W, RD.PANEL_H, tf)
+            if img is not None:
+                lum = img.max(axis=2)
+            base = float(np.median(lum)) if lum is not None else 0.0
+            hgt = max(int(row_h) - RD.ROW_BAR_H - 4, 12)
 
-        # In the bare layout every label is the same colour by design, so the
-        # check is "the row is drawn and readable", not "the row is brighter
-        # than the next one".  State is carried by the bar, checked in == 4.
-        checks = []
-        for idx, state in ((live, "live"), (max(live - 1, 0), "done"),
-                           (min(live + 3, n - 1), "upcoming")):
-            line, ink, ratio = row_at(idx)
-            if RD.USE_PLATE and state == "upcoming":
-                good = ink > 20 and 1.15 <= ratio <= 0.88 * row_at(live)[2]
-            else:
-                # dark text on a light canvas has a LOW glyph/plate ratio (the
-                # glyph is darker than the plate), so the bar is on ink and OCR.
-                # 100 px, not 150: short labels ('XML', 'SQL', 'MP3') are only
-                # 140-160 ink pixels at 15 px, and a 150 threshold failed a row
-                # that OCR'd back perfectly (measured 147 for 'XML').
-                good = ink > 100 and readable(topics[idx]["short"], line, ink)
-            checks.append((state, good, ratio))
-        rows_ok = sum(1 for _s, g, _r in checks if g)
-        marks = [f"{s}:{'ok' if g else 'MISS'}" for s, g, _r in checks]
-        # One clock-shaped number, H:MM:SS.  There used to be two (elapsed and
-        # total side by side) and this check demanded both; the total is gone
-        # from the header by request, so demanding two would now fail a correct
-        # frame.  What still has to be true: the running timer is on screen and
-        # the minutes/seconds are zero-padded (`1:5:3` is the bug this catches).
-        nums = re.findall(r"\d{1,2}:\d{2}:\d{2}", clock)
-        # Compare what was read with the time this frame must show: a clock drawn
-        # over the lecturer's own window (an open Paint dialog sits behind the
-        # header in episode 3) comes back with one or two wrong digits, and a
-        # bare "is there a clock-shaped number" test then reports the frame as
-        # unreadable although the timer is drawn exactly where it should be.
-        want_tc = RD.fmt_tc(te + intro, True)
-        want_nums = re.findall(r"\d+", want_tc)
-        has_clock = False
-        best = 0.0
-        for cand in nums:
-            got = re.findall(r"\d+", cand)
-            if len(got) != len(want_nums):
-                continue
-            same = sum(a == b for a, b in zip(got, want_nums))
-            ratio = same / len(want_nums)
-            best = max(best, ratio)
-            if ratio >= 0.66 or same >= 2:
-                has_clock = True
-        # A second, weaker question when OCR cannot resolve the digits: is there
-        # ink where the timer must be?  Episode 3 draws the header straight over
-        # an open Paint dialog, so tesseract reads the dialog's title through the
-        # timer ("OO УЕ."), while the timer itself is drawn correctly -- the same
-        # filter list that draws the rows, which are verified separately.
-        if not has_clock and clock_ink >= 60:
-            has_clock = True   # drawn; the row OCR above already proves the
-                               # small-text pipeline reads back at this size
-        elif not has_clock and clock_ink > 0:
-            notes.append(f"clock at edited t={te:.0f}s: {clock_ink} ink px, OCR "
-                         f"read {clock!r} instead of {want_tc!r}")
-        print(f"  edited t={te:7.1f}s (final t={tf:7.1f}s) "
-              f"clock={'yes' if has_clock else 'NO '} clock={clock.strip()[:22]!r} "
-              f"rows: {'/'.join(marks)}")
-        facts.setdefault("dashboard_probes", []).append(
-            {"edited_t": round(te, 1), "clock": clock.strip()[:22],
-             "rows_readable": rows_ok})
-        if not has_clock or rows_ok < 3:
-            bad += 1
-    if bad == len(probe_times):
-        fails.append("dashboard never readable -> overlay missing or illegible")
-    elif bad:
-        notes.append(f"{bad}/{len(probe_times)} probe times not fully readable")
+            def row_at(idx):
+                y0 = int(RD.LIST_Y + idx * row_h) + 2
+                line, ink = ocr_row(a.final, col["label_x"] - 7, y0,
+                                    col["label_w"] + 14, hgt,
+                                    f"{TMP}/verify_row{idx}.png", t=tf)
+                ratio = 0.0
+                if lum is not None:
+                    gl, n_ink = row_glyph(lum, y0 - RD.PANEL_Y, hgt,
+                                      col["label_x"] - RD.PANEL_X,
+                                      col["label_x"] - RD.PANEL_X + col["label_w"])
+                    ratio = (gl + 1) / (base + 1) if n_ink else 0.0
+                return line, ink, ratio
 
-    print("\n== 4. progress rail grows ==")
-    if RD.USE_PLATE:
+            # In the bare layout every label is the same colour by design, so the
+            # check is "the row is drawn and readable", not "the row is brighter
+            # than the next one".  State is carried by the bar, checked in == 4.
+            checks = []
+            for idx, state in ((live, "live"), (max(live - 1, 0), "done"),
+                               (min(live + 3, n - 1), "upcoming")):
+                line, ink, ratio = row_at(idx)
+                if RD.USE_PLATE and state == "upcoming":
+                    good = ink > 20 and 1.15 <= ratio <= 0.88 * row_at(live)[2]
+                else:
+                    # dark text on a light canvas has a LOW glyph/plate ratio (the
+                    # glyph is darker than the plate), so the bar is on ink and OCR.
+                    # 100 px, not 150: short labels ('XML', 'SQL', 'MP3') are only
+                    # 140-160 ink pixels at 15 px, and a 150 threshold failed a row
+                    # that OCR'd back perfectly (measured 147 for 'XML').
+                    good = ink > 100 and readable(topics[idx]["short"], line, ink)
+                checks.append((state, good, ratio))
+            rows_ok = sum(1 for _s, g, _r in checks if g)
+            marks = [f"{s}:{'ok' if g else 'MISS'}" for s, g, _r in checks]
+            # One clock-shaped number, H:MM:SS.  There used to be two (elapsed and
+            # total side by side) and this check demanded both; the total is gone
+            # from the header by request, so demanding two would now fail a correct
+            # frame.  What still has to be true: the running timer is on screen and
+            # the minutes/seconds are zero-padded (`1:5:3` is the bug this catches).
+            nums = re.findall(r"\d{1,2}:\d{2}:\d{2}", clock)
+            # Compare what was read with the time this frame must show: a clock drawn
+            # over the lecturer's own window (an open Paint dialog sits behind the
+            # header in episode 3) comes back with one or two wrong digits, and a
+            # bare "is there a clock-shaped number" test then reports the frame as
+            # unreadable although the timer is drawn exactly where it should be.
+            want_tc = RD.fmt_tc(te + intro, True)
+            want_nums = re.findall(r"\d+", want_tc)
+            has_clock = False
+            best = 0.0
+            for cand in nums:
+                got = re.findall(r"\d+", cand)
+                if len(got) != len(want_nums):
+                    continue
+                same = sum(a == b for a, b in zip(got, want_nums))
+                ratio = same / len(want_nums)
+                best = max(best, ratio)
+                if ratio >= 0.66 or same >= 2:
+                    has_clock = True
+            # A second, weaker question when OCR cannot resolve the digits: is there
+            # ink where the timer must be?  Episode 3 draws the header straight over
+            # an open Paint dialog, so tesseract reads the dialog's title through the
+            # timer ("OO УЕ."), while the timer itself is drawn correctly -- the same
+            # filter list that draws the rows, which are verified separately.
+            if not has_clock and clock_ink >= 60:
+                has_clock = True   # drawn; the row OCR above already proves the
+                                   # small-text pipeline reads back at this size
+            elif not has_clock and clock_ink > 0:
+                notes.append(f"clock at edited t={te:.0f}s: {clock_ink} ink px, OCR "
+                             f"read {clock!r} instead of {want_tc!r}")
+            print(f"  edited t={te:7.1f}s (final t={tf:7.1f}s) "
+                  f"clock={'yes' if has_clock else 'NO '} clock={clock.strip()[:22]!r} "
+                  f"rows: {'/'.join(marks)}")
+            facts.setdefault("dashboard_probes", []).append(
+                {"edited_t": round(te, 1), "clock": clock.strip()[:22],
+                 "rows_readable": rows_ok})
+            if not has_clock or rows_ok < 3:
+                bad += 1
+        if bad == len(probe_times):
+            fails.append("dashboard never readable -> overlay missing or illegible")
+        elif bad:
+            notes.append(f"{bad}/{len(probe_times)} probe times not fully readable")
+
         print("\n== 4. progress rail grows ==")
-    else:
-        print("\n== 4. per-row progress bars advance ==")
-    # The bare layout has no global rail: each row carries its own bar, and the
-    # bars are the state model (empty = not reached, partial = playing, full =
-    # done).  So the check is per row: sample the bar of a row that has been
-    # finished, one that is playing, and one that has not started yet, at the
-    # same instant, and require full / partial / empty in that order.
-    rails = []
-    if RD.USE_PLATE:
-        for frac in (0.25, 0.75):
-            te = pick_visible(frac)
-            img = crop_raw(a.final, RD.RAIL_X, RD.RAIL_Y, RD.GLOB_W, RD.RAIL_H, te + intro)
-            if img is None:
-                continue
-            lum = img.max(axis=2).max(axis=1)
-            lit = float((lum > 120).mean())
-            rails.append((round(te, 1), round(lit, 3), round(frac, 2)))
-        facts["rail_lit_share"] = rails
-        print(f"  (edited s, share of rail lit, expected share) {rails}")
-        if len(rails) == 2:
-            if rails[1][1] <= rails[0][1]:
-                fails.append("progress rail does not grow")
-            if rails[0][1] < 0.15:
-                fails.append("progress rail empty at 25% of the body")
-            if rails[1][1] < 0.6:
-                notes.append(f"rail only {rails[1][1] * 100:.0f}% lit at 75% of the body")
-    else:
-        # Sample *inside* a topic, not at an arbitrary fraction of the episode:
-        # the point of the check is "a playing row's bar is part-filled", and a
-        # probe that lands in the last 2 % of a topic legitimately shows a full
-        # bar (measured: episode 1 failed at 100 % because of exactly that).
-        te, live = pick_mid_topic(0.55)
-        fill_hex = (RD.BAR_FILL.replace("0x", "").split("@")[0],
-                    RD.BAR_DONE.replace("0x", "").split("@")[0])
-        fill_rgb = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in fill_hex], float)
-
-        def bar_fill(idx):
-            """Share of the row's bar painted in a *fill* colour.
-
-            The track is always drawn, so "differs from the source" is true for
-            every row and would report 100 % everywhere.  What separates the
-            three states is the fill hue, so this counts the columns that hold a
-            pixel close to `bare_bar_fill` or `bare_bar_done`.
-            """
-            by = int(RD.LIST_Y + idx * row_h + row_h) - RD.ROW_BAR_H - 2
-            lx = int(col["tc_x"] if RD.BAR_FULL else col["label_x"])
-            lw = int(col["right"] - lx)
-            img = crop_raw(a.final, lx, by, lw, RD.ROW_BAR_H + 3, te + intro)
-            if img is None:
-                return 0.0
-            hit = np.zeros(img.shape[1], bool)
-            for ref in fill_rgb:
-                hit |= (np.abs(img - ref).max(axis=2) < 78).any(axis=0)
-            return float(hit.mean())
-
-        rows_probe = [(max(live - 1, 0), "done"), (live, "current"),
-                      (min(live + 3, n - 1), "upcoming")]
-        vals = [(state, round(bar_fill(idx), 2)) for idx, state in rows_probe]
-        facts["bar_fill_share"] = {"edited_t": round(te, 1), **dict(vals)}
-        print(f"  edited t={te:7.1f}s, share of each row's bar painted: "
-              + ", ".join(f"{s}={v:.2f}" for s, v in vals))
-        got = dict(vals)
-        if got["done"] < 0.95:
-            fails.append(f"a finished row's bar is only {got['done'] * 100:.0f}% painted")
-        if not 0.10 <= got["current"] <= 0.95:
-            fails.append(f"the playing row's bar is {got['current'] * 100:.0f}% painted; "
-                         f"it must be partly filled while the topic is open")
-        if got["upcoming"] > 0.05:
-            fails.append(f"a row that has not started yet already has "
-                         f"{got['upcoming'] * 100:.0f}% of its bar painted")
-
-    print("\n== 5. the topic column is drawn where the screen is free ==")
-    x, y, w, h = int(RD.PANEL_X), int(RD.PANEL_Y), int(RD.PANEL_W), int(RD.PANEL_H)
-    hidden = [0.5 * (lo + hi) for lo, hi in gates["hidden"] if hi - lo >= 6.0]
-    samples = [("visible", te) for te in probe_times[:2]] + \
-              [("hidden", te) for te in hidden[:3]]
-    # The source may be smaller than the deliverable (episode 5 is 1280x720 and
-    # render.py scales it to 1920x1080): the panel rect is authored in the
-    # 1080p frame, so the crop on the SOURCE has to be scaled by the same ratio
-    # or it measures a different part of the screen.
-    d_src = ffprobe_streams(src)
-    sv = next((z for z in d_src["streams"] if z.get("codec_type") == "video"), None)
-    kx = (w / float(sv["width"])) if sv else 1.0
-    ky = (h / float(sv["height"])) if sv else 1.0
-    for kind, te in samples:
-        fin = crop_raw(a.final, x, y, w, h, te + intro)
-        srcf = crop_raw(src, int(x * kx), int(y * ky),
-                        int(w * kx), int(h * ky), edited_to_source(te))
-        if fin is None or srcf is None:
-            continue
-        if fin.shape != srcf.shape:
-            srcf = srcf[:fin.shape[0], :fin.shape[1]]
-        fl = fin.max(axis=2)
-        sl = srcf.max(axis=2)
-        diff = float(np.mean(np.abs(fl - sl)))
         if RD.USE_PLATE:
-            drawn = diff > 25
-            ok = drawn if kind == "visible" else not drawn
-            how = "plate drawn" if drawn else "no plate"
+            print("\n== 4. progress rail grows ==")
         else:
-            # Bare layout: nothing is painted over the lecture, so the panel rect
-            # must stay almost identical to the source.  What *is* there is ink:
-            # text and bars.  Both are measured: the background must be intact
-            # (mean |diff| small) and the ink must be present (a visible share of
-            # pixels changed).
-            changed = float((np.abs(fl - sl) > 30).mean())
-            if kind == "visible":
-                # Bare layout: evidence is *ink*, not "the rect is untouched".
-                # The first version also required mean|diff| < 12, which is only
-                # true while the source behind the column is a flat canvas — the
-                # gate legitimately leaves the column visible over a static
-                # browser window now, and that failed a perfectly drawn panel
-                # (measured at edited t=2928 s).
-                ok = changed > 0.004
-                how = f"ink present ({changed * 100:.1f}% of the rect changed)"
+            print("\n== 4. per-row progress bars advance ==")
+        # The bare layout has no global rail: each row carries its own bar, and the
+        # bars are the state model (empty = not reached, partial = playing, full =
+        # done).  So the check is per row: sample the bar of a row that has been
+        # finished, one that is playing, and one that has not started yet, at the
+        # same instant, and require full / partial / empty in that order.
+        rails = []
+        if RD.USE_PLATE:
+            for frac in (0.25, 0.75):
+                te = pick_visible(frac)
+                img = crop_raw(a.final, RD.RAIL_X, RD.RAIL_Y, RD.GLOB_W, RD.RAIL_H, te + intro)
+                if img is None:
+                    continue
+                lum = img.max(axis=2).max(axis=1)
+                lit = float((lum > 120).mean())
+                rails.append((round(te, 1), round(lit, 3), round(frac, 2)))
+            facts["rail_lit_share"] = rails
+            print(f"  (edited s, share of rail lit, expected share) {rails}")
+            if len(rails) == 2:
+                if rails[1][1] <= rails[0][1]:
+                    fails.append("progress rail does not grow")
+                if rails[0][1] < 0.15:
+                    fails.append("progress rail empty at 25% of the body")
+                if rails[1][1] < 0.6:
+                    notes.append(f"rail only {rails[1][1] * 100:.0f}% lit at 75% of the body")
+        else:
+            # Sample *inside* a topic, not at an arbitrary fraction of the episode:
+            # the point of the check is "a playing row's bar is part-filled", and a
+            # probe that lands in the last 2 % of a topic legitimately shows a full
+            # bar (measured: episode 1 failed at 100 % because of exactly that).
+            te, live = pick_mid_topic(0.55)
+            fill_hex = (RD.BAR_FILL.replace("0x", "").split("@")[0],
+                        RD.BAR_DONE.replace("0x", "").split("@")[0])
+            fill_rgb = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in fill_hex], float)
+
+            def bar_fill(idx):
+                """Share of the row's bar painted in a *fill* colour.
+
+                The track is always drawn, so "differs from the source" is true for
+                every row and would report 100 % everywhere.  What separates the
+                three states is the fill hue, so this counts the columns that hold a
+                pixel close to `bare_bar_fill` or `bare_bar_done`.
+                """
+                by = int(RD.LIST_Y + idx * row_h + row_h) - RD.ROW_BAR_H - 2
+                lx = int(col["tc_x"] if RD.BAR_FULL else col["label_x"])
+                lw = int(col["right"] - lx)
+                img = crop_raw(a.final, lx, by, lw, RD.ROW_BAR_H + 3, te + intro)
+                if img is None:
+                    return 0.0
+                hit = np.zeros(img.shape[1], bool)
+                for ref in fill_rgb:
+                    hit |= (np.abs(img - ref).max(axis=2) < 78).any(axis=0)
+                return float(hit.mean())
+
+            rows_probe = [(max(live - 1, 0), "done"), (live, "current"),
+                          (min(live + 3, n - 1), "upcoming")]
+            vals = [(state, round(bar_fill(idx), 2)) for idx, state in rows_probe]
+            facts["bar_fill_share"] = {"edited_t": round(te, 1), **dict(vals)}
+            print(f"  edited t={te:7.1f}s, share of each row's bar painted: "
+                  + ", ".join(f"{s}={v:.2f}" for s, v in vals))
+            got = dict(vals)
+            if got["done"] < 0.95:
+                fails.append(f"a finished row's bar is only {got['done'] * 100:.0f}% painted")
+            if not 0.10 <= got["current"] <= 0.95:
+                fails.append(f"the playing row's bar is {got['current'] * 100:.0f}% painted; "
+                             f"it must be partly filled while the topic is open")
+            if got["upcoming"] > 0.05:
+                fails.append(f"a row that has not started yet already has "
+                             f"{got['upcoming'] * 100:.0f}% of its bar painted")
+
+        print("\n== 5. the topic column is drawn where the screen is free ==")
+        x, y, w, h = int(RD.PANEL_X), int(RD.PANEL_Y), int(RD.PANEL_W), int(RD.PANEL_H)
+        hidden = [0.5 * (lo + hi) for lo, hi in gates["hidden"] if hi - lo >= 6.0]
+        samples = [("visible", te) for te in probe_times[:2]] + \
+                  [("hidden", te) for te in hidden[:3]]
+        # The source may be smaller than the deliverable (episode 5 is 1280x720 and
+        # render.py scales it to 1920x1080): the panel rect is authored in the
+        # 1080p frame, so the crop on the SOURCE has to be scaled by the same ratio
+        # or it measures a different part of the screen.
+        d_src = ffprobe_streams(src)
+        sv = next((z for z in d_src["streams"] if z.get("codec_type") == "video"), None)
+        kx = (w / float(sv["width"])) if sv else 1.0
+        ky = (h / float(sv["height"])) if sv else 1.0
+        for kind, te in samples:
+            fin = crop_raw(a.final, x, y, w, h, te + intro)
+            srcf = crop_raw(src, int(x * kx), int(y * ky),
+                            int(w * kx), int(h * ky), edited_to_source(te))
+            if fin is None or srcf is None:
+                continue
+            if fin.shape != srcf.shape:
+                srcf = srcf[:fin.shape[0], :fin.shape[1]]
+            fl = fin.max(axis=2)
+            sl = srcf.max(axis=2)
+            diff = float(np.mean(np.abs(fl - sl)))
+            if RD.USE_PLATE:
+                drawn = diff > 25
+                ok = drawn if kind == "visible" else not drawn
+                how = "plate drawn" if drawn else "no plate"
             else:
-                ok = diff < 3.0
-                how = "nothing drawn"
-        print(f"  {kind:7s} edited t={te:7.1f}s (source t={edited_to_source(te):7.1f}s) "
-              f"panel rect: median lum {float(np.median(sl)):5.0f} -> "
-              f"{float(np.median(fl)):5.0f}, mean |diff| {diff:5.1f} -> "
-              f"{how}{'  ok' if ok else '  MISMATCH'}")
-        facts.setdefault("plate_gate_checks", []).append(
-            {"kind": kind, "edited_t": round(te, 1), "mean_abs_diff": round(diff, 1),
-             "plate_drawn": bool(diff > 25), "ok": ok})
-        if not ok:
-            fails.append(f"{kind} range at edited t={te:.0f}s: "
-                         f"{'the topic column is missing' if kind == 'visible' else 'something is drawn over the lecture'}")
+                # Bare layout: nothing is painted over the lecture, so the panel rect
+                # must stay almost identical to the source.  What *is* there is ink:
+                # text and bars.  Both are measured: the background must be intact
+                # (mean |diff| small) and the ink must be present (a visible share of
+                # pixels changed).
+                changed = float((np.abs(fl - sl) > 30).mean())
+                if kind == "visible":
+                    # Bare layout: evidence is *ink*, not "the rect is untouched".
+                    # The first version also required mean|diff| < 12, which is only
+                    # true while the source behind the column is a flat canvas — the
+                    # gate legitimately leaves the column visible over a static
+                    # browser window now, and that failed a perfectly drawn panel
+                    # (measured at edited t=2928 s).
+                    ok = changed > 0.004
+                    how = f"ink present ({changed * 100:.1f}% of the rect changed)"
+                else:
+                    ok = diff < 3.0
+                    how = "nothing drawn"
+            print(f"  {kind:7s} edited t={te:7.1f}s (source t={edited_to_source(te):7.1f}s) "
+                  f"panel rect: median lum {float(np.median(sl)):5.0f} -> "
+                  f"{float(np.median(fl)):5.0f}, mean |diff| {diff:5.1f} -> "
+                  f"{how}{'  ok' if ok else '  MISMATCH'}")
+            facts.setdefault("plate_gate_checks", []).append(
+                {"kind": kind, "edited_t": round(te, 1), "mean_abs_diff": round(diff, 1),
+                 "plate_drawn": bool(diff > 25), "ok": ok})
+            if not ok:
+                fails.append(f"{kind} range at edited t={te:.0f}s: "
+                             f"{'the topic column is missing' if kind == 'visible' else 'something is drawn over the lecture'}")
 
     print("\n== 6. nothing audible was cut ==")
     # What has to be measured is the level of the material that was REMOVED,

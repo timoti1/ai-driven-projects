@@ -29,6 +29,16 @@ source/  ->  work/  ->  edit/  ->  render/
 download     analysis    decisions   ffmpeg output
 ```
 
+The finished episode is `intro (7 s) + contents card (7 s) + the lecture with the
+pauses cut (nothing overlaid) + outro (10 s)`.  The table of contents is a card
+between the intro and the lecture, not a side column: `dashboard.enabled` is
+`false`, so no clock, no rows and no progress bars are drawn on the recording.
+
+**To process a whole playlist one episode at a time, follow `docs/PLAYLIST.md`**
+-- it is the runbook with every command, the acceptance numbers and the fix for
+each failure mode.  The rest of this document is the reference for what each
+step does.
+
 Reference numbers are from the first episode: 1 h 49 min lecture, 1920x1080
 25 fps, Russian auto-captions, Ryzen 7 5800 (16 threads), AMD RX 9070 for
 encoding.  They are there so a rerun can be sanity-checked.
