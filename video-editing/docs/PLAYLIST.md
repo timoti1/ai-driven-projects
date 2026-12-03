@@ -51,9 +51,15 @@ titles ("Теоретическая часть - 05"), not from the playlist ord
   "https://www.youtube.com/@LearnToCode/videos" | grep -i "Теоретическая"
 ```
 
+This series is the **Теоретическая часть** lectures; the Практическая часть
+recordings are a separate series and are not cut by this runbook.
+
 Take the next number that has no `episodes/<NN-slug>/` folder yet. Pick a short
 slug from the topic: `01-etl`, `02-formats`, `03-metadata`, `04-docs`,
-`05-architecture`, `06-load`, …
+`05-architecture`, `06-load`, `07-streaming`, `08-vm`, …
+
+Already done (do not redo): 01–05. Next in line: **06** (`kzGT98AixjY`,
+1:47:25), then 07 (`VTmKAkoJDDQ`, 1:17:30) and 08 (`jw-KUIvEz90`, 2:31:21).
 
 ---
 
