@@ -23,6 +23,30 @@ Everything below runs from the working tree (default
 `/media/timoti/Storage/Work/vidproj`). One episode = one folder under
 `episodes/`; the code, the fonts, `style.json` and `docs/` are shared.
 
+## Kickoff (paste this into a new session)
+
+```
+Работаем над монтажом курса LearnToCode. Рабочая папка:
+/media/timoti/Storage/Work/vidproj
+
+Прочитай docs/PLAYLIST.md и работай строго по нему, шаг за шагом (S1…S12),
+эпизод за эпизодом, начиная со следующего несделанного. Один эпизод доводи до
+«verify: all checks passed» и коммита, только потом бери следующий.
+
+Ориентиры:
+- готовые эпизоды: episodes/01-etl … episodes/05-architecture (не переделывать);
+- состояние каждого — в таблице «State» в docs/PLAYLIST.md;
+- следующий по плану — «Теоретическая часть - 06» (видео kzGT98AixjY);
+- справочники, если нужно глубже: docs/GOTCHAS.md (ловушки с замерами),
+  docs/DECISIONS.md (почему так), docs/STYLE_GUIDE.md, docs/PIPELINE.md.
+```
+
+That is the whole handover: `PLAYLIST.md` names the working tree, the state, the
+next video, every command, the acceptance numbers and the fix for each failure
+mode. The other documents are reference material it points at, not prerequisites.
+
+
+
 ---
 
 ## 0. Once per session
