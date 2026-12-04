@@ -744,13 +744,16 @@ measurement, never with a desired percentage.
 
 ## 31. Five episodes: the look is fixed, the numbers are the recording's
 
-| episode | source | edited | cuts | topics | hidden |
+| episode | source | edited | cuts | topics | contents card |
 |---|---|---|---|---|---|
-| 01-etl | 1080p 1:49:37 | 1:43:01 | 413 | 22 | 6.8 % |
-| 02-formats | 1080p 2:32:05 | 2:19:25 | 833 | 25 | 5.1 % |
-| 03-metadata | 1080p 1:48:39 | 1:44:01 | 360 | 27 | 7.7 % |
-| 04-docs | 1080p 1:52:14 | 1:46:18 | 478 | 27 | 19.1 % |
-| 05-architecture | **720p** 2:04:09 | 1:56:56 | 486 | 27 | 63.8 % |
+| 01-etl | 1080p 1:49:37 | 1:43:01 | 413 | 22 | 22/22 rows |
+| 02-formats | 1080p 2:32:05 | 2:19:25 | 833 | 25 | 25/25 rows |
+| 03-metadata | 1080p 1:48:39 | 1:44:01 | 360 | 27 | 27/27 rows |
+| 04-docs | 1080p 1:52:14 | 1:46:18 | 478 | 27 | 27/27 rows |
+| 05-architecture | **720p** 2:04:09 | 1:56:56 | 486 | 27 | 27/27 rows |
+
+All five are in the card layout (DECISIONS 32); the "hidden" column of an older
+version of this table described the side column that no longer exists.
 
 Episode 5 is the first one where two things the pipeline took for granted stopped
 being true, and both are now handled by measurement rather than by assumption:
@@ -771,3 +774,30 @@ work on screen, one appearance.
 panel on top of the spreadsheet in episode 5.  Frame size is normalised in one
 place (the cut filter); adding a second scale anywhere else would soften the
 image twice and desynchronise the frame count from the plan.
+
+## 32. The table of contents is a card, not a column
+
+Five episodes of a side column made the case against it. Episodes 1 and 2 hid the
+panel 5–7 % of the time, episode 4 hid it 19 % (Google Cloud console pages on
+screen), episode 5 hid it **64 %** (a full-screen spreadsheet — the mapping
+document being discussed). A table of contents that is absent a third of the
+time, and that competes with the recording when present, is not doing its job.
+
+So the contents moved to where the viewer can actually read it: a **card between
+the intro and the lecture**, 7 seconds, same background, same fonts, same accent
+rule as the two cards around it, one row per topic as `HH:MM:SS  title`. The
+lecture itself is now shown clean — no panel, no clock, no progress bars
+(`dashboard.enabled: false`).
+
+The cost is real and accepted: the TOC is available once, not throughout. The
+benefit is that the recording is never covered, nothing has to be gated on or
+off, and the episode reads as three pieces of one design instead of a video with
+an overlay.
+
+`panel_gates.py`, `probe_dashboard.py`, the plated layout and `make_plate.py` are
+all still in the tree and still work with `dashboard.enabled: true`; the column
+remains available for a recording where it is genuinely useful.
+
+**Breaks if you change it.** Row count is now a layout constraint, not a taste:
+the card fits 27 rows at 20 px and 22 at 24 px, and below ~15 px the titles stop
+being readable, which `verify_output.py` measures row by row through OCR.

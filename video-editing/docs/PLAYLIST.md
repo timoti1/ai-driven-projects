@@ -58,8 +58,23 @@ Take the next number that has no `episodes/<NN-slug>/` folder yet. Pick a short
 slug from the topic: `01-etl`, `02-formats`, `03-metadata`, `04-docs`,
 `05-architecture`, `06-load`, `07-streaming`, `08-vm`, …
 
-Already done (do not redo): 01–05. Next in line: **06** (`kzGT98AixjY`,
-1:47:25), then 07 (`VTmKAkoJDDQ`, 1:17:30) and 08 (`jw-KUIvEz90`, 2:31:21).
+State:
+
+* **01-etl … 05-architecture are all rebuilt in the card layout**
+  (intro → contents → lecture → outro) and verified.  Their `edit/` and `work/`
+  are complete, so a rebuild is S7–S9 only — no analysis, no topic map, no new
+  cuts.
+
+  | episode | edited | final | frames | contents rows |
+  |---|---|---|---|---|
+  | 01-etl | 1:43:01 | 1:44:22 | 156 564 | 22/22 |
+  | 02-formats | 2:19:25 | 2:19:49 | 209 724 | 25/25 |
+  | 03-metadata | 1:44:01 | 1:44:25 | 156 632 | 27/27 |
+  | 04-docs | 1:46:18 | 1:46:25 | 159 614 | 27/27 |
+  | 05-architecture | 1:56:56 | 1:57:03 | 175 586 | 27/27 |
+
+* Not started: **06** (`kzGT98AixjY`, 1:47:25), then 07 (`VTmKAkoJDDQ`,
+  1:17:30) and 08 (`jw-KUIvEz90`, 2:31:21).
 
 ---
 
