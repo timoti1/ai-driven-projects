@@ -507,18 +507,25 @@ of audio (the 21 ms is AAC priming), plate hidden in 8 of the ranges
 ## 14. Deliver
 
 ```bash
-cp render/final.mp4 "/media/timoti/Storage/Work/<channel> - <episode>. <title> [монтаж 1ч44м].mp4"
+.venv/bin/python scripts/make_delivery.py           # -> episodes/<EP>/render/<name>.mp4
 ```
 
-Episode 1 went out as:
+The delivery name is generated from `edit/topics.json` and the real duration of
+`final.mp4`:
 
 ```
 LearnToCode - Теоретическая часть - 01. Процесс обработки данных. Жизненный цикл данных. Понятие ETL-процесса [монтаж 1ч44м].mp4
 ```
 
-ext4 limits a filename to 255 **bytes**, and Cyrillic costs two apiece: check
-`printf %s "$name" | wc -c` rather than counting characters and being surprised
-at the `cp`.
+`final.mp4` stays the working name every script reads; the delivery file is a
+hardlink to it (no extra disk, no chance of a stale copy).  The name is
+sanitised for Windows/Samba and cut to ext4's 255-byte limit, because a Cyrillic
+title of 160 characters is 320 bytes.
+
+ext4 limits a filename to 255 **bytes**, and Cyrillic costs two apiece: a title
+that looks fine at 160 characters is 320 bytes.  `make_delivery.py` measures
+`.encode("utf-8")` and truncates the title part, keeping the `[монтаж …]` suffix,
+so the `cp` cannot fail with `File name too long`.
 
 The master is `render/final.mp4` at `encode/global_quality` 20.  For a
 size-limited copy (e-mail, Telegram) re-encode with the `style.json/delivery`

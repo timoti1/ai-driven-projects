@@ -17,6 +17,7 @@
 #   make cards      intro + contents + outro (seconds, look at them first)
 #   make render     cards + body + concat  ->  render/final.mp4
 #   make verify     measure the finished file against the plan
+#   make delivery   hardlink render/final.mp4 under the lecture's own name
 #   make redub      experimental: cleaned speech + cloned voice (scripts/redub_voice.py)
 #   make episode    everything above, in order
 #
@@ -33,7 +34,7 @@ EP   := $(V)/episodes/$(EPISODE)
 SRC  := $(EP)/source/$(ID).mp4
 export VIDPROJ_EPISODE := $(EPISODE)
 
-.PHONY: venv deps dirs init download analyze plan check cards audio plate test render verify redub episode
+.PHONY: venv deps dirs init download analyze plan check cards audio plate test render verify delivery redub episode
 
 venv:
 	python3 -m venv $(V)/.venv
@@ -114,7 +115,10 @@ render:
 verify:
 	$(PY) $(V)/scripts/verify_output.py $(EP)/render/final.mp4
 
+delivery:
+	$(PY) $(V)/scripts/make_delivery.py
+
 redub:
 	$(PY) $(V)/scripts/redub_voice.py --duration 180
 
-episode: analyze plan check audio test render verify
+episode: analyze plan check cards audio render verify delivery

@@ -80,7 +80,7 @@ State:
 
 ## 2. The per-episode loop
 
-Do these in order. Every step writes into `episodes/<EP>/`, and
+Do these in order (S1 … S12). Every step writes into `episodes/<EP>/`, and
 `episode.txt` decides which episode the scripts see; `VIDPROJ_EPISODE=<EP>`
 overrides it per command, which is what the commands below use.
 
@@ -202,7 +202,32 @@ card read back row by row through OCR, the intro headline, every outro recap
 line, the credit line, and that nothing audible was cut. Typical failures and
 their fixes are in §4 below.
 
-### S10 — description and thumbnail
+### S10 — the delivery file (named like the lecture)
+
+```bash
+VIDPROJ_EPISODE=$EP .venv/bin/python scripts/make_delivery.py
+```
+
+`render/final.mp4` is a working name. The file that goes to YouTube carries the
+name the lecture has on the channel, plus the edited length:
+
+```
+LearnToCode - Теоретическая часть - 03. Метаданные. Этапы ETL-процесса. Отличие ETL от ELT [монтаж 1ч44м].mp4
+```
+
+Built from `edit/topics.json` (`channel`, `lesson`, `title`) and the real
+duration of `final.mp4`, so the `[монтаж …]` suffix cannot disagree with the
+file. The name is sanitised for Windows/Samba and truncated to ext4's 255 **byte**
+limit (a Cyrillic letter is two bytes — 160 characters can be 320 bytes).
+
+The delivery copy is a **hardlink** when possible: the same inode under a second
+name, no extra disk, and the checksum cannot drift from the master. `--copy`
+forces a copy; `--dir /path` puts it elsewhere (e.g. a USB disk).
+
+Do not rename `final.mp4` instead: `verify_output.py`, `make_description.py` and
+`docs/` all use that name, and a rename breaks the next rebuild silently.
+
+### S11 — description and thumbnail
 
 ```bash
 VIDPROJ_EPISODE=$EP .venv/bin/python scripts/make_description.py --out episodes/$EP/work/desc.txt
@@ -213,7 +238,7 @@ Both are generated, never written by hand: the timestamps must be the **edited**
 timeline, and the description, the contents card and the outro all come from the
 same `topics.json`. The thumbnail lands in `work/thumb.jpg`.
 
-### S11 — bookkeeping (do not skip)
+### S12 — bookkeeping (do not skip)
 
 1. `cp episodes/$EP/edit/topics.json ../ai-driven-projects/video-editing/examples/topics.$EP.json`
 2. Add a row to the episode table in `README.md` (source duration → edited).
@@ -242,6 +267,7 @@ A finished episode must satisfy all of these; anything else is "rendered", not
 | intro / outro | headline complete, every recap line readable |
 | audio | nothing removed above the recording's median level |
 | `edit/stats.json` | `removed_pct` between 4 and 8 % |
+| delivery file | `render/<channel> - <lesson>. <title> [монтаж XчYYм].mp4` exists, same inode as `final.mp4` |
 
 Reference runs (same code, same look):
 
