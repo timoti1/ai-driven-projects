@@ -1,4 +1,4 @@
-# Qwen4-35B-A3B (UD-Q4_K_XL) на RDNA4: настройка, движки, параметры
+# Qwen4-35B-A3B на RDNA4: настройка, движки, параметры
 
 Измерено 2026-12-04/05 на двух-GPU хосте (Gigabyte RX 9070 XT в x16 слоте,
 Sapphire RX 9070 в chipset x2 слоте, Ryzen 7 5800, 62 GiB RAM). Сопутствующий
@@ -36,7 +36,7 @@ same host).
 | Host | two-GPU, Ryzen 7 5800, 62 GiB RAM |
 | GPU 1 (HIP1) | Gigabyte RX 9070 XT, PCIe x16, 0B:00.0, 17.1 GiB |
 | GPU 0 (HIP0) | Sapphire RX 9070, chipset x2, 06:00.0, 17.1 GiB |
-| Model | Qwen4-35B-A3B-UD-Q4_K_XL (2 shards, 36.2 GB) + MTP Q4_K_M draft |
+| Model | Qwen4-35B-A3B-UD-IQ4_XS (2 shards, 32.0 GB) — deployed; UD-Q4_K_XL (36.2 GB) — A/B baseline |
 | Method | perf-bench `ab.py`, interleaved rounds, 8000-token calibrated prompt, 1024-token generation, 3 reps × 2 rounds, thinking off (`--reasoning-budget 0` on the llama.cpp arm; PolyStrata does not think) |
 | Assistant | DFlash2-Sapphire on HIP0; unloaded for the A/B run, reloaded after |
 
@@ -221,4 +221,5 @@ qwen4-35b-a3b-ud-polystrata-gigabyte:
   пересмотреть, если модель пере-квантизирована.
 - Контекст 120k влезает в VRAM с q8_0 KV (16.6/17.1 GiB); если карта станет
   теснее, `--kv q4_0` или `--kv-resident` освобождает VRAM.
-- **IQ4_XS vs Q4_K_XL**: скачивается, A/B бенчмарк запланирован.
+- **IQ4_XS vs Q4_K_XL**: A/B завершён (2026-12-05), IQ4_XS на ~4 GB меньше, скорость
+  в пределах шума (LOW CONFIDENCE, spread >10%). Deployed: IQ4_XS.
