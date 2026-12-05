@@ -1,0 +1,26 @@
+{
+  "endpoint": { "scheme": "http", "host": "127.0.0.1", "port": 8096, "model": "qwen4" },
+  "port": 8096,
+  "prompt_tokens": 8000,
+  "ready_timeout": 120,
+  "identity_model": "Qwen",
+  "gpu_sample": "free -m | awk '/^Mem/{print $7}'",
+  "arms": [
+    {
+      "name": "A-qwen3.6-cpu",
+      "args": "Qwen3.6-35B-A3B UD-Q4_K_XL CPU ik_llama.cpp 8t MTP n=2 ctx 64k (existing baseline, works on ik_llama.cpp)",
+      "prekill": "fuser -k {port}/tcp 2>/dev/null || true",
+      "launch": "nohup /home/timoti/qwen4-ab/run-cpu-qwen36.sh {port} > /tmp/{log}.log 2>&1 & echo $!",
+      "ready": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:{port}/health",
+      "teardown": "fuser -k {port}/tcp 2>/dev/null || true"
+    },
+    {
+      "name": "B-qwen4-cpu",
+      "args": "Qwen4-35B-A3B UD-Q4_K_XL CPU llama.cpp-master HIP build -ngl 0 8t draft-mtp ctx 64k (new model, ik_llama.cpp does NOT support qwen4exp)",
+      "prekill": "fuser -k {port}/tcp 2>/dev/null || true",
+      "launch": "nohup /home/timoti/qwen4-ab/run-cpu-qwen4.sh {port} > /tmp/{log}.log 2>&1 & echo $!",
+      "ready": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:{port}/health",
+      "teardown": "fuser -k {port}/tcp 2>/dev/null || true"
+    }
+  ]
+}
