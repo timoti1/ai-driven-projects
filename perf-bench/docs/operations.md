@@ -93,6 +93,33 @@ WantedBy=default.target
 Windows: run `web.py` from Task Scheduler or a terminal multiplexer. The process
 must have write access to the results root.
 
+## A/B runs
+
+A/B specs are shell templates, gitignored (`ab.*.json`); copy `ab.example.json` to
+`ab.<site>.json` and fill in. The example uses `ssh` launches; for a local
+multi-engine comparison (e.g. PolyStrata/Strata vs llama.cpp on the same host) drop
+the `ssh` and use local commands instead.
+
+- **Readiness signal.** `ready` must probe the endpoint that only returns 200 once
+  the engine is actually loaded. For the PolyStrata/Strata server that is `/props`;
+  `/health` returns early and is not enough. Set `identity_model` to the model name
+  the engine answers (the server may rewrite it), and `version` to the same `/props`
+  call so the recorded engine string is real.
+- **GPU sampling.** Enable `gpu_sample` so each rep records peak utilization and
+  peak VRAM beside the timing; it is the only way to confirm the model is actually
+  on the card during the measurement.
+- **Thinking off.** For a fair decode comparison, disable reasoning on the thinking
+  engine (`--reasoning-budget 0` on llama.cpp); the non-thinking engine (PolyStrata)
+  does not think, so the two arms are comparable.
+- **Rounds.** Interleaved rounds (default 2) cancel thermal drift between arms. Use
+  3 reps × 2 rounds for stable means; the per-arm spread is reported in the summary.
+- **Assistant cards.** If the assistant (or any other model) shares a card with an
+  arm, unload it for the run and reload it after, in the same command as the launch
+  so no auto-reload races the measurement.
+
+The Qwen4-35B-A3B engine A/B (PolyStrata vs llama.cpp, single/dual GPU) is
+[documented in perf-tuning](../perf-tuning/QWEN4_35B_A3B_POLYSTRATA_2026-12-05.md).
+
 ## UI preferences
 
 Column visibility and widths are stored in
