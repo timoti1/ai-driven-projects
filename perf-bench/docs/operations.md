@@ -118,7 +118,7 @@ the `ssh` and use local commands instead.
   so no auto-reload races the measurement.
 
 The Qwen4-35B-A3B engine A/B (PolyStrata vs llama.cpp, single/dual GPU) is
-[documented in perf-tuning](../perf-tuning/QWEN4_35B_A3B_POLYSTRATA_2026-12-05.md).
+[documented in perf-tuning](../perf-tuning/QWEN4_35B_A3B_TUNING_2026-12-05.md).
 
 ## UI preferences
 
