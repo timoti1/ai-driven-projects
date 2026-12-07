@@ -120,9 +120,19 @@ interface StatsGpu {
   pwr_mu: number;
 }
 
+// A CPU-only lane: same tg/pp shape as a GPU, minus card temps/power.
+interface CpuStats {
+  model: string;
+  tg: Agg & { display: number; session_max: number };
+  pp: Agg & { display: number; progress: number; eta_s: number | null };
+  mtp: number;
+  mtp_valid: boolean;
+}
+
 interface Stats {
   updated_at: number;
   gpus: StatsGpu[];
+  cpus?: CpuStats[];
   unattributed?: { model: string; gen: number; pp: number }[];
 }
 
@@ -259,9 +269,8 @@ function statsFor(theme: any, agg: Agg, colorFor: (tps: number, text: string) =>
   return padVisible(out, slots[0] + slots[1] + slots[2]);
 }
 
-function buildSections(theme: any, gpuIdx: number): { tg: string; pp: string } {
+function buildSections(theme: any, st?: StatsGpu | CpuStats): { tg: string; pp: string } {
   const dim = (s: string) => theme.fg("dim", s);
-  const st = state.stats?.gpus.find(g => g.gpu === gpuIdx);
   const tg = st?.tg ?? { hist: [], hist_w: 10, n: 0, mu: 0, p95: 0, display: 0, session_max: 1 };
   const pp = st?.pp ?? { hist: [], hist_w: 100, n: 0, mu: 0, p95: 0, display: 0, progress: 0, eta_s: null };
   const tgColor = (v: number, t: string) => speedColor(v, t, theme);
@@ -293,8 +302,8 @@ function buildSections(theme: any, gpuIdx: number): { tg: string; pp: string } {
   return { tg: tgSec, pp: ppSec };
 }
 
-function buildGpuLine(theme: any, alias: string, gpuIdx: number, width: number, maxTg: number, maxPp: number): string {
-  const { tg, pp } = buildSections(theme, gpuIdx);
+function buildPerfRow(theme: any, alias: string, sec: { tg: string; pp: string }, width: number, maxTg: number, maxPp: number): string {
+  const { tg, pp } = sec;
   const label = `${alias}: `;
   const minGap = 2;
   const used = visibleWidth(label) + maxTg + maxPp;
@@ -407,9 +416,17 @@ function buildLines(theme: any, width: number): string[] {
   }
 
   const gpus = state.gpu?.gpus ?? [];
-  const sections = gpus.map((_, i) => buildSections(theme, i));
-  const maxTg = Math.max(...sections.map(s => visibleWidth(s.tg)), 0);
-  const maxPp = Math.max(...sections.map(s => visibleWidth(s.pp)), 0);
+  const cpus = state.stats?.cpus ?? [];
+  // One lane per card + one per cpu-only model; widths shared so every row lines up.
+  const lanes: { label: string; sec: { tg: string; pp: string } }[] = [
+    ...gpus.map((g, i) => ({
+      label: g.alias || `GPU ${i}`,
+      sec: buildSections(theme, state.stats?.gpus.find(x => x.gpu === i)),
+    })),
+    ...cpus.map(c => ({ label: c.model, sec: buildSections(theme, c) })),
+  ];
+  const maxTg = Math.max(...lanes.map(l => visibleWidth(l.sec.tg)), 0);
+  const maxPp = Math.max(...lanes.map(l => visibleWidth(l.sec.pp)), 0);
   const hwStats = gpus.map((g, i) => buildHwStats(theme, g, state.stats?.gpus.find(x => x.gpu === i)));
   const maxStatW = hwStats[0]?.map((_, j) =>
     Math.max(...hwStats.map(s => visibleWidth(s[j] ?? "")), 0)
@@ -417,10 +434,17 @@ function buildLines(theme: any, width: number): string[] {
   for (let i = 0; i < gpus.length; i++) {
     if (i > 0) L.push("");
     const alias = gpus[i].alias || `GPU ${i}`;
-    L.push(truncateToWidth(buildGpuLine(theme, alias, i, width, maxTg, maxPp), width));
+    L.push(truncateToWidth(buildPerfRow(theme, alias, lanes[i].sec, width, maxTg, maxPp), width));
     const label = `${alias}: `;
     const statsLine = hwStats[i].map((s, j) => padVisible(s, maxStatW[j])).join("  ");
     L.push(truncateToWidth(label + statsLine, width));
+  }
+
+  // CPU-only lanes: same perf row layout, the shared sys line below carries util/temp/RAM/power.
+  for (let j = 0; j < cpus.length; j++) {
+    const i = gpus.length + j;
+    L.push("");
+    L.push(truncateToWidth(buildPerfRow(theme, lanes[i].label, lanes[i].sec, width, maxTg, maxPp), width));
   }
 
   // Live rates the server could not charge to any card: shown, never guessed onto one.

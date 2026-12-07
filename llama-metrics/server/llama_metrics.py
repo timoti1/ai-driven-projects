@@ -1124,12 +1124,28 @@ def _rank_render_slots(weights):
     return out
 
 
+def _is_cpu_only(pid, cmd, env):
+    """True when the backend was explicitly told to stay off the cards.
+    The HIP runtime still opens /dev/dri/renderD* at init even for -ngl 0 (a few MB
+    of probe buffers on renderD128), so buffer residency alone misattributes CPU runs."""
+    if "--device" in cmd:
+        return False  # an explicit device choice wins
+    if not re.search(r"(?:^|\s)-ngl[ =]0(?:\D|$)", cmd):
+        return False  # off the cards only when explicitly asked for zero layers
+    for key in ("CUDA_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES", "ROCR_VISIBLE_DEVICES"):
+        if key in env and not (env.get(key) or "").strip():
+            return True
+    return False
+
+
 def _resolve_backend_gpu(pid, cmd, kids):
     """Card a backend works on: buffer residency first, then the engine's own device
     choice, then a single open render node. Returns (index, how) with how unknown on a
     genuine multi-card split, where no single card can be claimed."""
     fam = _family_pids(pid, kids)
     env = _proc_env(pid)
+    if _is_cpu_only(pid, cmd, env):
+        return None, "cpu"
     weights = {}
     for p in fam:
         for name, n in _proc_render_bytes(p).items():
@@ -1209,6 +1225,10 @@ def _model_gpu_info(port, description):
         b = _backends.get(port)
         if b and b.get("gpu") is not None:
             return b["gpu"], b.get("via", "process")
+        # cpu-only runs stay gpu=None but keep their own lane: never fall through
+        # to description matching for them.
+        if b and b.get("via") == "cpu":
+            return None, "cpu"
     desc = (description or "").lower()
     with _lock:
         gpus = list(gpu.get("gpus", []))
@@ -1331,6 +1351,7 @@ def merge_perf():
     pending = []
     unattributed = []
     best_mid, best_act, best_entry = None, 0, None
+    cpu_entries = {}
     for mid, info in running.items():
         js = streams.get(mid)
         if js is None:
@@ -1362,6 +1383,9 @@ def merge_perf():
         }
         instances.append({"port": info["port"], "model": mid,
                           "gen": gen, "pp": pp, "gpu": gpu_idx, "gpu_via": gpu_via})
+        # CPU-only runs get their own lane keyed by model id, never a card.
+        if gpu_idx is None and gpu_via == "cpu" and info.get("state") == "ready":
+            cpu_entries[mid] = entry
         # Prefer ready models for the headline: a stopping model is not serving.
         if info.get("state") == "ready" and js["last_activity"] > best_act:
             best_act, best_mid, best_entry = js["last_activity"], mid, entry
@@ -1376,6 +1400,8 @@ def merge_perf():
                 by_gpu[gpu_idx] = entry
         if gpu_idx is not None:
             pending.append((gpu_idx, mid, js))
+        elif gpu_via == "cpu":
+            pending.append((("cpu", mid), mid, js))
 
     # Headline is the busiest ready model's own numbers, whatever card it runs on.
     top = best_entry if best_entry is not None else (by_gpu.get(0) or {})
@@ -1393,6 +1419,7 @@ def merge_perf():
         perf["last_activity"] = max(last_act, perf.get("last_gpu_busy", 0))
         perf["realtime"] = realtime
         perf["realtime_by_gpu"] = by_gpu
+        perf["realtime_by_cpu"] = cpu_entries
         perf["instances"] = instances
         perf["updated_at"] = now
         for gpu_idx, mid, js in pending:
@@ -1546,7 +1573,26 @@ def build_stats():
                 "hot_mu": round(sum(s["hot"]) / len(s["hot"]), 1) if s and s["hot"] else 0.0,
                 "pwr_mu": round(sum(s["pwr"]) / len(s["pwr"]), 1) if s and s["pwr"] else 0.0,
             })
-        return {"updated_at": now, "gpus": out, "unattributed": unatt}
+        # CPU lane: one entry per running cpu-only model, same shape minus card temps.
+        cpus = []
+        for mid, r in (perf.get("realtime_by_cpu") or {}).items():
+            s = _sessions.get(("cpu", mid))
+            gen_at, pp_at = r.get("gen_at", 0), r.get("pp_at", 0)
+            gen_disp = r.get("gen_raw", 0.0) if now - gen_at < 20000 else 0.0
+            pp_disp = 0.0
+            if r.get("pp_raw", 0.0) > 0 and now - pp_at < 20000 and pp_at >= gen_at:
+                pp_disp = r["pp_raw"]
+            tg_s = _agg(s["tg"], 10) if s else _agg(deque(), 10)
+            pp_s = _agg(s["pp"], 100) if s else _agg(deque(), 100)
+            cpus.append({
+                "model": mid,
+                "tg": dict(tg_s, display=round(gen_disp, 1),
+                           session_max=_gauge_scale(s["tg"]) if s else 1.0),
+                "pp": dict(pp_s, display=round(pp_disp, 1),
+                           progress=r.get("pp_progress", 0.0), eta_s=r.get("pp_eta")),
+                "mtp": r.get("mtp", 0.0), "mtp_valid": r.get("mtp_valid", False),
+            })
+        return {"updated_at": now, "gpus": out, "unattributed": unatt, "cpus": cpus}
 
 # ====================== MCP ======================
 mcp_server = MCPServer(name="llama-metrics", title="llama-metrics",
