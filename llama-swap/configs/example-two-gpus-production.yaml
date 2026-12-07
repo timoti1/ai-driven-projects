@@ -91,7 +91,7 @@ models:
       tools: false
     cmd: >-
       ${latest-llama}
-      --model /media/timoti/Data/lmstudio/models/unsloth/Qwen3.6-35B-A3B-MTP-GGUF/Tiel-Coder-35B-A3B-MTP-UD-IQ4_XS.gguf
+      --model /media/timoti/Storage/lmstudio/models/unsloth/Qwen3.6-35B-A3B-MTP-GGUF/Tiel-Coder-35B-A3B-MTP-UD-IQ4_XS.gguf
       --spec-type draft-mtp
       --spec-draft-backend-sampling
       --spec-draft-n-max 2
@@ -135,7 +135,7 @@ models:
       tools: false
     cmd: >-
       ${latest-llama}
-      --model /media/timoti/Data/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf
+      --model /media/timoti/Storage/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf
       --device Vulkan1
       -ngl 99
       -lv 3
@@ -177,7 +177,7 @@ models:
       tools: false
     cmd: >-
       ${latest-llama}
-      --model /media/timoti/Data/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-MTP.gguf
+      --model /media/timoti/Storage/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-MTP.gguf
       --device Vulkan1
       -ngl 99
       -lv 3
@@ -201,7 +201,7 @@ models:
       --reasoning-effort low
       --reasoning-budget 4096
       --jinja
-      --mmproj /media/timoti/Data/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/mmproj-Qwen3.8-27B-Q5_K-MIX.gguf
+      --mmproj /media/timoti/Storage/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/mmproj-Qwen3.8-27B-Q5_K-MIX.gguf
       --cache-ram 0
       --host 0.0.0.0
       --port ${PORT}
@@ -219,7 +219,7 @@ models:
       tools: false
     cmd: >-
       ${rocm-llama}
-      --model /media/timoti/Data/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf
+      --model /media/timoti/Storage/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf
       --device ROCm0
       -ngl 99
       -lv 4
@@ -300,7 +300,7 @@ models:
       tools: false
     cmd: >-
       ${latest-llama}
-      --model /media/timoti/Data/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-MTP.gguf
+      --model /media/timoti/Storage/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-MTP.gguf
       --device Vulkan0
       -ngl 99
       -lv 3
@@ -323,7 +323,7 @@ models:
       --reasoning-effort low
       --reasoning-budget 4096
       --jinja
-      --mmproj /media/timoti/Data/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/mmproj-Qwen3.8-27B-Q5_K-MIX.gguf
+      --mmproj /media/timoti/Storage/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/mmproj-Qwen3.8-27B-Q5_K-MIX.gguf
       --cache-ram 0
       --host 0.0.0.0
       --port ${PORT}
@@ -342,7 +342,7 @@ models:
       tools: false
     cmd: >-
       ${latest-llama}
-      --model /media/timoti/Data/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-v1.1.gguf
+      --model /media/timoti/Storage/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-v1.1.gguf
       --device Vulkan0
       -ngl 99
       -lv 3
@@ -380,7 +380,7 @@ models:
       tools: false
     cmd: >-
       ${latest-llama}
-      --model /media/timoti/Data/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf
+      --model /media/timoti/Storage/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-mtp.gguf
       --device Vulkan0
       -ngl 99
       -lv 3
@@ -405,7 +405,7 @@ models:
       --reasoning-budget 4092
       --jinja
       --no-mmproj
-      --mmproj /media/timoti/Data/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/mmproj-Qwen3.8-27B-Q5_K-MIX.gguf
+      --mmproj /media/timoti/Storage/lmstudio/models/RentedNoodle/Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored/mmproj-Qwen3.8-27B-Q5_K-MIX.gguf
       --cache-ram 0
       --host 0.0.0.0
       --port ${PORT}
@@ -423,7 +423,7 @@ models:
       tools: false
     cmd: >-
       ${rocm-llama}
-      --model /media/timoti/Data/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf
+      --model /media/timoti/Storage/lmstudio/models/unsloth/Qwen3.8-27B-GGUF/Qwen3.8-27B-GSQ-RCO-IQ3_S-mtp.gguf
       --device ROCm0
       -ngl 99
       -lv 4

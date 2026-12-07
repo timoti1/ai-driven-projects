@@ -1,0 +1,474 @@
+{
+ "run_id": "20261031-195803",
+ "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+ "rows": [
+  {
+   "test": "health/ping",
+   "phase": "health",
+   "depth": 0,
+   "metric": "health_ok",
+   "value": 1,
+   "detail": "code=200 health_s=0.015 models=/media/timoti/Storage/lmstudio/models/freriadoc/Qwen3.8-Flash-Next-Avalon-GGUF/Qwen3.8-Flash-Next-Avalon-IQ3KS-00001-of-00033.gguf",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "health/ping",
+   "phase": "health",
+   "depth": 0,
+   "metric": "health_ok",
+   "value": 1,
+   "detail": "code=200 health_s=0.000 models=/media/timoti/Storage/lmstudio/models/freriadoc/Qwen3.8-Flash-Next-Avalon-GGUF/Qwen3.8-Flash-Next-Avalon-IQ3KS-00001-of-00033.gguf",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "prefill/pp",
+   "phase": "prefill",
+   "depth": 382,
+   "metric": "prefill_tps",
+   "value": 150.5,
+   "detail": "target=512 prompt_tokens=382 elapsed=2.54s",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "prefill/pp",
+   "phase": "prefill",
+   "depth": 1381,
+   "metric": "prefill_tps",
+   "value": 628.7,
+   "detail": "target=2048 prompt_tokens=1381 elapsed=2.20s",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "prefill/pp",
+   "phase": "prefill",
+   "depth": 5381,
+   "metric": "prefill_tps",
+   "value": 952.6,
+   "detail": "target=8192 prompt_tokens=5381 elapsed=5.65s",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "prefill/pp",
+   "phase": "prefill",
+   "depth": 382,
+   "metric": "prefill_tps",
+   "value": 241.1,
+   "detail": "target=512 prompt_tokens=382 elapsed=1.58s",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "prefill/pp",
+   "phase": "prefill",
+   "depth": 1381,
+   "metric": "prefill_tps",
+   "value": 678.9,
+   "detail": "target=2048 prompt_tokens=1381 elapsed=2.03s",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "prefill/pp",
+   "phase": "prefill",
+   "depth": 5379,
+   "metric": "prefill_tps",
+   "value": 939.7,
+   "detail": "target=8192 prompt_tokens=5379 elapsed=5.72s",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "decode/tg",
+   "phase": "decode",
+   "depth": 1024,
+   "metric": "decode_tps",
+   "value": 62.4,
+   "first_token_s": 2.51,
+   "detail": "first_token_s=2.51 total_s=4.56 completion=128",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "decode/tg",
+   "phase": "decode",
+   "depth": 8192,
+   "metric": "decode_tps",
+   "value": 73.9,
+   "first_token_s": 5.74,
+   "detail": "first_token_s=5.74 total_s=7.47 completion=128",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "decode/tg",
+   "phase": "decode",
+   "depth": 32768,
+   "metric": "decode_tps",
+   "value": 67.8,
+   "first_token_s": 20.62,
+   "detail": "first_token_s=20.62 total_s=22.51 completion=128",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "decode/tg",
+   "phase": "decode",
+   "depth": 1024,
+   "metric": "decode_tps",
+   "value": 67.5,
+   "first_token_s": 2.8,
+   "detail": "first_token_s=2.80 total_s=4.25 completion=98",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "decode/tg",
+   "phase": "decode",
+   "depth": 8192,
+   "metric": "decode_tps",
+   "value": 67.1,
+   "first_token_s": 5.79,
+   "detail": "first_token_s=5.79 total_s=7.69 completion=128",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  },
+  {
+   "test": "decode/tg",
+   "phase": "decode",
+   "depth": 32768,
+   "metric": "decode_tps",
+   "value": 65.5,
+   "first_token_s": 20.66,
+   "detail": "first_token_s=20.66 total_s=22.62 completion=128",
+   "tag": "baseline-honest-avalon-hip-rocm7.8.0-p2",
+   "run_id": "20261031-195803",
+   "target": "http://127.0.0.1:5801",
+   "model": "avalon-qwen3.8-flash-next-C2",
+   "gpu": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 625.55078125
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16050.0234375
+    }
+   },
+   "gpu_after": {
+    "gpu0": {
+     "vendor": "amd",
+     "total_mb": 624.484375
+    },
+    "gpu1": {
+     "vendor": "amd",
+     "total_mb": 16180.1171875
+    }
+   },
+   "gpu_delta_mb": {}
+  }
+ ]
+}
