@@ -26,6 +26,8 @@ MAXCTX_RES = (
 # --no-mmproj turns it off explicitly; no flag at all means text-only.
 MMPROJ_RE = re.compile(r"(?:^|\s)--mmproj(?:\s+|=)(\S+)")
 NOMMPROJ_RE = re.compile(r"(?:^|\s)--no-mmproj(?:\s|=$)")
+# Strata profile JSON declares the vision projector as "vision": { "mmproj": path }.
+MMPROJ_JSON_RE = re.compile(r'"mmproj"\s*:\s*"([^"]+\.gguf)"')
 
 def read_file_anywhere(path, fetch_ssh):
     """Read path locally if it exists, else via `ssh fetch_ssh cat path` (BatchMode key auth)."""
@@ -57,32 +59,6 @@ def strata_max_context(path, fetch_ssh, model):
     print(f"WARN: {model}: no --max-context found in {path}; falling back to capabilities.context",
           file=sys.stderr)
     return None
-
-def strata_has_vision(path, fetch_ssh, model):
-    """True если strata JSON профиль содержит блок vision с mmproj.
-
-    PolyStrata/Strata хранит мультимодальность не флагом --mmproj в cmd,
-    а блоком "vision" { mmproj, model, ... } внутри профиля JSON.
-    """
-    txt = read_file_anywhere(path, fetch_ssh)
-    if not txt:
-        print(f"WARN: {model}: strata config {path} not readable; assuming text-only",
-              file=sys.stderr)
-        return False
-    try:
-        d = json.loads(txt)
-        vis = d.get("vision")
-        if isinstance(vis, dict) and vis.get("mmproj"):
-            return True
-    except (json.JSONDecodeError, ValueError):
-        pass
-    # Fallback: грубый поиск по тексту, если JSON не распарсился.
-    if re.search(r'"vision"\s*:', txt) and re.search(r'"mmproj"\s*:', txt):
-        return True
-    print(f"WARN: {model}: no vision block in strata config {path}; assuming text-only",
-          file=sys.stderr)
-    return False
-
 
 def parse_swap(text, fetch_ssh=None):
     """model id -> {ctx: per-session context, name: display name, vision: image input}."""
@@ -116,11 +92,10 @@ def parse_swap(text, fetch_ssh=None):
         name = v.get("name", n)
         # Primary: capabilities.context (authoritative per-session value, what the server reports)
         vis = bool(v.get("vision"))
-        # Vision may also come from a PolyStrata/Strata profile JSON block "vision.mmproj",
-        # since strata launch cmd does not carry --mmproj.
-        if not vis and "strata_json" in v:
-            if strata_has_vision(v["strata_json"], fetch_ssh, n):
-                vis = True
+        # Strata models carry mmproj inside their profile JSON, not in cmd flags
+        if "strata_json" in v and not vis:
+            txt = read_file_anywhere(v["strata_json"], fetch_ssh) or ""
+            vis = MMPROJ_JSON_RE.search(txt) is not None
         if "cap" in v:
             out[n] = {"ctx": v["cap"], "name": name, "vision": vis}
             continue
