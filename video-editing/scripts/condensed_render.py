@@ -112,7 +112,7 @@ def arrow(d, p0, p1, wdt=4, head=16, col_base=BG_RGB, col_fg=FG2_RGB, alpha=1.0)
     c = fade_col(col_base, col_fg, alpha)
     d.line([p0, p1], width=wdt, fill=c)
     ang = math.atan2(p1[1] - p0[1], p1[0] - p0[0])
-    for s in (+2.6, -2.6):
+    for s in (+0.45, -0.45):
         d.line([p1, (p1[0] - head * math.cos(ang + s), p1[1] - head * math.sin(ang + s))],
                width=wdt, fill=c)
 
@@ -154,56 +154,95 @@ def para_windows(meta_scene, D):
 
 # ---------------------------------------------------------------- scenes
 def sc_agenda(img, d, sc, ms, D):
+    """Agenda card: items appear one by one exactly while the lecturer enumerates
+    them (the enumeration paragraph drives reveal timing)."""
+    win = para_windows(ms, D)
     header(d, 1, len(SCENES), "Что разбираем", alpha=prog(0.0, 0.3, 1.2))
-    f_it = font(FONT_R, 34); f_num = font(FONT_M, 26)
+    f_it = font(FONT_R, 34)
     n = len(sc["items"])
     y0 = 250; step = (H - 380) / max(n, 1)
+    # enumeration window: paragraph that lists topics (para index 1 if present,
+    # otherwise the first half of the scene)
+    e0, e1 = win[1] if len(win) > 1 else (D * 0.1, D * 0.6)
+    span = max(e1 - e0, 4.0)
     for i, item in enumerate(sc["items"]):
-        a = prog(D * (0.15 + 0.8 * i / n), D * (0.15 + 0.8 * i / n) + 2.2, D * (0.15 + 0.8 * i / n) + 3.4)
+        t_item = e0 + span * (i / n)
+        a = prog(t_item, t_item + 1.6)
         y = y0 + i * step
         d.ellipse((150, y - 7, 164, y + 7), fill=fade_col(BG_RGB, ACC_RGB, a))
         text(d, (200, y - 22), item, f_it, alpha=a)
+    # closing note with the following paragraph
+    if len(win) > 2:
+        t2 = win[2][0]
+        a2 = prog(t2, t2 + 1.8)
+        text(d, (200, y0 + n * step + 30), "Данные — сырьё: превращаем хаос в порядок, в котором можно работать",
+             font(FONT_R, 30), alpha=a2, col_fg=MUT_RGB)
 
 def sc_axis(img, d, sc, ms, D):
+    """Structure scale: everything appears exactly when the lecturer mentions it."""
     win = para_windows(ms, D)
     header(d, 2, len(SCENES), sc["header"], prog(0, 0.6, 1.4))
     ax_y = 560; x0, x1 = 180, W - 180
-    a = 1.0
-    # axis draws itself
-    reach = x0 + (x1 - x0) * ease(clamp01((D - 0.6) / 3.0))
-    line(d, (x0, ax_y), (reach, ax_y), 5, BG_RGB, rgb(0xD8E2EC), a)
+    span_w = x1 - x0
+    def fx(f): return int(x0 + span_w * f)
+    def wp(i, frac, dur=1.8):
+        t = win[i][0] + (win[i][1] - win[i][0]) * frac
+        return prog(t, t + dur)
+    # --- para 0: the axis itself is drawn while "Представьте ось" is said
+    a_line = ease(clamp01((CUR[0] - 0.4) / 2.2))
+    reach = x0 + span_w * a_line
+    line(d, (x0, ax_y), (reach, ax_y), 5, BG_RGB, rgb(0xD8E2EC), 1.0)
     if reach > x0 + 40:
-        arrow(d, (reach - 1, ax_y), (reach + 1, ax_y), 6, 18, BG_RGB, rgb(0xD8E2EC), a)
-    # zone gradient bar under axis
-    for f_ in range(0, int(x1 - x0), 6):
-        tcol = mix((30, 44, 66), (9, 62, 110), f_ / (x1 - x0))
-        d.rectangle((x0 + f_, ax_y + 14, x0 + f_ + 6, ax_y + 34), fill=fade_col(BG_RGB, tcol, a * 0.9))
-    # zone labels
-    zl = [("неструктурированные", x0 + 60, MUT_RGB, win[0][0]),
-          ("полуструктурированные", (x0 + x1) // 2, ACC_RGB, win[0][1] * 0.5),
-          ("структурированные", x1 - 60, rgb(0xD8E2EC), win[1][0])]
-    f_z = font(FONT_B, 34)
-    for s, cx, col, t0 in zl:
-        aa = prog(t0, t0 + 1.6)
-        text(d, (cx, ax_y - 60), s, f_z, alpha=aa, anchor="ma", col_fg=col)
-    # example chips per paragraph window
+        arrow(d, (reach - 1, ax_y), (reach + 1, ax_y), 6, 18, BG_RGB, rgb(0xD8E2EC), 1.0)
+    # left zone label — "Слева — данные, которые мы не можем назвать структурированными"
+    aa = wp(0, 0.22)
+    text(d, (fx(0.05), ax_y - 60), "неструктурированные", font(FONT_B, 34), alpha=aa, anchor="ma", col_fg=MUT_RGB)
+    # gradient zone bar grows with the axis
+    for f_ in range(0, int(reach - x0), 6):
+        tcol = mix((30, 44, 66), (9, 62, 110), f_ / span_w)
+        d.rectangle((x0 + f_, ax_y + 14, x0 + f_ + 6, ax_y + 34), fill=fade_col(BG_RGB, tcol, 0.9))
+    # right zone label — "Справа — структурированные данные: Питон, SQL..."
+    aa = wp(0, 0.62)
+    text(d, (fx(0.97), ax_y - 60), "структурированные", font(FONT_B, 34), alpha=aa, anchor="ma", col_fg=rgb(0xD8E2EC))
+    # --- para 1: live examples in the order they are spoken
     f_c = font(FONT_R, 27)
     chips = [
-        ([("видео / MP4", x0 + 150, ax_y + 130), ("картинка", x0 + 380, ax_y + 200)], win[0]),
-        ([("MP3-аудио", x0 + 620, ax_y + 130), ("текст, лог переписки", x0 + 950, ax_y + 200)], win[0]),
-        ([("JSON / XML", (x0 + x1) // 2 + 40, ax_y + 130)], win[1]),
-        ([("CSV-файл", x1 - 500, ax_y + 130), ("таблица в базе данных", x1 - 180, ax_y + 200)], win[2]),
+        ("видео / MP4",         fx(0.06), ax_y + 120, MUT_RGB, 0.03),
+        ("MP3-аудио",           fx(0.27), ax_y + 195, MUT_RGB, 0.30),
+        ("текст, лог переписки", fx(0.48), ax_y + 120, FG2_RGB, 0.50),
+        ("CSV-файл",            fx(0.67), ax_y + 195, ACC_RGB, 0.66),
+        ("таблица в базе данных", fx(0.88), ax_y + 120, ACC_RGB, 0.80),
     ]
-    for group, wdw in chips:
-        t0 = wdw[0]
-        for j, (s, cx, cy) in enumerate(group):
-            aa = prog(t0 + 0.8 + 1.2 * j, t0 + 2.2 + 1.2 * j)
-            chip(d, cx, cy, s, f_c, col=MUT_RGB if "MP4" in s or "картинка" in s else ACC_RGB, alpha=aa)
-    # conversion arrows (p3): left->right push
-    t0 = win[2][0]
-    aa = prog(t0 + 1.5, t0 + 3.0)
-    arrow(d, (x0 + 300, ax_y + 275), (x0 + 900, ax_y + 275), 4, 14, BG_RGB, DONE_RGB, aa * 0.9)
-    text(d, (x0 + 600, ax_y + 218), "процессы двигают данные вправо", font(FONT_R, 26), alpha=aa, anchor="ma", col_fg=DONE_RGB)
+    for s_, cx, cy, col, frac in chips:
+        aa = wp(1, frac)
+        chip(d, cx, cy, s_, f_c, col=col, alpha=aa)
+    # mini table glyph drawn at the structured end when "таблица" is mentioned
+    aa = wp(1, 0.86, 2.0)
+    if aa > 0.01:
+        gx, gy, gw, gh = fx(0.90), ax_y - 190, 130, 90
+        rrect(d, (gx, gy, gx + gw, gy + gh), 6, (18, 34, 52), outline=ACC, alpha=aa)
+        for k in (1, 2):
+            line(d, (gx, gy + gh * k / 3), (gx + gw, gy + gh * k / 3), 2, BG_RGB, ACC, aa * 0.8)
+        for k in (1, 2):
+            line(d, (gx + gw * k / 3, gy), (gx + gw * k / 3, gy + gh), 2, BG_RGB, ACC, aa * 0.8)
+    # --- para 2: "Между крайностями — полуструктурированные" -> center zone lights up
+    aa = wp(2, 0.05)
+    za, zb = fx(0.34), fx(0.66)
+    if aa > 0.01:
+        d.rectangle((za, ax_y - 34, zb, ax_y + 34), fill=fade_col(BG_RGB, (20, 78, 120), aa * 0.55))
+        line(d, (za, ax_y - 6), (za, ax_y + 46), 3, BG_RGB, ACC_RGB, aa)
+        line(d, (zb, ax_y - 6), (zb, ax_y + 46), 3, BG_RGB, ACC_RGB, aa)
+    text(d, ((x0 + x1) // 2, ax_y - 96), "полуструктурированные", font(FONT_B, 34), alpha=aa, anchor="ma", col_fg=ACC_RGB)
+    # --- para 3: "процессы двигают данные вправо" — moving marker + arrow
+    aa = wp(3, 0.10, 2.5)
+    arrow(d, (fx(0.30), ax_y + 300), (fx(0.75), ax_y + 300), 4, 14, BG_RGB, DONE_RGB, aa * 0.9)
+    text(d, ((fx(0.30) + fx(0.75)) // 2, ax_y + 244), "процессы двигают данные вправо", font(FONT_R, 26), alpha=aa, anchor="ma", col_fg=DONE_RGB)
+    if aa > 0.05:
+        # marker travels left->right during this paragraph
+        travel = ease(clamp01((CUR[0] - win[3][0]) / max(win[3][1] - win[3][0], 4)))
+        mx = int(fx(0.08) + (fx(0.92) - fx(0.08)) * travel)
+        d.polygon([(mx, ax_y - 26), (mx - 11, ax_y - 48), (mx + 11, ax_y - 48)],
+                  fill=fade_col(BG_RGB, DONE_RGB, aa))
 
 def sc_table(img, d, sc, ms, D):
     win = para_windows(ms, D)
