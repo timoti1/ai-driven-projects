@@ -197,10 +197,7 @@ def sc_axis(img, d, sc, ms, D):
     # left zone label — "Слева — данные, которые мы не можем назвать структурированными"
     aa = wp(0, 0.22)
     text(d, (fx(0.05), ax_y - 60), "неструктурированные", font(FONT_B, 34), alpha=aa, anchor="ma", col_fg=MUT_RGB)
-    # gradient zone bar grows with the axis
-    for f_ in range(0, int(reach - x0), 6):
-        tcol = mix((30, 44, 66), (9, 62, 110), f_ / span_w)
-        d.rectangle((x0 + f_, ax_y + 14, x0 + f_ + 6, ax_y + 34), fill=fade_col(BG_RGB, tcol, 0.9))
+    # (градиентная полоса убрана: одна шкала — только линия оси со стрелкой)
     # right zone label — "Справа — структурированные данные: Питон, SQL..."
     aa = wp(0, 0.62)
     text(d, (fx(0.97), ax_y - 60), "структурированные", font(FONT_B, 34), alpha=aa, anchor="ma", col_fg=rgb(0xD8E2EC))
@@ -312,14 +309,16 @@ def sc_chat(img, d, sc, ms, D):
     for j, (lbl, val) in enumerate([("дата", "2026-12-01"), ("автор", "Анна / Игорь"), ("текст", "сообщение")]):
         aa = prog(t0 + j * 1.0, t0 + j * 1.0 + 1.4)
         chip(d, 1150 + j * 260, 300, f"{lbl}: {val}", font(FONT_R, 24), alpha=aa, col=ACC_RGB)
-    # flow: поток -> разбор -> структура (p2)
+    # flow: поток -> разбор -> структура (p2); arrows measured chip-to-chip
     t0 = win[1][0] if len(win) > 1 else D * 0.4
     aa = prog(t0, t0 + 1.6)
-    for j, s in enumerate(["поток сообщений", "разбор на события", "структура ≈ база данных"]):
-        x = 250 + j * 560
-        chip(d, x, 640, s, font(FONT_B, 30), alpha=prog(t0 + j * 1.2, t0 + j * 1.2 + 1.4))
+    labels = ["поток сообщений", "разбор на события", "структура ≈ база данных"]
+    boxes = [chip(d, 250 + j * 560, 640, s, font(FONT_B, 30), alpha=1.0) for j, s in enumerate(labels)]
+    for j, s in enumerate(labels):
+        chip(d, 250 + j * 560, 640, s, font(FONT_B, 30), alpha=prog(t0 + j * 1.2, t0 + j * 1.2 + 1.4))
         if j < 2:
-            arrow(d, (x + 190, 640), (x + 370, 640), 4, 14, BG_RGB, ACC_RGB, prog(t0 + j * 1.2 + 0.6, t0 + j * 1.2 + 1.8))
+            arrow(d, (boxes[j][2] + 16, 640), (boxes[j + 1][0] - 30, 640), 4, 14, BG_RGB, ACC_RGB,
+                  prog(t0 + j * 1.2 + 0.6, t0 + j * 1.2 + 1.8))
     # p5: текст книги режется (p3->p5 windows)
     t0 = win[2][0] if len(win) > 2 else D * 0.6
     aa = prog(t0, t0 + 1.6)
@@ -355,11 +354,13 @@ def sc_lake(img, d, sc, ms, D):
     # ETL chain over the water (p2): судно -> порт -> завод
     t0 = win[1][0] if len(win) > 1 else D * 0.5
     steps = [("судно: экстракт", bx0 + 320), ("порт: выгрузка", (bx0 + bx1) // 2), ("завод: трансформация", bx1 - 340)]
+    sboxes = [chip(d, x, by0 - 140, s, font(FONT_R, 28), alpha=1.0) for s, x in steps]
     for j, (s, x) in enumerate(steps):
         aa = prog(t0 + j * 1.4, t0 + j * 1.4 + 1.5)
         chip(d, x, by0 - 140, s, font(FONT_R, 28), alpha=aa)
         if j < 2:
-            arrow(d, (x + 200, by0 - 140), (steps[j + 1][1] - 200, by0 - 140), 4, 13, BG_RGB, ACC_RGB, prog(t0 + j * 1.4 + 0.7, t0 + j * 1.4 + 2.0))
+            arrow(d, (sboxes[j][2] + 16, by0 - 140), (sboxes[j + 1][0] - 30, by0 - 140), 4, 13,
+                  BG_RGB, ACC_RGB, prog(t0 + j * 1.4 + 0.7, t0 + j * 1.4 + 2.0))
 
 def sc_etl(img, d, sc, ms, D):
     win = para_windows(ms, D)
@@ -383,8 +384,9 @@ def sc_etl(img, d, sc, ms, D):
             rrect(d, (xx, y, xx + bw // 2 - 8, y + bh), 10, (16, 28, 44), outline=(70, 92, 118), alpha=a)
             text(d, (xx + bw // 4 - 4, y + bh / 2 - 3), c, font(FONT_B, 34), alpha=a, anchor="mm", col_fg=MUT_RGB)
             xx += bw // 2 + 8
-    arrow(d, (x + bw * 3 + gap * 2 + 60, y + bh / 2), (W - 170, y + bh / 2), 5, 16, BG_RGB, DONE_RGB, prog(D * 0.14, D * 0.14 + 1.6))
-    text(d, (W - 320, y - 44), "структура →", font(FONT_B, 30), alpha=prog(D * 0.16, D * 0.16 + 1.4), col_fg=DONE_RGB)
+    small_end = xx  # right edge of the last small ETL group
+    # (декоративная длинная стрелка убрана: места справа нет, смысл несёт подпись)
+    text(d, (small_end - 150, y - 48), "структура →", font(FONT_B, 30), alpha=prog(D * 0.16, D * 0.16 + 1.4), col_fg=DONE_RGB)
     # middle: what each letter does (p1..p2 windows)
     notes = [("Extract — взять, отсеять шум и баннеры", win[1][0]),
              ("Transform — разбить, очистить, конвертировать", win[2][0] if len(win) > 2 else D * 0.5),
@@ -397,12 +399,18 @@ def sc_etl(img, d, sc, ms, D):
     t0 = win[3][0] if len(win) > 3 else D * 0.65
     chain = ["MP3", "текст", "таблица", "SQL"]
     xx = 220
+    cboxes = []
+    for j, s in enumerate(chain):
+        cboxes.append(chip(d, xx, 850, s, font(FONT_B, 32), alpha=1.0,
+                           col=DONE_RGB if j == len(chain) - 1 else ACC_RGB))
+        xx += 440
     for j, s in enumerate(chain):
         aa = prog(t0 + j * 1.3, t0 + j * 1.3 + 1.3)
-        chip(d, xx, 850, s, font(FONT_B, 32), alpha=aa, col=DONE_RGB if j == len(chain) - 1 else ACC_RGB)
+        chip(d, 220 + j * 440, 850, s, font(FONT_B, 32), alpha=aa,
+             col=DONE_RGB if j == len(chain) - 1 else ACC_RGB)
         if j < len(chain) - 1:
-            arrow(d, (xx + 110, 850), (xx + 330, 850), 4, 13, BG_RGB, ACC_RGB, prog(t0 + j * 1.3 + 0.7, t0 + j * 1.3 + 1.9))
-        xx += 440
+            arrow(d, (cboxes[j][2] + 16, 850), (cboxes[j + 1][0] - 30, 850), 4, 13,
+                  BG_RGB, ACC_RGB, prog(t0 + j * 1.3 + 0.7, t0 + j * 1.3 + 1.9))
 
 def sc_tree(img, d, sc, ms, D):
     win = para_windows(ms, D)
@@ -527,11 +535,18 @@ def sc_lifecycle(img, d, sc, ms, D):
     ly = H - 170
     chain = ["сырые файлы", "дата-лейк", "стейджинг", "хранилище (DWH)", "отчёт"]
     xx = ox + 40
+    lboxes = []
+    for j, s in enumerate(chain):
+        lboxes.append(chip(d, xx + 90, ly, s, font(FONT_R, 24), alpha=1.0,
+                           col=ACC_RGB if j < 4 else DONE_RGB))
+        xx += 280
+    xx = ox + 40
     for j, s in enumerate(chain):
         aa2 = prog(t2 + j * 1.1, t2 + j * 1.1 + 1.2)
         chip(d, xx + 90, ly, s, font(FONT_R, 24), alpha=aa2, col=ACC_RGB if j < 4 else DONE_RGB)
         if j < 4:
-            arrow(d, (xx + 185, ly), (xx + 275, ly), 3, 10, BG_RGB, ACC_RGB, prog(t2 + j * 1.1 + 0.6, t2 + j * 1.1 + 1.6))
+            arrow(d, (lboxes[j][2] + 14, ly), (lboxes[j + 1][0] - 26, ly), 3, 10,
+                  BG_RGB, ACC_RGB, prog(t2 + j * 1.1 + 0.6, t2 + j * 1.1 + 1.6))
         xx += 280
     # user figure at the end (p5 tail)
     t3 = win[5][0] if len(win) > 5 else D * 0.85
