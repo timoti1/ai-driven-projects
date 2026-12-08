@@ -28,7 +28,7 @@ interface LlamaStatusConfig {
 }
 
 const DEFAULT_CONFIG: LlamaStatusConfig = {
-  hosts: ["localhost", "127.0.0.1"],
+  hosts: ["ryzen5800", "192.168.1.104"],
   port: 8090,
   pollMs: 1000,
   timeoutMs: 2500,
