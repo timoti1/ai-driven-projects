@@ -1,0 +1,33 @@
+{
+  "prefer": [],
+  "exclude": [],
+  "providers": [],
+  "lightPatterns": [
+    "flash",
+    "lite",
+    "mini",
+    "small",
+    "tiny",
+    "nano",
+    "spark",
+    "picker",
+    "instruct"
+  ],
+  "useCurrentModelFirst": true,
+  "preferNonReasoning": true,
+  "minContextWindow": 32000,
+  "minMaxTokens": 2048,
+  "maxAttempts": 1,
+  "maxAttemptsPerProvider": 2,
+  "attemptTimeoutMs": 600000,
+  "maxOutputTokens": 32768,
+  "inputOverheadTokens": 3000,
+  "minInputBudgetTokens": 1500,
+  "deepCutTriggerFraction": 0.5,
+  "deepCutKeepFraction": 0.3,
+  "overflowPatterns": [
+    "no room to answer",
+    "leaves no room"
+  ],
+  "logFile": "~/.pi/agent/compaction-resilience.log"
+}

@@ -98,6 +98,9 @@ pi/
 │       ├── SKILL.md
 │       ├── refresh_models.py
 │       └── refresh_models.sh
+├── extensions/
+│   ├── compaction-resilience.ts    # optional pi extension (see docs/)
+│   └── compaction-fallbacks.json   # its config (single-model pinned)
 └── docs/
     ├── pi-with-llama-metrics-extension.png   # static screenshot
     ├── pi-with-llama-metrics-extension.svg   # animated (from screen recording)
@@ -213,6 +216,19 @@ only if you want it:
 
 Then ask pi to `/refresh_models` (or "refresh the model configs"). See
 `skills/refresh-models/SKILL.md` for details.
+
+## Optional: compaction-resilience extension
+
+The `extensions/` folder ships a pi extension that hardens automatic session
+compaction and — with the shipped default config — pins it to the model you are
+already using, so autocompact never loads a second local model on another GPU
+and never leaks summary requests to a cloud provider. Details, install steps,
+and the config reference: `docs/compaction-resilience.md`.
+
+```bash
+cp extensions/compaction-resilience.ts ~/.pi/agent/extensions/
+cp extensions/compaction-fallbacks.json ~/.pi/agent/compaction-fallbacks.json
+```
 
 ## Documentation media
 
