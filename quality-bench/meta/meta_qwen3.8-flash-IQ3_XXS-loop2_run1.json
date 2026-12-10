@@ -1,0 +1,6 @@
+{
+ "notes": "rea=low, loop=2, ctx=150k",
+ "context_size": 150000,
+ "seed": 1234,
+ "model_file": "Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_XXS"
+}

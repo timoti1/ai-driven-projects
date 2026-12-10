@@ -135,28 +135,42 @@ class Probe:
             "source": (warm_runs[0]["source"] if warm_runs else "n/a"),
         }
 
-    def run_case(self, name, suite, model, spec, params):
+    def run_case(self, name, suite, model, spec, params, log=None):
         self.model = model
         t = spec.get("type")
         rows = []
         if t == "health":
+            if log:
+                log(f"health: {suite}/{name}")
             rows.append(self.case_health(name, suite))
         elif t == "prefill":
             sizes = params["pp_sizes"] if params.get("force_pp") else (spec.get("tokens") or spec.get("sweep_values") or params["pp_sizes"])
             if not isinstance(sizes, list):
                 sizes = [sizes]
             for n in sizes:
+                if log:
+                    log(f"prefill: {suite}/{name} prompt={n} tokens")
                 rows.append(self.case_prefill(name, suite, model, int(n), spec))
         elif t == "decode":
             depths = params["depths"] if params.get("force_depths") else (spec.get("context_depth") or spec.get("sweep_values") or params["depths"])
             if not isinstance(depths, list):
                 depths = [depths]
             for d in depths:
+                if log:
+                    log(f"decode: {suite}/{name} depth={d} tokens, "
+                        f"gen={spec.get('tokens', 128)}")
                 rows.append(self.case_decode(name, suite, model, int(d), spec))
         elif t == "kv-cache":
+            if log:
+                log(f"kv-cache: {suite}/{name}")
             rows.extend(self.case_kv_cache(name, suite, model, spec, params))
         elif t == "spec-decode":
-            rows.extend(self.case_spec_decode(name, suite, model, spec, params))
+            if log:
+                log(f"spec-decode: {suite}/{name} prompt≈"
+                    f"{spec.get('prompt_tokens', params.get('prompt_tokens', 8000))} "
+                    f"tokens, gen={spec.get('tokens', 1024)}, "
+                    f"reps={spec.get('reps', params.get('repeat', 3))}")
+            rows.extend(self.case_spec_decode(name, suite, model, spec, params, log=log))
         else:
             util.die(f"unknown case type '{t}' in {suite}/{name}")
         return [r for r in rows if r]
@@ -234,7 +248,7 @@ class Probe:
             return {"test": suite + "/" + name, "phase": "decode", "depth": depth,
                     "metric": "decode_tps", "value": 0, "detail": f"error={type(e).__name__}"}
 
-    def case_spec_decode(self, name, suite, model, spec, params):
+    def case_spec_decode(self, name, suite, model, spec, params, log=None):
         """Long-context decode with speculative decoding fully accounted for.
 
         This is the case to use when comparing drafter settings
@@ -247,7 +261,8 @@ class Probe:
         reps = spec.get("reps", params.get("repeat", 3))
         text, approx = prompt_mod.build(target, self.base)
         s = self.measure_session(model, text, reps=reps, gen=gen,
-                                 warm=spec.get("cache", "warm") == "warm")
+                                 warm=spec.get("cache", "warm") == "warm",
+                                 progress=(lambda m: log("  " + m)) if log else None)
         base = {"test": suite + "/" + name, "depth": s["prompt_tokens"],
                 "detail": f"reps={reps} gen={gen} src={s['source']} "
                           f"calibrated={'tokenize' if approx and abs(approx - s['prompt_tokens']) < approx * 0.1 else 'heuristic'}"}

@@ -1,0 +1,71 @@
+{
+  "model": "qwen4-35b-a3b-heretic-iq3_xs_run1",
+  "per_benchmark": {
+    "MMLU": {
+      "correct": 171,
+      "total": 200,
+      "acc": 85.5,
+      "time_s": 497.1
+    },
+    "GSM8K": {
+      "correct": 79,
+      "total": 100,
+      "acc": 79.0,
+      "time_s": 231.8
+    },
+    "HellaSwag": {
+      "correct": 171,
+      "total": 200,
+      "acc": 85.5,
+      "time_s": 923.4
+    },
+    "ARC-Chall": {
+      "correct": 190,
+      "total": 200,
+      "acc": 95.0,
+      "time_s": 94.3
+    },
+    "MATH": {
+      "correct": 66,
+      "total": 100,
+      "acc": 66.0,
+      "time_s": 1056.6
+    },
+    "WinoGrande": {
+      "correct": 169,
+      "total": 200,
+      "acc": 84.5,
+      "time_s": 2966.6
+    },
+    "BBH": {
+      "correct": 66,
+      "total": 100,
+      "acc": 66.0,
+      "time_s": 1950.7
+    },
+    "HumanEval": {
+      "correct": 29,
+      "total": 30,
+      "acc": 96.67,
+      "time_s": 717.0
+    },
+    "Terminal": {
+      "correct": 49,
+      "total": 50,
+      "acc": 98.0,
+      "time_s": 462.4
+    },
+    "TermHard": {
+      "correct": 50,
+      "total": 50,
+      "acc": 100.0,
+      "time_s": 391.8
+    }
+  },
+  "overall": {
+    "correct": 1040,
+    "total": 1230,
+    "acc": 84.55,
+    "time_s": 9291.7
+  }
+}

@@ -49,11 +49,13 @@ class Journal:
 
 
 def recover(out_dir: str, status: str = "partial") -> list[str]:
-    """Finalize journals left by a crash. Returns recovered run ids."""
+    """Finalize journals left by a crash, at any nesting depth."""
     recovered = []
-    for path in sorted(glob.glob(os.path.join(out_dir, ".job-*.jsonl"))):
+    for path in sorted(glob.glob(os.path.join(out_dir, "**", ".job-*.jsonl"),
+                                 recursive=True)):
+        journal_dir = os.path.dirname(path)
         name = os.path.basename(path)[len(".job-"):-len(".jsonl")]
-        target_json = os.path.join(out_dir, f"run-{name}.json")
+        target_json = os.path.join(journal_dir, f"run-{name}.json")
         if os.path.exists(target_json):
             try:
                 os.unlink(path)
@@ -76,7 +78,7 @@ def recover(out_dir: str, status: str = "partial") -> list[str]:
         if not rows:
             continue
         tag = rows[0].get("tag", "recovered")
-        results.save(rows, out_dir, tag, name, meta={"recovered": True},
+        results.save(rows, journal_dir, tag, name, meta={"recovered": True},
                      status=status)
         try:
             os.unlink(path)

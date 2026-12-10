@@ -17,3 +17,4 @@ results/
 .perf-bench.lock
 .perf-bench.write.lock
 *.tmp
+web-server.log

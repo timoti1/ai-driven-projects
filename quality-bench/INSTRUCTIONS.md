@@ -98,6 +98,29 @@ Plus one timing file: `/work/time_<bench>.txt`, written at the very end via `_ti
 6. Run the **completion check** below; only proceed when it prints `OK`.
 7. Finish with `_time.py <bench> <start_epoch>` and stop working.
 
+### Staying alive: do not stop early (read this before your first command)
+
+Most failed runs on this harness failed here, not on knowledge. These are hard rules:
+
+1. **A failing command is normal and is never a reason to stop.** `cat` on a file that does
+   not exist yet, `import sympy` that is missing, a script of yours that raises — all of that is
+   expected. Read the error, adapt, run the next command. Never answer with prose because a
+   command failed.
+2. **While `_todo.py <bench>` reports remaining > 0, every turn you take must end with a tool
+   call.** Never finish a turn with only text — the session ends there and everything left
+   unanswered scores zero. The loop is: show a batch → answer it → show the next batch →
+   ... → `_todo.py` says 0 → `_time.py`.
+3. **Missing modules:** use plain Python (`int`, `fractions.Fraction`, `decimal.Decimal`,
+   `itertools`, `sympy` if present). Do not spend turns trying to install packages, and do not
+   stop because a module is absent.
+4. **`/work/solutions.py` does not exist at the start of HumanEval.** `cat` on it fails until
+   you create it: write the file first (all 30 function headers with bodies, or one at a time),
+   then `cat` it. A failed `cat` is not a reason to end the session.
+5. **Terminal tasks:** `out.txt` legitimately does not exist until you write it; `find` finding
+   nothing is normal at the start. Keep going through every task.
+6. **Do not stop to summarise, to ask questions, or to report progress.** There is nobody to
+   answer; the container is yours alone until the benchmark is complete.
+
 ### Completion check (mandatory before you finish)
 
 The seven text benchmarks — answer count must equal question count:

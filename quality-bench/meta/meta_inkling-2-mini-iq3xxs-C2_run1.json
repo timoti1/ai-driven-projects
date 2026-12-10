@@ -1,0 +1,6 @@
+{
+ "notes": "q4_0/q4_0, rea low/4096, 100k ctx",
+ "context_size": 200704,
+ "seed": 1234,
+ "model_file": "Inkling-2-Mini-UD-IQ3_XXS"
+}

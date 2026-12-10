@@ -39,7 +39,10 @@ def main() -> int:
         return 2
     cfg_path = config.find_config(args.config)
     cfg = config.load_config(cfg_path)
-    roots = args.results_root or [os.path.join(HERE, "results")]
+    # history roots: CLI flag, else config "roots", else the repo results dir
+    roots = args.results_root or cfg.get("roots") or [os.path.join(HERE, "results")]
+    roots = [r if os.path.isabs(r) else os.path.normpath(os.path.join(HERE, r))
+             for r in roots]
     app = App(cfg, cfg_path, roots, allow_remote=args.allow_remote,
               allow_literal_key=args.allow_literal_key,
               profile_dirs=args.profile_dir, max_sse_clients=args.max_sse_clients,

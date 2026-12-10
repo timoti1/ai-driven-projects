@@ -1,0 +1,5 @@
+{
+ "notes": "q4_0/q4_0, rea low/4096, 120k ctx",
+ "context_size": 120000,
+ "seed": 1234
+}

@@ -27,6 +27,19 @@ class LockTests(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(d, "run-crash.json")))
             self.assertFalse(os.path.exists(j.path))
 
+    def test_journal_recovery_nested(self):
+        with tempfile.TemporaryDirectory() as d:
+            nested = os.path.join(d, "experiment")
+            os.makedirs(nested)
+            j = journal.Journal(nested, "deep")
+            j.append({"tag": "t", "run_id": "deep", "test": "a", "phase": "p",
+                      "depth": 0, "metric": "m", "value": 1})
+            j.close()
+            recovered = journal.recover(d)
+            self.assertEqual(recovered, ["deep"])
+            self.assertTrue(os.path.isfile(os.path.join(nested, "run-deep.json")))
+            self.assertFalse(os.path.exists(j.path))
+
 
 if __name__ == "__main__":
     unittest.main()

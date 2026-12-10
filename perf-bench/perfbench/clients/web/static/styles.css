@@ -184,19 +184,40 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 }
 .dt-filter-btn.active, .dt-filter-btn:hover { color: var(--primary); }
 .dt-filter-popover {
-  position: fixed; z-index: 60; width: 286px; max-height: 360px;
-  padding: 12px; background: var(--surface); border: 1px solid var(--border);
+  position: fixed; z-index: 60; width: 360px;
+  max-height: min(70vh, 520px);
+  padding: 14px; background: var(--surface); border: 1px solid var(--border);
   border-radius: 10px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
 }
-.dt-filter-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
-.dt-filter-search { width: 100%; padding: 6px 8px; margin: 4px 0 8px; }
-.dt-filter-options { max-height: 190px; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.dt-filter-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.dt-filter-search { width: 100%; padding: 8px 10px; margin: 4px 0 8px; }
+.dt-filter-options {
+  flex: 1 1 auto; min-height: 120px; max-height: 400px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px; padding-right: 4px;
+}
 .dt-filter-options label {
-  display: flex; align-items: center; gap: 7px; margin: 0; font-size: 12px;
-  font-weight: 500; color: var(--text); white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis;
+  flex: none;  /* never shrink below the text: the list scrolls instead */
+  display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px;
+  font-weight: 500; color: var(--text); white-space: nowrap; line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; cursor: pointer;
+  padding: 3px 6px; border-radius: 6px;
 }
+.dt-filter-options label:hover { background: var(--surface-2); }
+.dt-filter-options input { width: auto; margin: 0; padding: 0; height: auto; }
+.dt-filter-title, .dt-filter-search, .dt-filter-actions { flex: none; }
 .dt-filter-options input { width: auto; margin: 0; }
 .dt-filter-actions { display: flex; gap: 6px; margin-top: 8px; }
 .dt-wrap { white-space: normal; word-break: break-word; }
+
+/* modal editor dialog */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 70; background: rgba(16, 24, 40, .45);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 56px 16px; overflow: auto;
+}
+.modal-card { width: min(620px, 100%); margin: 0; }
+.modal-card textarea { min-height: 220px; font-family: var(--mono); font-size: 12px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.config-editor { min-height: 300px; font-family: var(--mono); font-size: 12px; }
 .dt-filter-btn svg { width: 12px; height: 12px; fill: currentColor; display: inline-block; vertical-align: -1px; }

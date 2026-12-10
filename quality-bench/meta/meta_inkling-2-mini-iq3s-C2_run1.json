@@ -1,0 +1,6 @@
+{
+ "notes": "b2048, ub256, no draft, rea medium/4096, Q8_0/Q8_0, 100k ctx",
+ "context_size": 200704,
+ "seed": 1234,
+ "model_file": "Inkling-2-Mini-GSQ-RCO-IQ3_S"
+}

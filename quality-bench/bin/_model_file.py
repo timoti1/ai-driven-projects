@@ -6,7 +6,7 @@ import json, os, re, sys
 mid, cfg_path = sys.argv[1], sys.argv[2]
 
 def stem(path):
-    s = re.sub(r"\.gguf$", "", os.path.basename(path), flags=re.I)
+    s = re.sub(r"\.(gguf|strata|safetensors)$", "", os.path.basename(path), flags=re.I)
     return re.sub(r"-\d{5}-of-\d{5}$", "", s)
 
 def model_in_cmd(block):
@@ -21,7 +21,7 @@ def model_in_cmd(block):
             return None
         for i, a in enumerate(args):
             if a in ("--native", "--model", "--gguf") and i + 1 < len(args):
-                if args[i + 1].lower().endswith(".gguf"):
+                if args[i + 1].lower().endswith((".gguf", ".strata")):
                     return args[i + 1]
     return None
 

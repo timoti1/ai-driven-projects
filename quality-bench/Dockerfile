@@ -2,6 +2,7 @@ FROM node:24-bookworm-slim
 # shell tools needed by terminal benchmark tasks
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 jq git mawk xz-utils unzip ca-certificates \
+      python3-sympy python3-numpy python3-scipy \
     && rm -rf /var/lib/apt/lists/*
 RUN npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 WORKDIR /bench

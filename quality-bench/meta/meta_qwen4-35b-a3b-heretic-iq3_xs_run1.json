@@ -1,0 +1,7 @@
+{
+ "notes": "q8_0/q8_0 120k",
+ "context_size": 120000,
+ "seed": 1234,
+ "model_file": "Qwen4-35B-A3B-Heretic-IQ3_XS",
+ "compactions": 3
+}

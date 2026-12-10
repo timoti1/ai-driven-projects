@@ -6,6 +6,7 @@ import glob
 import json
 import mimetypes
 import os
+import re
 import secrets
 import subprocess
 import sys
@@ -203,6 +204,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self._dispatch("POST")
 
+    def do_PUT(self):
+        self._dispatch("PUT")
+
+    def do_DELETE(self):
+        self._dispatch("DELETE")
+
     def do_HEAD(self):
         self._dispatch("GET")
 
@@ -250,7 +257,18 @@ class Handler(BaseHTTPRequestHandler):
                                                     self.app.ui_settings_path))
         if method == "GET" and parts == ["targets"]:
             return self._send(200, {"targets": [
-                {"name": k, **v} for k, v in self.app.presets.items()]})
+                {"name": k, **v} for k, v in self.app.presets.items()],
+                "path": self._preset_path()})
+        if method == "PUT" and parts == ["targets"]:
+            return self._send(200, self._save_presets(self._body()))
+        if method == "POST" and parts == ["suites"]:
+            return self._send(201, self._create_suite(self._body()))
+        if method == "PUT" and len(parts) == 2 and parts[0] == "suites":
+            return self._send(200, self._save_suite(parts[1], self._body()))
+        if method == "DELETE" and len(parts) == 2 and parts[0] == "suites":
+            return self._send(200, self._delete_suite(parts[1]))
+        if method == "PUT" and parts == ["config"]:
+            return self._send(200, self._save_config(self._body()))
         if method == "GET" and parts == ["suites"]:
             return self._send(200, {"suites": self._suites()})
         if method == "GET" and len(parts) == 2 and parts[0] == "suites":
@@ -316,6 +334,87 @@ class Handler(BaseHTTPRequestHandler):
                                     "recovered": self.app.recovered,
                                     "roots": self._roots()})
         return self._error(404, "not_found", f"unknown endpoint {path}")
+
+    # ---- editable artifacts ---------------------------------------------
+    def _preset_path(self) -> str:
+        """File that preset edits are written to (always targets.json)."""
+        configured = self.app.cfg.get("presets")
+        if configured:
+            return os.path.abspath(str(configured))
+        return os.path.join(HERE, "presets", "targets.json")
+
+    def _save_presets(self, body: dict) -> dict:
+        presets = body.get("presets")
+        if not isinstance(presets, dict):
+            raise ValueError("presets must be an object of name -> target")
+        for name, value in presets.items():
+            if not str(name).strip() or not isinstance(value, dict):
+                raise ValueError(f"preset '{name}' must be a non-empty name and an object")
+        path = self._preset_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        results.write_json_atomic(path, presets)
+        self.app.presets = presets
+        return {"saved": path, "presets": presets}
+
+    def _suite_path(self, name: str) -> str:
+        name = os.path.basename(str(name or "").strip())
+        if name.endswith(".json"):
+            name = name[:-len(".json")]
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name or ""):
+            raise ValueError("invalid suite name")
+        return os.path.join(HERE, "tests", name + ".json")
+
+    def _check_suite_data(self, data) -> dict:
+        if not isinstance(data, dict) or not isinstance(data.get("cases"), dict):
+            raise ValueError("suite must be an object with a 'cases' object")
+        return data
+
+    def _create_suite(self, body: dict) -> dict:
+        path = self._suite_path(body.get("name", ""))
+        data = self._check_suite_data(body.get("data"))
+        if os.path.exists(path):
+            raise ValueError(f"suite already exists: {os.path.basename(path)}")
+        results.write_json_atomic(path, data)
+        return {"saved": path, "suite": self._suite(os.path.basename(path)[:-5])}
+
+    def _save_suite(self, name: str, body: dict) -> dict:
+        path = self._suite_path(name)
+        results.write_json_atomic(path, self._check_suite_data(body.get("data")))
+        return {"saved": path, "suite": self._suite(os.path.basename(path)[:-5])}
+
+    def _delete_suite(self, name: str) -> dict:
+        from perfbench import options
+        base = os.path.basename(str(name or "")).removesuffix(".json")
+        if base in options.BUILTIN_TESTS:
+            raise ValueError(f"'{base}' is a built-in suite and cannot be deleted")
+        path = self._suite_path(base)
+        if not os.path.isfile(path):
+            raise FileNotFoundError("suite not found")
+        os.unlink(path)
+        return {"deleted": path}
+
+    def _unmask(self, old, new):
+        """Keep existing secrets when a redacted '***' value is saved back."""
+        if new == "***" and old is not None:
+            return old
+        if isinstance(old, dict) and isinstance(new, dict):
+            return {k: self._unmask(old.get(k), v) for k, v in new.items()}
+        if isinstance(old, list) and isinstance(new, list):
+            return [self._unmask(o, n) if isinstance(n, (dict, list)) else n
+                    for o, n in zip(old, new)] if len(old) == len(new) else new
+        return new
+
+    def _save_config(self, body: dict) -> dict:
+        values = body.get("values")
+        if not isinstance(values, dict):
+            raise ValueError("config values must be an object")
+        values = self._unmask(self.app.cfg, values)
+        path = self.app.config_path or os.path.join(HERE, "perf-bench.json")
+        results.write_json_atomic(path, values)
+        self.app.config_path = path
+        self.app.cfg = config.load_config(path)
+        self.app.presets = config.load_presets(self.app.cfg, HERE)
+        return {"saved": path, "values": _redact(self.app.cfg)}
 
     # ---- data helpers ----------------------------------------------------
     def _health(self) -> dict:

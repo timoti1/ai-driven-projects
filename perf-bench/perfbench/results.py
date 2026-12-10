@@ -12,7 +12,7 @@ from perfbench import locking
 
 FIELDS = ["ts", "tag", "run_id", "target", "model", "test", "phase", "depth",
           "metric", "value", "first_token_s", "detail", "gpu_delta_mb",
-          "repeat", "variant", "engine"]
+          "repeat", "variant", "engine", "started_at", "finished_at"]
 
 SCHEMA_VERSION = 2
 

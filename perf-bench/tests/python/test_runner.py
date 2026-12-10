@@ -1,3 +1,5 @@
+import glob
+import json
 import os
 import sys
 import tempfile
@@ -37,6 +39,33 @@ class RunnerTests(unittest.TestCase):
             metrics = {r["metric"] for r in result["rows"]}
             self.assertIn("prefill_tps", metrics)
             self.assertIn("decode_tps", metrics)
+
+    def test_rows_carry_started_and_finished(self):
+        with FakeServer() as fs, tempfile.TemporaryDirectory() as d:
+            p = plan.build({"targets": [f"127.0.0.1:{fs.port}"], "model": "fake-model",
+                            "tests": ["prefill"], "out": d,
+                            "pp_sizes": [8], "repeat": 1}, {}, {}, root=HERE)
+            result = runner.execute(p, CollectingReporter(), client="test")
+            for row in result["rows"]:
+                self.assertTrue(row["started_at"])
+                self.assertTrue(row["finished_at"])
+                self.assertLessEqual(row["started_at"], row["finished_at"])
+
+    def test_failed_run_is_saved_to_history(self):
+        with FakeServer() as fs, tempfile.TemporaryDirectory() as d:
+            suite = os.path.join(d, "broken-suite.json")
+            with open(suite, "w", encoding="utf-8") as f:
+                f.write(json.dumps({"cases": {"bad": {"type": "no-such-type"}}}))
+            p = plan.build({"targets": [f"127.0.0.1:{fs.port}"], "model": "fake-model",
+                            "tests": [suite], "out": d, "repeat": 1}, {}, {},
+                           root=HERE)
+            with self.assertRaises(SystemExit):
+                runner.execute(p, CollectingReporter(), client="test")
+            entries, warnings = history.History([d]).scan()
+            self.assertEqual(warnings, [])
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["status"], "failed")
+            self.assertFalse(glob.glob(os.path.join(d, ".job-*.jsonl")))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+{
+ "notes": "rea=low",
+ "context_size": 150000,
+ "seed": 1234,
+ "model_file": "Swift-Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S"
+}

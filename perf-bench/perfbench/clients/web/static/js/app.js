@@ -56,6 +56,31 @@ function toast(msg, bad = false) {
   el.style.background = bad ? '#b91c1c' : '#18181b';
   clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, 5000);
 }
+
+function openModal(title, bodyHtml, onSubmit) {
+  closeModal();
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-backdrop';
+  wrap.innerHTML = `<div class="card modal-card">
+    <div class="card-head"><h2 style="margin:0">${esc(title)}</h2>
+      <button class="btn btn-sm" type="button" data-close aria-label="Close">✕</button></div>
+    <form id="modal-form">${bodyHtml}
+      <div class="modal-actions"><button type="button" class="btn" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button></div></form></div>`;
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => {
+    if (e.target === wrap || e.target.closest('[data-close]')) closeModal();
+  });
+  const form = wrap.querySelector('#modal-form');
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    try { await onSubmit(new FormData(form), wrap); }
+    catch (err) { toast(err.message, true); }
+  };
+  wrap.querySelector('input, select, textarea')?.focus();
+  return { wrap, form };
+}
+function closeModal() { document.querySelector('.modal-backdrop')?.remove(); }
 function status(msg) { $('#status-message').textContent = msg; }
 function fmtDepth(v) { return v === 0 || v === '0' ? '0' : String(v ?? '—'); }
 function badge(text, kind = '') { return `<span class="badge ${kind}">${esc(text)}</span>`; }
@@ -169,8 +194,49 @@ function runForm() {
       <p class="muted" id="live-meta"></p>
       <div class="log" id="live-log" aria-live="polite"></div>
       <h3 style="margin-top:14px">Rows</h3>
-      <div style="max-height:260px;overflow:auto"><table><thead><tr><th>test</th><th>phase</th><th>depth</th><th>metric</th><th>value</th></tr></thead><tbody id="live-rows"></tbody></table></div>
+      <div id="live-rows-table"></div>
     </div>`;
+}
+
+const LIVE_ROW_COLS = [
+  { key: 'phase', label: 'Phase', value: r => r.phase },
+  { key: 'depth', label: 'Depth', numeric: true, value: r => r.depth,
+    render: r => esc(fmtDepth(r.depth)) },
+  { key: 'metric', label: 'Metric', value: r => r.metric },
+  { key: 'value', label: 'Value', numeric: true, value: r => r.value,
+    render: r => num(r.value) },
+  { key: 'started', label: 'Started', value: r => r.started_at || '',
+    render: r => esc(formatWhen(r.started_at)), cellClass: 'muted' },
+  { key: 'finished', label: 'Finished', value: r => r.finished_at || '',
+    render: r => esc(formatWhen(r.finished_at)), cellClass: 'muted' },
+  { key: 'detail', label: 'Detail', value: r => r.detail,
+    title: r => r.detail || '', render: r => esc(r.detail || ''), cellClass: 'dt-wrap' },
+  { key: 'test', label: 'Test', value: r => r.test, render: r => esc(r.test) },
+];
+const LIVE_ROW_DEFAULTS = ['phase', 'depth', 'metric', 'value', 'started', 'finished'];
+
+function mountLiveRows() {
+  state.liveTable = new DataTable({
+    key: 'live-rows', columns: LIVE_ROW_COLS, rows: [],
+    defaultColumns: LIVE_ROW_DEFAULTS, minWidth: 700, pageSize: 30,
+    emptyText: 'No rows yet.',
+    getPrefs: (key, defaults) => tablePrefs(key, defaults),
+    savePrefs: (key, patch) => setTablePrefs(key, patch),
+  });
+  state.liveTable.mount($('#live-rows-table'));
+}
+
+function fmtElapsed(s) {
+  return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+}
+
+function updateLiveMeta() {
+  const el = $('#live-meta');
+  if (!el) return;
+  const rows = state.liveTable ? state.liveTable.rows.length : 0;
+  const total = state.liveTotal || 0;
+  const elapsed = state.liveT0 ? Math.max(0, Math.round((Date.now() - state.liveT0) / 1000)) : 0;
+  el.textContent = `stages: ${rows}${total ? ` / ${total}` : ''} | elapsed: ${fmtElapsed(elapsed)}`;
 }
 
 function readRunForm() {
@@ -262,7 +328,13 @@ function startLive(res) {
   $('#live-panel').classList.remove('hidden');
   $('#live-title').textContent = `Running ${res.run_id}`;
   $('#live-log').textContent = '';
-  $('#live-rows').innerHTML = '';
+  mountLiveRows();
+  $('#live-progress').style.width = '0%';
+  state.liveTotal = 0;
+  state.liveT0 = Date.now();
+  clearInterval(state.liveTicker);
+  state.liveTicker = setInterval(updateLiveMeta, 1000);
+  updateLiveMeta();
   $('#connection').textContent = 'live';
   $('#cancel').onclick = async () => {
     try { await api(`/api/jobs/${res.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
@@ -275,9 +347,13 @@ function startLive(res) {
   es.addEventListener('row', ev => appendRow(JSON.parse(ev.data).row));
   es.addEventListener('progress', ev => {
     const d = JSON.parse(ev.data);
-    $('#live-meta').textContent = `rows: ${d.rows ?? 0} | cases: ${d.cases_done ?? 0}`;
-    const pct = d.cases_total ? Math.min(100, (d.cases_done / d.cases_total) * 100) : Math.min(100, (d.rows || 0) * 4);
+    state.liveTotal = d.cases_total || state.liveTotal || 0;
+    const done = d.cases_done ?? d.rows ?? 0;
+    const pct = state.liveTotal
+      ? Math.min(100, (done / state.liveTotal) * 100)
+      : Math.min(95, done * 4);
     $('#live-progress').style.width = `${pct}%`;
+    updateLiveMeta();
   });
   es.addEventListener('status', ev => { const d = JSON.parse(ev.data); status(d.status); });
   es.addEventListener('done', ev => {
@@ -298,9 +374,12 @@ function appendRow(r) {
   $('#live-rows').appendChild(tr);
 }
 function finishLive(statusText, rows) {
+  clearInterval(state.liveTicker);
+  $('#live-progress').style.width = '100%';
   $('#connection').textContent = 'idle';
   $('#active-job').hidden = true;
   $('#live-title').textContent = `${statusText}${rows != null ? ` · ${rows} rows` : ''}`;
+  updateLiveMeta();
   status(statusText);
 }
 
@@ -546,7 +625,9 @@ function loadView() {
 }
 
 function targetsView() {
-  $('#main').innerHTML = `<div class="page-head"><div><h1>Targets</h1><p>Presets from the presets file. Use fills the run form; Check models calls the live API.</p></div></div>
+  $('#main').innerHTML = `<div class="page-head"><div><h1>Targets</h1>
+    <p>Presets saved in <code>presets/targets.json</code>. Edits apply to the running server and persist across restarts.</p></div>
+    <div class="row" style="flex:0 0 auto"><button class="btn btn-primary" id="add-target" type="button">Add target</button></div></div>
     <div class="card" id="targets-table"></div>`;
   const rows = state.targets.map(t => ({ ...t, model_short: shortModel(t.model) }));
   const columns = [
@@ -558,7 +639,10 @@ function targetsView() {
       title: r => r.model || '', render: r => `<span title="${esc(r.model || '')}">${esc(r.model_short)}</span>` },
     { key: 'api_key_env', label: 'Key env', value: r => r.api_key_env || '—', render: r => esc(r.api_key_env || '—') },
     { key: 'action', label: '', filter: false, sortable: false, always: true,
-      render: r => `<button class="btn btn-sm use-target" data-name="${esc(r.name)}" type="button">Use</button>` },
+      render: r => `<div class="row" style="gap:6px;flex-wrap:nowrap">
+        <button class="btn btn-sm use-target" data-name="${esc(r.name)}" type="button">Use</button>
+        <button class="btn btn-sm edit-target" data-name="${esc(r.name)}" type="button">Edit</button>
+        <button class="btn btn-sm btn-danger del-target" data-name="${esc(r.name)}" type="button">Delete</button></div>` },
   ];
   new DataTable({
     key: 'targets', columns, rows, minWidth: 700, pageSize: 30,
@@ -567,22 +651,132 @@ function targetsView() {
     savePrefs: (key, patch) => setTablePrefs(key, patch),
   }).mount($('#targets-table'));
   $('#targets-table').addEventListener('click', (e) => {
-    const btn = e.target.closest('.use-target');
-    if (!btn) return;
-    const t = state.targets.find(x => x.name === btn.dataset.name);
-    if (!t) return;
-    location.hash = '#/run';
-    setTimeout(() => {
-      const set = (n, v) => { const el = $(`#f-${n}`); if (el && v != null) el.value = v; };
-      set('host', t.host); set('port', t.port); set('scheme', t.scheme || 'http'); set('path_prefix', t.path_prefix || '');
-      set('api_key_env', t.api_key_env || ''); setModelOptions($('#f-model'), [], t.model || '');
-    }, 30);
+    const use = e.target.closest('.use-target');
+    if (use) {
+      const t = state.targets.find(x => x.name === use.dataset.name);
+      if (!t) return;
+      location.hash = '#/run';
+      setTimeout(() => {
+        const set = (n, v) => { const el = $(`#f-${n}`); if (el && v != null) el.value = v; };
+        set('host', t.host); set('port', t.port); set('scheme', t.scheme || 'http'); set('path_prefix', t.path_prefix || '');
+        set('api_key_env', t.api_key_env || ''); setModelOptions($('#f-model'), [], t.model || '');
+      }, 30);
+      return;
+    }
+    const edit = e.target.closest('.edit-target');
+    if (edit) {
+      const t = state.targets.find(x => x.name === edit.dataset.name);
+      if (t) editTargetModal(t.name, t);
+    }
+    const del = e.target.closest('.del-target');
+    if (del && confirm(`Delete target preset '${del.dataset.name}'?`)) {
+      const map = targetsMap();
+      delete map[del.dataset.name];
+      savePresets(map).then(refreshTargets);
+    }
+  });
+  $('#add-target').onclick = () => editTargetModal('', {});
+}
+
+function targetsMap() {
+  const map = {};
+  for (const t of state.targets) {
+    map[t.name] = Object.fromEntries(Object.entries(t).filter(([k]) =>
+      !['name', 'model_short'].includes(k)));
+  }
+  return map;
+}
+
+function editTargetModal(oldName, t) {
+  const v = (k) => esc(t[k] ?? '');
+  openModal(oldName ? `Edit target: ${oldName}` : 'Add target', `
+    <div class="row form-grid">
+      ${field('t-name', 'Name', 'text', oldName)}
+      ${field('t-host', 'Host', 'text', v('host'), 'required')}
+      ${field('t-port', 'Port', 'number', v('port') || 8080)}
+      ${field('t-scheme', 'Scheme', 'text', v('scheme') || 'http')}
+      ${field('t-path_prefix', 'Path prefix', 'text', v('path_prefix'))}
+      ${field('t-model', 'Model id', 'text', v('model'))}
+      ${field('t-api_key_env', 'API key env var', 'text', v('api_key_env'))}
+    </div>`, async (fd) => {
+    const name = String(fd.get('t-name') || '').trim();
+    if (!name) throw new Error('name is required');
+    const map = targetsMap();
+    if (oldName && oldName !== name) delete map[oldName];
+    map[name] = Object.fromEntries(['host', 'port', 'scheme', 'path_prefix', 'model', 'api_key_env']
+      .map(k => [k, String(fd.get('t-' + k) || '').trim()])
+      .filter(([, val]) => val !== ''));
+    if (map[name].port) map[name].port = Number(map[name].port);
+    await savePresets(map);
+    closeModal();
+    await refreshTargets();
+    toast(`saved '${name}'`);
   });
 }
 
+async function savePresets(map) {
+  await api('/api/targets', { method: 'PUT', body: JSON.stringify({ presets: map }) });
+}
+
+async function refreshTargets() {
+  state.targets = (await api('/api/targets')).targets || [];
+  targetsView();
+}
+
 function suitesView() {
-  $('#main').innerHTML = `<div class="page-head"><div><h1>Suites</h1><p>Definitions from tests/*.json. Files are the source of truth.</p></div></div>
-    ${state.suites.map(s => `<div class="card"><div class="card-head"><h2 style="margin:0">${esc(s.name)}</h2><span class="muted">${esc(s.path)}</span></div><p>${esc(s.description)}</p><pre>${esc(JSON.stringify(s.cases, null, 2))}</pre></div>`).join('')}`;
+  $('#main').innerHTML = `<div class="page-head"><div><h1>Suites</h1>
+    <p>Definitions from tests/*.json. Edits are saved to the file and used by every client.</p></div>
+    <div class="row" style="flex:0 0 auto"><button class="btn btn-primary" id="add-suite" type="button">New suite</button></div></div>
+    ${state.suites.map(s => `<div class="card" data-suite="${esc(s.name)}">
+      <div class="card-head"><h2 style="margin:0">${esc(s.name)}</h2>
+        <span class="row" style="flex:0 0 auto;gap:6px">
+          <button class="btn btn-sm edit-suite" type="button">Edit</button>
+          <button class="btn btn-sm btn-danger del-suite" type="button">Delete</button>
+          <span class="muted">${esc(s.path)}</span></span></div>
+      <p>${esc(s.description)}</p>
+      <pre data-view>${esc(JSON.stringify({ description: s.description, cases: s.cases }, null, 2))}</pre></div>`).join('')}`;
+  $('#add-suite').onclick = () => editSuiteModal('', { description: '', cases: {} });
+  $('#main').querySelectorAll('[data-suite]').forEach(card => {
+    const name = card.dataset.suite;
+    const suite = state.suites.find(s => s.name === name);
+    card.querySelector('.edit-suite').onclick = () =>
+      editSuiteModal(name, { description: suite.description, cases: suite.cases });
+    card.querySelector('.del-suite').onclick = async () => {
+      if (!confirm(`Delete suite '${name}'? This removes tests/${name}.json.`)) return;
+      try { await api(`/api/suites/${encodeURIComponent(name)}`, { method: 'DELETE' });
+        await refreshSuites(); toast(`deleted '${name}'`); }
+      catch (e) { toast(e.message, true); }
+    };
+  });
+}
+
+function editSuiteModal(oldName, data) {
+  openModal(oldName ? `Edit suite: ${oldName}` : 'New suite', `
+    ${oldName ? '' : field('s-name', 'Suite name (file tests/<name>.json)', 'text', '', 'required pattern="[A-Za-z0-9][A-Za-z0-9._-]*"')}
+    ${field('s-desc', 'Description', 'text', data.description || '')}
+    <div class="field"><label for="s-cases">Cases (JSON)</label>
+    <textarea id="s-cases" spellcheck="false">${esc(JSON.stringify(data.cases, null, 2))}</textarea></div>`,
+  async (fd) => {
+    let cases;
+    try { cases = JSON.parse(fd.get('s-cases')); } catch { throw new Error('cases is not valid JSON'); }
+    if (!cases || typeof cases !== 'object' || Array.isArray(cases)) throw new Error('cases must be a JSON object');
+    const body = { data: { description: String(fd.get('s-desc') || ''), cases } };
+    if (oldName) {
+      await api(`/api/suites/${encodeURIComponent(oldName)}`, { method: 'PUT', body: JSON.stringify(body) });
+    } else {
+      const name = String(fd.get('s-name') || '').trim();
+      if (!name) throw new Error('name is required');
+      await api('/api/suites', { method: 'POST', body: JSON.stringify({ name, ...body }) });
+    }
+    closeModal();
+    await refreshSuites();
+    toast('suite saved');
+  });
+}
+
+async function refreshSuites() {
+  state.suites = (await api('/api/suites')).suites || [];
+  suitesView();
 }
 function resetUiSettings() {
   if (!confirm('Reset all table layouts for this user?')) return;
@@ -597,14 +791,28 @@ function resetUiSettings() {
 function settingsView() {
   $('#main').innerHTML = `<div class="page-head"><div><h1>Settings</h1><p>Resolved configuration and storage paths. Edit the files on disk; the server reads them at startup.</p></div>
     <button class="btn" id="reset-ui">Reset table layout</button></div>
-    <div class="card"><div class="card-head"><h2 style="margin:0">Configuration file</h2><span class="muted">${esc(state.config.path || 'not found')}</span></div>
-      <pre>${esc(JSON.stringify(state.config.values, null, 2))}</pre></div>
+    <div class="card"><div class="card-head"><h2 style="margin:0">Configuration file</h2>
+      <span class="muted">${esc(state.config.path || 'not found — saving creates perf-bench.json in the repo')}</span></div>
+      <textarea id="cfg-edit" class="config-editor" spellcheck="false">${esc(JSON.stringify(state.config.values, null, 1))}</textarea>
+      <div class="modal-actions"><button class="btn btn-primary" id="cfg-save" type="button">Save configuration</button></div></div>
     <div class="card"><h2>Effective form defaults</h2><pre>${esc(JSON.stringify(state.config.defaults, null, 2))}</pre></div>
     <div class="card"><h2>History roots</h2><pre>${esc(JSON.stringify(state.config.roots, null, 2))}</pre></div>
     <div class="card"><div class="card-head"><h2 style="margin:0">UI preferences</h2><span class="muted">${esc(state.config.ui_settings || 'not configured')}</span></div>
       <pre>${esc(JSON.stringify(state.uiSettings, null, 2))}</pre></div>
     <div class="card"><h2>Profiles</h2><pre>${esc(JSON.stringify(state.config.profiles, null, 2))}</pre></div>`;
   $('#reset-ui').onclick = resetUiSettings;
+  $('#cfg-save').onclick = async () => {
+    let values;
+    try { values = JSON.parse($('#cfg-edit').value); } catch { return toast('configuration is not valid JSON', true); }
+    if (!values || typeof values !== 'object' || Array.isArray(values)) return toast('configuration must be a JSON object', true);
+    try {
+      const r = await api('/api/config', { method: 'PUT', body: JSON.stringify({ values }) });
+      state.config = await api('/api/config');
+      state.targets = (await api('/api/targets')).targets || [];
+      toast(`saved ${r.saved} — applies to new runs after reload`);
+      settingsView();
+    } catch (e) { toast(e.message, true); }
+  };
 }
 
 function aboutView() {

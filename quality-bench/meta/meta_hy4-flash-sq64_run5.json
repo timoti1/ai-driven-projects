@@ -1,0 +1,6 @@
+{
+ "notes": "hy4 SQ-64, 2 GPUs layer-split 22GiB, 80k ctx, kv q8, dfly2 K=7, thinking high",
+ "context_size": 81920,
+ "seed": 1234,
+ "model_file": "Hy4-Flash-SQ-64"
+}

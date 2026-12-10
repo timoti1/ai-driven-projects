@@ -1,0 +1,5 @@
+{
+ "notes": "strata sq10, effort none, 120k ctx, warmed",
+ "context_size": 120000,
+ "seed": 1234
+}

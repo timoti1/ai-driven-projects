@@ -35,6 +35,10 @@ from perfbench import prompt as prompt_mod
 from perfbench import results as results_mod
 from perfbench import util
 
+# results land in the repo's results dir regardless of the current directory,
+# so the web history sees terminal runs too
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 
 class GpuSampler:
     """Poll a vendor CLI during measurement so every result carries its own proof.
@@ -575,7 +579,7 @@ def run(spec_path, args):
     else:
         out = mode_probe(spec, args, rows)
     if rows:
-        out_dir = args.out or "results"
+        out_dir = args.out or os.path.join(HERE, "results")
         run_id = results_mod.new_run_id(out_dir)
         jpath, cpath = results_mod.save(
             rows, out_dir, args.tag or args.mode, run_id,

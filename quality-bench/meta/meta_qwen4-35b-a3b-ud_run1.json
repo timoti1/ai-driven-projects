@@ -1,0 +1,6 @@
+{
+ "notes": "q8_0/q8_0, rea middle/8192, 200k",
+ "context_size": 200000,
+ "seed": 1234,
+ "model_file": "Qwen4-35B-A3B-UD-IQ4_XS"
+}

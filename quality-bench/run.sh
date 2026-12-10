@@ -9,6 +9,7 @@ MODEL="${1:?Usage: ./run.sh MODEL [RUN_ID] [NOTE] [SEED]}"   # bare model id or 
 # OpenCode Console example (personal API key, OpenAI-compatible): BENCH_HOST=opencode.ai BENCH_PORT=443 BENCH_SCHEME=https BENCH_PATH_PREFIX=/inference/openai BENCH_API_KEY_ENV=OPENCODE_API_KEY BENCH_API=openai-completions ./run.sh deepseek-v4.1-flash
 RUN_ID="${2:-$(date +%Y%m%d-%H%M%S)}"                 # timestamp by default so parallel campaigns never collide
 NOTE="${3:-}"                                          # free text -> meta_<RUN_NAME>.json (Note column of compare/report)
+RETRIES="${BENCH_RETRIES:-2}"                           # extra attempts per bench when a model stops early
 SEED="${4-${BENCH_SEED:-1234}}"                       # generation seed -> samplingParams.seed (needs a server that honors seed); default 1234, pass "" to disable
 if [[ -n "$SEED" && ! "$SEED" =~ ^[0-9]+$ ]]; then echo "!! seed must be an integer, got: $SEED" >&2; exit 1; fi
 
@@ -256,8 +257,22 @@ for b in "${ORDER[@]}"; do
     echo "=== [$i/10] bench=$b ($N questions) — fresh container, clean context ===" >&2
     # keep the log of a previous attempt of this bench (retries must not truncate it)
     [ -f "$RUNDIR/pi_stream_$b.jsonl" ] && mv "$RUNDIR/pi_stream_$b.jsonl" "$RUNDIR/pi_stream_$b.attempt$(( $(ls "$RUNDIR"/pi_stream_$b.attempt*.jsonl 2>/dev/null | wc -l) + 1 )).jsonl"
-    if run_bench "$b" "$prompt"; then :; else FAILED+=("$b"); fi
-    [[ $b == terminal || $b == terminal_hard ]] && collect_terminal "$b"   # salvage even partial terminal work
+    # A model that stops early (a turn of prose instead of a tool call) ends the session, not the
+    # benchmark: relaunch that bench until it is complete, RETRIES times, telling it where it stopped.
+    attempt=0
+    while :; do
+        attempt=$((attempt + 1))
+        if run_bench "$b" "$prompt"; then :; else FAILED+=("$b"); fi
+        [[ $b == terminal || $b == terminal_hard ]] && collect_terminal "$b"   # salvage even partial terminal work
+        got="$(done_count "$b")"
+        [[ "$got" -ge "$N" ]] && break
+        if [[ "$attempt" -gt "$RETRIES" ]]; then
+            echo "   !! $b still incomplete after $attempt attempt(s): $got/$N" >&2
+            break
+        fi
+        echo "   !! $b incomplete ($got/$N) - relaunching, attempt $((attempt + 1)) of $((RETRIES + 1))" >&2
+        prompt="$prompt CONTINUE FROM WHERE THE LAST ATTEMPT STOPPED: it recorded $got of $N. Everything already recorded is locked - do not redo it. Start with _todo.py $b and keep taking tool calls, batch after batch, until the completion check prints OK. Ending a turn with text while questions remain scores the rest as zero."
+    done
 
 done
 

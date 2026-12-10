@@ -1,0 +1,6 @@
+{
+ "notes": "sq15 4.35bpw, effort none, budget 4096, retries+no-stop instructions+sympy",
+ "context_size": 120000,
+ "seed": 1234,
+ "model_file": "Inkling-2-Mini-SQ-15"
+}

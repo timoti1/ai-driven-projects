@@ -24,6 +24,14 @@ class WebTests(unittest.TestCase):
     def setUpClass(cls):
         cls.fake = FakeServer().__enter__()
         cls.tmp = tempfile.TemporaryDirectory()
+        import perfbench.clients.web.server as server_mod
+        cls._real_here = server_mod.HERE
+        server_mod.HERE = cls.tmp.name
+        os.makedirs(os.path.join(cls.tmp.name, "tests"), exist_ok=True)
+        os.makedirs(os.path.join(cls.tmp.name, "presets"), exist_ok=True)
+        import glob, shutil
+        for src in glob.glob(os.path.join(cls._real_here, "tests", "*.json")):
+            shutil.copy(src, os.path.join(cls.tmp.name, "tests", os.path.basename(src)))
         cls.app = App({}, None, [cls.tmp.name],
                       ui_settings_path=os.path.join(cls.tmp.name, "ui-settings.json"))
         cls.httpd = Server(("127.0.0.1", 0), Handler)
@@ -37,6 +45,8 @@ class WebTests(unittest.TestCase):
         cls.httpd.shutdown()
         cls.httpd.server_close()
         cls.fake.__exit__(None, None, None)
+        import perfbench.clients.web.server as server_mod
+        server_mod.HERE = cls._real_here
         cls.tmp.cleanup()
 
     def _req(self, path, method="GET", body=None, token=False, headers=None):
@@ -61,6 +71,63 @@ class WebTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             self._req("/api/plan", "POST", {"targets": ["x"]})
         self.assertEqual(ctx.exception.code, 403)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/api/targets", "PUT", {"presets": {}})
+        self.assertEqual(ctx.exception.code, 403)
+
+    def test_presets_round_trip(self):
+        code, body, _ = self._req("/api/targets", "PUT",
+                                  {"presets": {"box": {"host": "h", "port": 8080}}},
+                                  token=True)
+        self.assertEqual(code, 200)
+        self.assertIn("presets/targets.json", json.loads(body)["saved"])
+        _, body, _ = self._req("/api/targets")
+        names = [t["name"] for t in json.loads(body)["targets"]]
+        self.assertIn("box", names)
+        self.assertEqual(self.app.presets["box"]["host"], "h")
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/api/targets", "PUT", {"presets": [1]}, token=True)
+        self.assertEqual(ctx.exception.code, 400)
+
+    def test_suite_create_edit_delete(self):
+        code, body, _ = self._req("/api/suites", "POST",
+                                  {"name": "mine", "data": {"description": "d",
+                                                            "cases": {"c": {"type": "health"}}}},
+                                  token=True)
+        self.assertEqual(code, 201)
+        self.assertTrue(os.path.isfile(os.path.join(self.tmp.name, "tests", "mine.json")))
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/api/suites", "POST",
+                      {"name": "mine", "data": {"cases": {}}}, token=True)
+        self.assertEqual(ctx.exception.code, 400)
+        code, body, _ = self._req("/api/suites/mine", "PUT",
+                                  {"data": {"description": "d2", "cases": {"c": {"type": "prefill"}}}},
+                                  token=True)
+        self.assertEqual(code, 200)
+        _, body, _ = self._req("/api/suites/mine")
+        self.assertEqual(json.loads(body)["cases"]["c"]["type"], "prefill")
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/api/suites/mine", "PUT", {"data": {"oops": 1}}, token=True)
+        self.assertEqual(ctx.exception.code, 400)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/api/suites/..%2Fsecret", "DELETE", {}, token=True)
+        self.assertEqual(ctx.exception.code, 404)
+        code, body, _ = self._req("/api/suites/mine", "DELETE", {}, token=True)
+        self.assertEqual(code, 200)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp.name, "tests", "mine.json")))
+
+    def test_config_save_and_secret_unmask(self):
+        self.app.cfg = {"api_key": "real-secret", "repeat": 3}
+        self.app.config_path = None
+        code, body, _ = self._req("/api/config", "PUT",
+                                  {"values": {"api_key": "***", "repeat": 5}}, token=True)
+        self.assertEqual(code, 200)
+        saved = json.loads(body)
+        self.assertEqual(saved["saved"], os.path.join(self.tmp.name, "perf-bench.json"))
+        on_disk = json.load(open(saved["saved"]))
+        self.assertEqual(on_disk["api_key"], "real-secret")
+        self.assertEqual(on_disk["repeat"], 5)
+        self.assertEqual(saved["values"]["api_key"], "***")
 
     def test_plan_and_run_and_history(self):
         payload = {"targets": [f"127.0.0.1:{self.fake.port}"],

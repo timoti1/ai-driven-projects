@@ -20,7 +20,7 @@ def main():
     p.add_argument("--port", type=int, help="port the arms bind to (default from spec)")
     p.add_argument("--ready-timeout", dest="ready_timeout", type=int, help="seconds to wait for /health")
     p.add_argument("--timeout", type=int, default=1800, help="per-request timeout")
-    p.add_argument("--out", help="results dir (default ./results)")
+    p.add_argument("--out", help="results dir (default <repo>/results)")
     p.add_argument("--tag", help="label for summary grouping")
     args = p.parse_args()
     return ab.run(args.spec, args)

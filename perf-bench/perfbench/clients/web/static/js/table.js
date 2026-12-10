@@ -69,9 +69,13 @@ export class DataTable {
     this.emptyText = options.emptyText || 'No rows.';
     this.getPrefs = options.getPrefs || (() => ({}));
     this.savePrefs = options.savePrefs || (() => {});
+    this.defaultColumns = Array.isArray(options.defaultColumns) ? options.defaultColumns : null;
     this.prefs = this.getPrefs(this.key, this.columns.map(c => c.key));
     const stored = Array.isArray(this.prefs.columns) && this.prefs.columns.length
-      ? this.prefs.columns : this.columns.map(c => c.key);
+      ? this.prefs.columns
+      : (this.defaultColumns
+        ? this.columns.filter(c => c.always || this.defaultColumns.includes(c.key)).map(c => c.key)
+        : this.columns.map(c => c.key));
     this.visible = new Set(stored);
     this.columns.filter(c => c.always).forEach(c => this.visible.add(c.key));
     this.widths = { ...(this.prefs.widths || {}) };
@@ -280,12 +284,18 @@ export class DataTable {
     pop.innerHTML = `<div class="dt-filter-title">Filter: ${escapeHtml(col.label)}</div>
       <input class="dt-filter-search" type="search" placeholder="Type to filter values…" aria-label="Filter values">
       <div class="dt-filter-options">${values.map(v =>
-        `<label><input type="checkbox" value="${escapeHtml(v)}" ${selected.has(v) ? 'checked' : ''}> ${escapeHtml(v)}</label>`).join('') || '<p class="muted">No values</p>'}</div>
+        `<label title="${escapeHtml(v)}"><input type="checkbox" value="${escapeHtml(v)}" ${selected.has(v) ? 'checked' : ''}> ${escapeHtml(v)}</label>`).join('') || '<p class="muted">No values</p>'}</div>
       <div class="dt-filter-actions"><button class="btn btn-sm" type="button" data-all>Select all</button><button class="btn btn-sm" type="button" data-none>Clear</button></div>`;
     document.body.appendChild(pop);
     const rect = anchor.getBoundingClientRect();
-    pop.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 320)}px`;
-    pop.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 290))}px`;
+    const popHeight = pop.offsetHeight || 320;
+    let top = rect.bottom + 6;
+    if (top + popHeight > window.innerHeight - 8) {
+      // not enough space below: open upwards instead of squashing the list
+      top = Math.max(8, Math.min(rect.top - popHeight - 6, window.innerHeight - popHeight - 8));
+    }
+    pop.style.top = `${top}px`;
+    pop.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - pop.offsetWidth - 16))}px`;
     const update = () => {
       const set = new Set();
       pop.querySelectorAll('.dt-filter-options input:checked').forEach(cb => set.add(cb.value));

@@ -1,0 +1,6 @@
+{
+ "notes": "b4096, ub2048, mtp3, rea medium/4096, Q8_0/Q8_0, 130k ctx",
+ "context_size": 160000,
+ "seed": 1234,
+ "model_file": "Ternary-Bonsai-2.5-27B-Q2_0-mtp"
+}

@@ -8,7 +8,7 @@ import sys
 import time
 
 LOOP_LIMIT = 10       # same tool command OR assistant text this many times in a row
-IDLE_LIMIT = 15 * 60  # no stream event for this many seconds
+IDLE_LIMIT = 8 * 60   # no stream event for this many seconds (a 16k-token turn at 40 tok/s is ~7 min)
 
 
 def render(e):

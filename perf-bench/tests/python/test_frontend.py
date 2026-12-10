@@ -19,6 +19,9 @@ class FrontendContractTests(unittest.TestCase):
         with open(os.path.join(ROOT, "perfbench", "clients", "web", "static",
                                "index.html"), encoding="utf-8") as f:
             self.html = f.read()
+        with open(os.path.join(ROOT, "perfbench", "clients", "web", "static",
+                               "styles.css"), encoding="utf-8") as f:
+            self.css = f.read()
 
     def test_run_form_exposes_every_option(self):
         # dry_run is represented by the Preview plan button, which calls /api/plan.
@@ -39,6 +42,16 @@ class FrontendContractTests(unittest.TestCase):
                        "DETAIL_METRIC_COLS", "DETAIL_ROW_COLS",
                        "#f-l-host", "#f-ab-reps", "row form-grid"):
             self.assertIn(marker, self.js)
+
+    def test_live_rows_table_is_configurable(self):
+        for marker in ("LIVE_ROW_COLS", "LIVE_ROW_DEFAULTS", "mountLiveRows",
+                       "'started'", "'finished'"):
+            self.assertIn(marker, self.js)
+        self.assertIn("defaultColumns", self.table)
+
+    def test_filter_popover_is_scrollable(self):
+        self.assertIn(".dt-filter-options", self.css)
+        self.assertIn("overflow-y: auto", self.css)
 
     def test_no_external_assets(self):
         self.assertNotIn("http://", self.html)

@@ -1,0 +1,6 @@
+{
+ "notes": "q4_0/q4_0, 130k ctx",
+ "context_size": 130000,
+ "seed": 1234,
+ "model_file": "RadixArk_DaisyRose-27B-IQ3_XXS"
+}

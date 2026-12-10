@@ -1,0 +1,5 @@
+{
+ "notes": "opencode-go deepseek-v4.1-flash",
+ "context_size": 1048576,
+ "seed": 1234
+}

@@ -1,0 +1,11 @@
+runs/
+.stage/
+results/
+questions/
+truth/
+terminal_sandboxes/
+terminal_sandboxes_hard/
+__pycache__/
+*.log
+*.jsonl
+meta/

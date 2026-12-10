@@ -11,7 +11,7 @@ from perfbench.clients import HERE
 from perfbench.reporting import ConsoleReporter
 
 USAGE_NOTE = (
-    "Nothing to test: no target/model/tests were given and no config file was found.\n"
+    "Nothing to test: no target/model/tests were given and no usable config was found.\n"
     "Point --target/--host/--model at a server and pick tests, or create a config file\n"
     "(see config.example.json). Examples:\n"
     "  bench.py --host 127.0.0.1 --port 8080 --model my-model --tests prefill,decode\n"
@@ -88,7 +88,9 @@ def main(argv: list[str] | None = None) -> int:
 
     touched = [a for a in argv if not a.startswith("--list")
                and not a.startswith("--dry")]
-    if not cfg_path and not touched:
+    cfg_has_target = any(cfg.get(k) for k in
+                         ("targets", "target", "host", "model", "tests"))
+    if not touched and (not cfg_path or not cfg_has_target):
         parser.print_help()
         print("\n" + USAGE_NOTE)
         return 2
