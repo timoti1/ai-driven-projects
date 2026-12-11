@@ -1,6 +1,7 @@
 """Helpers: structured config reading (JSON, optional YAML), logging, GPU snapshots."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -89,6 +90,49 @@ def merge_gpu(rows, after, before):
                 if isinstance(v, dict) and isinstance(b, dict) and "used_mb" in v and "used_mb" in b:
                     deltas[k] = round(v["used_mb"] - b["used_mb"], 1)
             r["gpu_delta_mb"] = deltas
+
+
+SWAP_PARAM_LABELS = {
+    "spec-type": "draft",
+    "spec-draft-n-max": "max-n",
+    "batch-size": "batch",
+    "ubatch-size": "ubatch",
+    "ctx-size": "ctx",
+    "parallel": "parallel",
+    "n-gpu-layers": "ngl",
+    "threads": "threads",
+    "temp": "temp",
+}
+SWAP_PARAM_ORDER = ["draft", "max-n", "batch", "ubatch", "ctx"]
+
+
+def model_launch_params(config_path, model_name, limit=4) -> list[str]:
+    """Selected launch flags for a model in a llama-swap config.yml."""
+    if not config_path or not model_name:
+        return []
+    path = (config_path if os.path.basename(config_path).endswith((".yml", ".yaml"))
+            else os.path.join(config_path, "config.yml"))
+    if not os.path.isfile(path):
+        return []
+    try:
+        import yaml
+    except ImportError:
+        return []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            cfg = yaml.safe_load(fh) or {}
+    except OSError:
+        return []
+    entry = (cfg.get("models") or {}).get(model_name) or {}
+    cmd = str(entry.get("cmd") or "")
+    found = {}
+    for key, label in SWAP_PARAM_LABELS.items():
+        match = re.search(rf"--{re.escape(key)}[ =](\S+)", cmd)
+        if match:
+            found[label] = match.group(1)
+    ordered = [f"{label}={found[label]}" for label in SWAP_PARAM_ORDER
+               if label in found]
+    return ordered[:limit]
 
 
 # Applied at import so every entry point inherits UTF-8-safe console output.

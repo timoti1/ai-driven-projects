@@ -4,6 +4,7 @@ import re
 import statistics
 import subprocess
 import time
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -21,11 +22,15 @@ def corpus_tokens(n, chars_per_token=4):
 
 
 class Probe:
-    def __init__(self, base, api_key="", timeout=600, path_prefix=""):
+    def __init__(self, base, api_key="", timeout=600, path_prefix="",
+                 model="", config_dir=None):
         self.base = base.rstrip("/")
         self.api_key = api_key
         self.timeout = timeout
         self.path_prefix = path_prefix
+        self.model = model
+        self.config_dir = config_dir
+        self.model_info = ""
 
     def _post(self, path, body, stream=False):
         req = urllib.request.Request(self.base + self.path_prefix + path, data=json.dumps(body).encode(),
@@ -175,24 +180,43 @@ class Probe:
             util.die(f"unknown case type '{t}' in {suite}/{name}")
         return [r for r in rows if r]
 
+    def describe_model(self) -> str:
+        """Server-config summary of the selected model, resolved once per run."""
+        if self.model_info:
+            return self.model_info
+        summary = self.model
+        try:
+            data = json.load(urllib.request.urlopen(
+                self.base + self.path_prefix + "/props?model=" + urllib.parse.quote(self.model),
+                timeout=15))
+            ftype = str(data.get("model_ftype") or "")
+            slots = data.get("total_slots")
+            parts = []
+            if ftype:
+                parts.append(f"ftype={ftype.split(' - ')[0]}")
+            if slots:
+                parts.append(f"slots={slots}")
+        except Exception:
+            pass
+        try:
+            parts.extend(util.model_launch_params(self.config_dir, self.model))
+        except Exception:
+            pass
+        self.model_info = " ".join([summary] + parts)
+        return self.model_info
+
     def case_health(self, name, suite):
         t0 = time.time()
         try:
             r = urllib.request.urlopen(self.base + self.path_prefix + "/health", timeout=15)
-            ok, code = True, r.getcode()
+            ok = True
         except Exception:
-            ok, code = False, None
+            ok = False
         dt_h = time.time() - t0
-        t1 = time.time()
-        try:
-            r = urllib.request.urlopen(self.base + self.path_prefix + "/v1/models", timeout=15)
-            data = json.load(r)
-            ids = [m.get("id") for m in data.get("data", [])]
-        except Exception as e:
-            ids, err = [], str(e)
+        detail = self.describe_model()
         return {"test": suite + "/" + name, "phase": "health", "depth": 0,
                 "metric": "health_ok", "value": 1 if ok else 0,
-                "detail": f"code={code} health_s={dt_h:.3f} models={','.join(ids[:8])[:180]}"}
+                "detail": f"health_s={dt_h:.3f} model={detail}"}
 
     def case_prefill(self, name, suite, model, tokens, spec):
         cpt = spec.get("chars_per_token", 4)

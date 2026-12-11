@@ -91,7 +91,9 @@ def execute(plan, reporter: Reporter | None = None, cancel_event=None,
                         if target.get("api_key_env") else "")
                     probe = engine.Probe(
                         target["base"], key, plan.timeout,
-                        target.get("path_prefix") or "")
+                        target.get("path_prefix") or "",
+                        target.get("model", ""),
+                        target.get("llama_swap_dir") or "")
                     reporter.log(f"target {probe.base} model={target.get('model', '')}")
                     gpu_before = util.gpu_snapshot(plan.gpu)
                     for suite in plan.suites:

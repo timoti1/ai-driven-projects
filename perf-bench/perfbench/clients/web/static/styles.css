@@ -177,7 +177,17 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .dt-pages .btn { padding: 4px 8px; min-width: 30px; }
 .dt-pages .btn[disabled] { opacity: .45; cursor: default; }
 .dt-ellipsis { color: var(--muted-2); padding: 0 4px; }
-.dt-head-label { cursor: pointer; user-select: none; display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.dt-head-label { user-select: none; display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+
+/* sortable headers: whole cell is the click target */
+.data-table th.sortable { cursor: pointer; user-select: none; }
+.data-table th.sortable:hover { background: var(--surface-3); }
+.dt-sort-ind {
+  display: inline-block; margin-left: 4px; font-size: 11px; line-height: 1;
+  color: var(--muted); opacity: .35; vertical-align: middle;
+}
+.data-table th.sortable:hover .dt-sort-ind { opacity: .8; }
+.dt-sort-ind.active { opacity: 1; color: var(--primary); font-size: 12px; }
 .dt-filter-btn {
   border: 0; background: transparent; color: var(--muted-2);
   cursor: pointer; font-size: 11px; padding: 0 2px; margin-left: 3px;

@@ -12,7 +12,9 @@ class UiSettingsTests(unittest.TestCase):
     def test_defaults_and_roundtrip(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "ui.json")
-            self.assertEqual(ui_settings.load(path), {"version": 1, "tables": {}})
+            self.assertEqual(ui_settings.load(path),
+                             {"version": 1, "tables": {}, "run_form": {},
+                              "load_form": {}})
             saved = ui_settings.save({"tables": {
                 "history": {"columns": ["run", "when"], "widths": {"when": 180}},
                 "compare": {"columns": ["test", "metric"], "sort": "depth",
@@ -24,6 +26,16 @@ class UiSettingsTests(unittest.TestCase):
             self.assertEqual(loaded["tables"]["compare"]["sort"], "depth")
             self.assertEqual(loaded["tables"]["compare"]["order"], "desc")
             self.assertEqual(loaded["tables"]["compare"]["pageSize"], 50)
+
+    def test_load_form_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "ui.json")
+            saved = ui_settings.save({
+                "tables": {}, "run_form": {},
+                "load_form": {"l-host": "h", "l-poll": "5", "l_model": "m"},
+            }, path)
+            self.assertEqual(saved["load_form"]["l-poll"], "5")
+            self.assertEqual(saved["load_form"]["l_model"], "m")
 
     def test_invalid_values_are_clamped_or_dropped(self):
         clean = ui_settings.normalize({"tables": {

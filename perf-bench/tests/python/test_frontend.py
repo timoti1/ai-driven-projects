@@ -49,9 +49,33 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(marker, self.js)
         self.assertIn("defaultColumns", self.table)
 
+    def test_live_rows_go_into_the_table(self):
+        # rows emitted by the run are appended to the live DataTable
+        self.assertIn("state.liveTable.rows.push(r)", self.js)
+        self.assertNotIn("$('#live-rows')", self.js)
+
+    def test_run_form_persistence_and_reattach(self):
+        for marker in ("saveRunForm", "applyRunForm", "run_form",
+                       "reattachLive", "state.liveJobId"):
+            self.assertIn(marker, self.js)
+
+    def test_load_generator_metrics_and_persistence(self):
+        for marker in ("HAMMER_COLS", "mountHammerTable", "startHammerLive",
+                       "reattachHammer", "saveLoadForm", "load_form",
+                       "draft_acc_pct", "l-poll"):
+            self.assertIn(marker, self.js)
+
     def test_filter_popover_is_scrollable(self):
         self.assertIn(".dt-filter-options", self.css)
         self.assertIn("overflow-y: auto", self.css)
+
+    def test_headers_are_sortable(self):
+        self.assertIn('th[data-dt-sort]', self.table)
+        self.assertIn('aria-sort', self.table)
+        self.assertIn('dt-sort-ind', self.table)
+        self.assertIn('aria-hidden', self.table)
+        self.assertIn('.data-table th.sortable', self.css)
+        self.assertIn('cursor: pointer', self.css)
 
     def test_no_external_assets(self):
         self.assertNotIn("http://", self.html)

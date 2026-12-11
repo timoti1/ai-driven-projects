@@ -7,10 +7,34 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from perfbench import history, plan, runner  # noqa: E402
+from perfbench import history, plan, runner, util  # noqa: E402
 from perfbench.clients import HERE  # noqa: E402
 from perfbench.reporting import CollectingReporter  # noqa: E402
 from tests.python.fake_server import FakeServer  # noqa: E402
+
+
+class ModelLaunchParamsTests(unittest.TestCase):
+    """util.model_launch_params reads selected flags from llama-swap configs."""
+
+    def test_parses_selected_flags_in_order(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "config.yml")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(
+                    "models:\n  m1:\n    name: m1\n    cmd: >-\n      llama-server"
+                    " --model /x.gguf --spec-type draft-mtp --spec-draft-n-max 3"
+                    " --batch-size 1024 --ubatch-size 512 --ctx-size 130000"
+                    " --parallel 1 --temp 0.6 --threads 8\n")
+            self.assertEqual(
+                util.model_launch_params(d, "m1"),
+                ["draft=draft-mtp", "max-n=3", "batch=1024", "ubatch=512"])
+            self.assertEqual(util.model_launch_params(d, "missing"), [])
+
+    def test_accepts_file_and_missing_dir(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(util.model_launch_params("", "m1"), [])
+            self.assertEqual(
+                util.model_launch_params(os.path.join(d, "nope.yml"), "m1"), [])
 
 
 class RunnerTests(unittest.TestCase):

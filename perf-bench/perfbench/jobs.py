@@ -10,7 +10,7 @@ import time
 import urllib.request
 import uuid
 
-from perfbench import journal as journal_mod, locking, runner
+from perfbench import journal as journal_mod, loadgen, locking, results, runner
 from perfbench.reporting import Reporter
 
 
@@ -116,6 +116,15 @@ class JobManager:
                     {"client": "web", "run_id": job.run_id if job else "",
                      "host": "local"})
 
+    def _assert_active_free(self) -> None:
+        """One load generator at a time; benchmark runs may coexist with it."""
+        with self.lock:
+            if self.active_benchmark:
+                job = self.jobs.get(self.active_benchmark)
+                if job and job.mode == "hammer":
+                    raise locking.BenchmarkBusy(
+                        {"client": "web", "run_id": job.run_id, "host": "local"})
+
     def start_bench(self, plan, run_id: str | None = None) -> Job:
         self._assert_idle()
         run_id = run_id or runner.results.new_run_id(plan.out_dir)
@@ -160,40 +169,50 @@ class JobManager:
         return job
 
     def start_hammer(self, params: dict) -> Job:
+        self._assert_active_free()
         job = Job(self._new_id(), "hammer-" + uuid.uuid4().hex[:8], "hammer",
                   _HammerPlan(params), self.max_events)
         with self.lock:
             self.jobs[job.job_id] = job
+            self.active_benchmark = job.job_id
 
         def work():
             job.status = "running"
             job.started_at = _now()
             job.emit("status", {"status": "running"})
-            url = (f"http://{params.get('host', '127.0.0.1')}:{params.get('port', 8080)}"
-                   f"{params.get('path_prefix', '')}/v1/chat/completions")
-            stop = time.time() + int(params.get("duration", 120))
-            ok, errors = 0, 0
-            body = json.dumps({
-                "model": params.get("model", ""),
-                "messages": [{"role": "user", "content": params.get("prompt", "write")}],
-                "max_tokens": int(params.get("max_tokens", 512)),
-                "temperature": float(params.get("temperature", 0.7)),
-            }).encode()
-            while time.time() < stop and not job.cancel_event.is_set():
-                req = urllib.request.Request(
-                    url, data=body, headers={"Content-Type": "application/json"})
-                try:
-                    urllib.request.urlopen(req, timeout=int(params.get("timeout", 900))).read()
-                    ok += 1
-                except Exception:
-                    errors += 1
-                job.progress.update({"ok": ok, "errors": errors,
-                                     "elapsed_s": round(time.time() - (stop - int(params.get("duration", 120))), 1)})
-                job.emit("progress", job.progress)
-                job.emit("log", {"message": f"ok={ok} errors={errors}"})
-            job.status = "cancelled" if job.cancel_event.is_set() else "completed"
-            job.result = {"ok": ok, "errors": errors, "url": url}
-            job.emit("done", {"status": job.status, **job.result})
+            try:
+                result = loadgen.run_load(
+                    params,
+                    emit_log=lambda m: job.emit("log", {"message": m}),
+                    emit_text=lambda t: job.emit("text", {"text": t}),
+                    emit_row=lambda r: (job.rows.append(r),
+                                        job.emit("row", {"row": r})),
+                    on_progress=lambda p: (job.progress.update(p),
+                                           job.emit("progress", job.progress)),
+                    cancel_event=job.cancel_event)
+                url = result.pop("url")
+                run_id = results.new_run_id(self.results_root)
+                results.save(result["rows"], self.results_root,
+                             params.get("tag") or "load", run_id,
+                             meta={"client": "web", "mode": "load",
+                                   "target": params.get("host", ""),
+                                   "model": params.get("model", "")},
+                             status="cancelled" if job.cancel_event.is_set()
+                             else "completed")
+                job.status = ("cancelled" if job.cancel_event.is_set()
+                              else "completed")
+                job.result = {"ok": result["ok"], "errors": result["errors"],
+                              "url": url, "run_id": run_id}
+                job.emit("done", {"status": job.status, **job.result})
+            except Exception as exc:
+                job.status = "failed"
+                job.error = {"code": "load_failed",
+                             "message": f"{type(exc).__name__}: {exc}"}
+                job.emit("error", job.error)
+            finally:
+                with self.lock:
+                    if self.active_benchmark == job.job_id:
+                        self.active_benchmark = None
 
         job.thread = threading.Thread(target=work, daemon=True)
         job.thread.start()

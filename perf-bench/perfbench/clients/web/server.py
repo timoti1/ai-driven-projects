@@ -16,7 +16,7 @@ import traceback
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from perfbench import config, history, journal, locking, models, options
+from perfbench import config, engine, history, journal, locking, models, options
 from perfbench import plan as plan_mod
 from perfbench import profiles, results, summary, ui_settings
 from perfbench.jobs import Job, JobManager
@@ -118,6 +118,8 @@ class App:
         safe = _redact(self.cfg)
         return {"path": self.config_path, "values": safe,
                 "defaults": self.effective_defaults(),
+                "load": self.cfg.get("load") if isinstance(
+                    self.cfg.get("load"), dict) else {},
                 "ui_settings": self.ui_settings_path,
                 "roots": self.roots, "profiles": profiles.discover(self.profile_roots),
                 "presets": self.presets}
@@ -261,6 +263,8 @@ class Handler(BaseHTTPRequestHandler):
                 "path": self._preset_path()})
         if method == "PUT" and parts == ["targets"]:
             return self._send(200, self._save_presets(self._body()))
+        if method == "POST" and parts == ["model-info"]:
+            return self._send(200, self._model_info(self._body()))
         if method == "POST" and parts == ["suites"]:
             return self._send(201, self._create_suite(self._body()))
         if method == "PUT" and len(parts) == 2 and parts[0] == "suites":
@@ -487,7 +491,23 @@ class Handler(BaseHTTPRequestHandler):
                                   out_root=self.app.roots[0])
         if not body.get("out") and not cfg.get("out"):
             plan.out_dir = self.app.roots[0]
+        swap_dir = config.llama_swap_dir(self.app.cfg)
+        if swap_dir:
+            for target in plan.targets:
+                target["llama_swap_dir"] = swap_dir
         return plan
+
+    def _model_info(self, body: dict) -> dict:
+        base = (body.get("base")
+                or f"{body.get('scheme', 'http')}://{body.get('host', '127.0.0.1')}:{body.get('port', 8080)}")
+        model = str(body.get("model") or "")
+        if not model:
+            raise ValueError("model is required")
+        key = models.resolve_key(body.get("api_key_env", ""), body.get("api_key", ""))
+        probe = engine.Probe(base, key, float(body.get("timeout", 15)),
+                             body.get("path_prefix", ""), model,
+                             config.llama_swap_dir(self.app.cfg))
+        return {"model": model, "description": probe.describe_model()}
 
     def _start_run(self, body: dict):
         plan = self._build_plan(body)

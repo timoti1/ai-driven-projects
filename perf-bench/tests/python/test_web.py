@@ -27,6 +27,9 @@ class WebTests(unittest.TestCase):
         import perfbench.clients.web.server as server_mod
         cls._real_here = server_mod.HERE
         server_mod.HERE = cls.tmp.name
+        cls._real_ui_path = server_mod.ui_settings.default_path()
+        server_mod.ui_settings.default_path = lambda: os.path.join(
+            cls.tmp.name, "ui-settings.json")
         os.makedirs(os.path.join(cls.tmp.name, "tests"), exist_ok=True)
         os.makedirs(os.path.join(cls.tmp.name, "presets"), exist_ok=True)
         import glob, shutil
@@ -47,6 +50,7 @@ class WebTests(unittest.TestCase):
         cls.fake.__exit__(None, None, None)
         import perfbench.clients.web.server as server_mod
         server_mod.HERE = cls._real_here
+        server_mod.ui_settings.default_path = cls._real_ui_path
         cls.tmp.cleanup()
 
     def _req(self, path, method="GET", body=None, token=False, headers=None):
@@ -203,7 +207,38 @@ class WebTests(unittest.TestCase):
     def test_ui_settings_roundtrip(self):
         code, body, _ = self._req("/api/ui-settings")
         self.assertEqual(code, 200)
-        self.assertEqual(json.loads(body)["tables"], {})
+        loaded = json.loads(body)
+        self.assertIn("tables", loaded)
+        self.assertIn("run_form", loaded)
+        self.assertIn("load_form", loaded)
+
+    def test_ui_settings_run_form_roundtrip(self):
+        code, body, _ = self._req("/api/ui-settings", "POST",
+                                  {"tables": {}, "run_form": {
+                                      "host": "h", "repeat": 3,
+                                      "tests": ["full"], "api_key": "secret",
+                                      "bad": {"nested": 1}}},
+                                  token=True)
+        self.assertEqual(code, 200)
+        saved = json.loads(body)["run_form"]
+        self.assertEqual(saved["host"], "h")
+        self.assertEqual(saved["repeat"], 3)
+        self.assertEqual(saved["tests"], ["full"])
+        self.assertNotIn("api_key", saved)
+        self.assertNotIn("bad", saved)
+        _, body, _ = self._req("/api/ui-settings")
+        self.assertEqual(json.loads(body)["run_form"]["host"], "h")
+
+    def test_ui_settings_load_form_roundtrip(self):
+        code, body, _ = self._req("/api/ui-settings", "POST",
+                                  {"tables": {}, "run_form": {},
+                                   "load_form": {"l-host": "h", "l_model": "m",
+                                                 "api_key": "secret"}},
+                                  token=True)
+        self.assertEqual(code, 200)
+        saved = json.loads(body)["load_form"]
+        self.assertEqual(saved["l-host"], "h")
+        self.assertNotIn("api_key", saved)
         payload = {"tables": {"compare": {"columns": ["test", "metric"],
                                           "widths": {"metric": 140}}}}
         code, body, _ = self._req("/api/ui-settings", "POST", payload, token=True)

@@ -29,8 +29,55 @@ function persistUiSettings() {
 function setTablePrefs(key, patch) {
   const tables = { ...(state.uiSettings.tables || {}) };
   tables[key] = { ...(tables[key] || {}), ...patch };
-  state.uiSettings = { version: 1, tables };
+  state.uiSettings = { ...state.uiSettings, tables };
   persistUiSettings();
+}
+
+// ---- run form persistence (survives refresh; stored server-side) ---------
+function saveRunForm() {
+  const form = $('#run-form');
+  if (!form) return;
+  try {
+    const saved = readRunForm();
+    delete saved.api_key;
+    saved.preset = $('#preset')?.value || '';
+    state.uiSettings = { ...state.uiSettings, run_form: saved };
+    persistUiSettings();
+  } catch { /* form not fully rendered */ }
+}
+
+function queueRunFormSave() {
+  clearTimeout(queueRunFormSave._t);
+  queueRunFormSave._t = setTimeout(saveRunForm, 400);
+}
+
+function applyRunForm() {
+  const saved = state.uiSettings?.run_form;
+  const form = $('#run-form');
+  if (!saved || !Object.keys(saved).length || !form) return;
+  for (const [k, v] of Object.entries(saved)) {
+    if (k === 'model' || k === 'preset') continue;
+    if (k === 'tests') {
+      const chosen = new Set(Array.isArray(v) ? v : []);
+      form.querySelectorAll('input[name="tests"]').forEach(cb => { cb.checked = chosen.has(cb.value); });
+      continue;
+    }
+    const el = $(`#f-${k}`);
+    if (el) el.value = Array.isArray(v) ? v.join(',') : v;
+  }
+  if (saved.model) {
+    const sel = $('#f-model');
+    if (sel) {
+      const known = Array.from(sel.options).some(o => o.value === saved.model);
+      if (known) sel.value = saved.model;
+      else {
+        sel.value = '__custom__';
+        const custom = $('#f-model-custom');
+        if (custom) { custom.hidden = false; custom.value = saved.model; }
+      }
+    }
+  }
+  if (saved.preset && $('#preset')) $('#preset').value = saved.preset;
 }
 
 document.addEventListener('click', (e) => {
@@ -263,12 +310,12 @@ async function route() {
   const parts = h.split('/').map(decodeURIComponent);
   setNav(parts[0]);
   const main = $('#main');
-  if (parts[0] === 'run') { main.innerHTML = runForm(); wireRun(); }
+  if (parts[0] === 'run') { main.innerHTML = runForm(); wireRun(); applyRunForm(); reattachLive(); }
+  else if (parts[0] === 'load') { loadView(); applyLoadForm(); reattachHammer(); }
   else if (parts[0] === 'history') { await historyView(); }
   else if (parts[0] === 'runs') { await detailView(parts[1], parts.slice(2).join('/')); }
   else if (parts[0] === 'compare') { await compareView(); }
   else if (parts[0] === 'ab') { await abView(); }
-  else if (parts[0] === 'load') { loadView(); }
   else if (parts[0] === 'targets') { targetsView(); }
   else if (parts[0] === 'suites') { suitesView(); }
   else if (parts[0] === 'settings') { settingsView(); }
@@ -278,6 +325,8 @@ async function route() {
 }
 
 function wireRun() {
+  $('#run-form').addEventListener('input', queueRunFormSave);
+  $('#run-form').addEventListener('change', queueRunFormSave);
   $('#preset').onchange = (e) => {
     const t = state.targets.find(x => x.name === e.target.value);
     if (!t) return;
@@ -323,6 +372,7 @@ function showFormError(msg) { const el = $('#form-error'); el.textContent = msg;
 
 function startLive(res) {
   state.job = res;
+  state.liveJobId = res.job_id;
   $('#active-job').hidden = false;
   $('#active-job').textContent = `running ${res.run_id}`;
   $('#live-panel').classList.remove('hidden');
@@ -331,7 +381,8 @@ function startLive(res) {
   mountLiveRows();
   $('#live-progress').style.width = '0%';
   state.liveTotal = 0;
-  state.liveT0 = Date.now();
+  // a re-attached job keeps its original start time
+  state.liveT0 = res.created_at ? Date.parse(res.created_at) : Date.now();
   clearInterval(state.liveTicker);
   state.liveTicker = setInterval(updateLiveMeta, 1000);
   updateLiveMeta();
@@ -369,18 +420,31 @@ function startLive(res) {
 }
 function appendLog(line) { const el = $('#live-log'); el.textContent += `${line}\n`; el.scrollTop = el.scrollHeight; }
 function appendRow(r) {
-  const tr = document.createElement('tr');
-  tr.innerHTML = `<td>${esc(r.test)}</td><td>${esc(r.phase)}</td><td>${esc(fmtDepth(r.depth))}</td><td>${esc(r.metric)}</td><td class="num">${esc(r.value)}</td>`;
-  $('#live-rows').appendChild(tr);
+  if (!state.liveTable) return;
+  state.liveTable.rows.push(r);
+  state.liveTable.renderBody();
+  updateLiveMeta();
 }
 function finishLive(statusText, rows) {
   clearInterval(state.liveTicker);
+  state.liveJobId = null;
   $('#live-progress').style.width = '100%';
   $('#connection').textContent = 'idle';
   $('#active-job').hidden = true;
   $('#live-title').textContent = `${statusText}${rows != null ? ` · ${rows} rows` : ''}`;
   updateLiveMeta();
   status(statusText);
+}
+
+// after a refresh (or navigating back) re-attach to a job still running on
+// the server; the events endpoint replays the buffer, so log/rows/progress
+// are fully restored
+async function reattachLive() {
+  try {
+    const jobs = (await api('/api/jobs')).jobs || [];
+    const job = jobs.find(j => j.status === 'queued' || j.status === 'running');
+    if (job) startLive(job);
+  } catch { /* job list unavailable */ }
 }
 
 const HISTORY_COLUMNS = [
@@ -465,6 +529,12 @@ async function detailView(root, id) {
   try {
     const e = await api(`/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}`);
     const metrics = e.metrics || {};
+    e.rows_preview = (e.rows_preview || []).map(r => {
+      const idx = (r.detail || '').indexOf(' model=');
+      if (idx < 0) return r;
+      const shown = shortModel(r.detail.slice(idx + 7)).split(' ').slice(0, 2).join(' ');
+      return { ...r, detail: r.detail.slice(0, idx) + ' model=' + shown };
+    });
     const metricRows = (e.pivot || []).flatMap(k => (k.cells || []).filter(c => c.n).map(c => ({
       test: k.test, phase: k.phase, depth: k.depth, metric: k.metric,
       variant: c.label, median: c.median, min: c.min, max: c.max,
@@ -584,19 +654,55 @@ async function abView() {
   };
 }
 
+const HAMMER_COLS = [
+  { key: 'done', label: 'Finished', value: r => r.done, render: r => esc(formatWhen(r.done)) },
+  { key: 'ok', label: 'Status', value: r => r.ok ? 'ok' : 'error',
+    render: r => badge(r.ok ? 'ok' : 'error', r.ok ? 'badge-success' : 'badge-warning') },
+  { key: 'ttft_s', label: 'TTFT (s)', numeric: true, value: r => r.ttft_s, render: r => r.ttft_s == null ? '—' : num(r.ttft_s, 2) },
+  { key: 'prefill_tps', label: 'Prefill tok/s', numeric: true,
+    value: r => r.ttft_s > 0 ? r.prompt_tokens / r.ttft_s : null,
+    render: r => r.ttft_s > 0 ? num(r.prompt_tokens / r.ttft_s) : '—' },
+  { key: 'gen_tps', label: 'Decode tok/s', numeric: true, value: r => r.gen_tps, render: r => r.gen_tps == null ? '—' : num(r.gen_tps) },
+  { key: 'prompt_tokens', label: 'Prompt tok', numeric: true, value: r => r.prompt_tokens, render: r => num(r.prompt_tokens, 0) },
+  { key: 'completion_tokens', label: 'Completion tok', numeric: true, value: r => r.completion_tokens, render: r => num(r.completion_tokens, 0) },
+  { key: 'draft_acc_pct', label: 'Draft acc %', numeric: true, value: r => r.draft_acc_pct,
+    render: r => r.draft_acc_pct == null ? '—' : num(r.draft_acc_pct) },
+  { key: 'gpu', label: 'GPU used MB', value: r => gpuUsed(r.gpu), render: r => esc(gpuUsed(r.gpu) || '—'), title: r => esc(JSON.stringify(r.gpu || {})) },
+];
+
+function gpuUsed(gpu) {
+  const values = Object.values(gpu || {});
+  if (!values.length) return '';
+  return values.map(v => v && v.used_mb != null ? v.used_mb : null).filter(v => v != null).join(', ');
+}
+
 function loadView() {
   const d = state.defaults || state.options.defaults;
+  const L = state.config?.load || {};
   $('#main').innerHTML = `<div class="page-head"><div><h1>Load generator</h1><p>Saturate an OpenAI-compatible endpoint to create real background load.</p></div></div>
     <form id="load-form" class="card"><div class="row form-grid">${field('l-host','Host','text',d.host)}${field('l-port','Port','number',d.port)}${modelSelect('l-model','model',d.model, 'Model')}
     <div class="field" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn" id="load-refresh-models" type="button">Refresh models</button></div>
-    ${field('l-prefix','Path prefix','text',d.path_prefix)}${field('l-max','Max tokens','number','512')}${field('l-conc','Concurrency','number','2')}${field('l-dur','Duration (s)','number','120')}${field('l-timeout','Timeout (s)','number','900')}${field('l-temp','Temperature','number','0.7')}</div>
-    <div class="field"><label for="l-prompt">Prompt</label><textarea id="l-prompt">Write a long, detailed essay about distributed systems, cache coherence, and the failure modes of replicated logs.</textarea></div>
-    <button class="btn btn-primary" type="submit">Start</button></form><div id="load-live" class="card hidden"><h2 id="load-title">Running</h2><div class="log" id="load-log"></div></div>`;
+    ${field('l-prefix','Path prefix','text',d.path_prefix)}${field('l-max','Max tokens','number',L.max_tokens ?? 512)}${field('l-conc','Concurrency','number',L.concurrency ?? 2)}${field('l-dur','Duration (s)','number',L.duration ?? 120)}${field('l-timeout','Timeout (s)','number',L.timeout ?? 900)}${field('l-temp','Temperature','number',L.temperature ?? 0.7)}
+    <div class="field"><label for="l-poll">Poll interval</label><select id="l-poll">${[0,1,2,3,5,10].map(n => `<option value="${n}" ${n === 1 ? 'selected' : ''}>${n === 0 ? 'off' : n + ' s'}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="l-prompt">Prompt</label><textarea id="l-prompt">${esc(L.prompt || 'Write a long, detailed essay about distributed systems, cache coherence, and the failure modes of replicated logs.')}</textarea></div>
+    <button class="btn btn-primary" type="submit">Start</button></form>
+    <div id="load-live" class="card hidden">
+      <div class="card-head"><h2 style="margin:0" id="load-title">Running</h2><button class="btn btn-danger" id="load-cancel" type="button">Cancel</button></div>
+      <p class="muted" id="load-meta"></p>
+      <h3 style="margin:10px 0 4px">Generated text</h3>
+      <div class="log" id="load-text" aria-live="polite"></div>
+      <h3 style="margin:14px 0 4px">Log</h3>
+      <div class="log" id="load-log"></div>
+      <h3 style="margin:14px 0 4px">Measurements</h3>
+      <div id="load-table"></div>
+    </div>`;
   $('#l-model').onchange = (e) => {
     const custom = $('#l-model-custom');
     if (custom) custom.hidden = e.target.value !== '__custom__';
     if (e.target.value === '__custom__') custom?.focus();
   };
+  $('#load-form').addEventListener('input', queueLoadFormSave);
+  $('#load-form').addEventListener('change', queueLoadFormSave);
   $('#load-refresh-models').onclick = async () => {
     const b = $('#load-refresh-models'); b.disabled = true; b.textContent = 'Loading…';
     try {
@@ -612,16 +718,130 @@ function loadView() {
     e.preventDefault();
     const selectedModel = $('#l-model').value === '__custom__'
       ? $('#l-model-custom').value.trim() : $('#l-model').value;
-    const body = { host: $('#f-l-host').value, port: +$('#f-l-port').value, model: selectedModel, path_prefix: $('#f-l-prefix').value, prompt: $('#l-prompt').value, max_tokens: +$('#f-l-max').value, concurrency: +$('#f-l-conc').value, duration: +$('#f-l-dur').value, timeout: +$('#f-l-timeout').value, temperature: +$('#f-l-temp').value };
+    const body = { host: $('#f-l-host').value, port: +$('#f-l-port').value, model: selectedModel, path_prefix: $('#f-l-prefix').value, prompt: $('#l-prompt').value, max_tokens: +$('#f-l-max').value, concurrency: +$('#f-l-conc').value, duration: +$('#f-l-dur').value, timeout: +$('#f-l-timeout').value, temperature: +$('#f-l-temp').value, poll: +$('#l-poll').value };
     try {
       const res = await api('/api/hammer/runs', { method: 'POST', body: JSON.stringify(body) });
-      $('#load-live').classList.remove('hidden'); $('#load-title').textContent = `Running ${res.job_id}`;
-      const es = new EventSource(`/api/jobs/${res.job_id}/events`);
-      es.addEventListener('log', ev => { const l = $('#load-log'); l.textContent += JSON.parse(ev.data).message + '\n'; l.scrollTop = l.scrollHeight; });
-      es.addEventListener('done', ev => { $('#load-title').textContent = `Done: ${JSON.parse(ev.data).status}`; es.close(); });
-      es.addEventListener('error', () => es.close());
+      startHammerLive(res);
     } catch (err) { toast(err.message, true); }
   };
+}
+
+function mountHammerTable() {
+  state.hammerTable = new DataTable({
+    key: 'hammer-rows', columns: HAMMER_COLS, rows: [],
+    minWidth: 760, pageSize: 20, emptyText: 'No measurements yet.',
+    getPrefs: (key, defaults) => tablePrefs(key, defaults),
+    savePrefs: (key, patch) => setTablePrefs(key, patch),
+  });
+  state.hammerTable.mount($('#load-table'));
+}
+
+function updateHammerMeta() {
+  const el = $('#load-meta');
+  if (!el) return;
+  const p = state.hammerProgress || {};
+  const rows = state.hammerTable ? state.hammerTable.rows.length : 0;
+  el.textContent = `ok: ${p.ok ?? 0} | errors: ${p.errors ?? 0} | measurements: ${rows}`
+    + (p.elapsed_s != null ? ` | elapsed: ${fmtElapsed(p.elapsed_s)}` : '');
+}
+
+function startHammerLive(res) {
+  state.hammerJobId = res.job_id;
+  state.hammerProgress = {};
+  $('#load-live').classList.remove('hidden');
+  $('#load-title').textContent = `Running ${res.job_id}`;
+  $('#load-log').textContent = '';
+  $('#load-text').textContent = '';
+  mountHammerTable();
+  clearInterval(state.hammerPoll);
+  const pollMs = Number(res.poll != null ? res.poll : 1) * 1000;
+  if (pollMs > 0) {
+    state.hammerPoll = setInterval(() => {
+      api(`/api/jobs/${res.job_id}`).then(job => {
+        state.hammerProgress = job.progress || {};
+        updateHammerMeta();
+      }).catch(() => {});
+    }, pollMs);
+  }
+  $('#load-cancel').onclick = async () => {
+    try { await api(`/api/jobs/${res.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
+    catch (e) { toast(e.message, true); }
+  };
+  if (state.hammerEs) state.hammerEs.close();
+  const es = new EventSource(`/api/jobs/${res.job_id}/events`);
+  state.hammerEs = es;
+  es.addEventListener('log', ev => { const l = $('#load-log'); l.textContent += JSON.parse(ev.data).message + '\n'; l.scrollTop = l.scrollHeight; });
+  es.addEventListener('text', ev => {
+    const t = $('#load-text');
+    t.textContent = JSON.parse(ev.data).text;
+    t.scrollTop = t.scrollHeight;
+  });
+  es.addEventListener('row', ev => {
+    if (!state.hammerTable) return;
+    state.hammerTable.rows.push(JSON.parse(ev.data).row);
+    state.hammerTable.renderBody();
+    updateHammerMeta();
+  });
+  es.addEventListener('progress', ev => {
+    state.hammerProgress = JSON.parse(ev.data);
+    updateHammerMeta();
+  });
+  es.addEventListener('done', ev => {
+    clearInterval(state.hammerPoll);
+    state.hammerJobId = null;
+    $('#load-title').textContent = `Done: ${JSON.parse(ev.data).status}`;
+    es.close();
+  });
+  es.addEventListener('error', ev => { clearInterval(state.hammerPoll); es.close(); });
+}
+
+async function reattachHammer() {
+  try {
+    const jobs = (await api('/api/jobs')).jobs || [];
+    const job = jobs.find(j => j.mode === 'hammer' && (j.status === 'queued' || j.status === 'running'));
+    if (job) startHammerLive(job);
+  } catch { /* job list unavailable */ }
+}
+
+function saveLoadForm() {
+  const form = $('#load-form');
+  if (!form) return;
+  try {
+    const fd = new FormData(form);
+    const saved = {};
+    for (const [k, v] of fd.entries()) if (v !== '') saved[k] = v;
+    const model = $('#l-model')?.value;
+    if (model === '__custom__') saved.l_model = $('#l-model-custom')?.value.trim() || '';
+    else if (model) saved.l_model = model;
+    state.uiSettings = { ...state.uiSettings, load_form: saved };
+    persistUiSettings();
+  } catch { /* form not fully rendered */ }
+}
+
+function queueLoadFormSave() {
+  clearTimeout(queueLoadFormSave._t);
+  queueLoadFormSave._t = setTimeout(saveLoadForm, 400);
+}
+
+function applyLoadForm() {
+  const saved = state.uiSettings?.load_form;
+  const form = $('#load-form');
+  if (!saved || !Object.keys(saved).length || !form) return;
+  for (const [k, v] of Object.entries(saved)) {
+    if (k === 'l_model') continue;
+    const el = $(`#${k}`);
+    if (el) el.value = v;
+  }
+  const sel = $('#l-model');
+  if (sel && saved.l_model) {
+    const known = Array.from(sel.options).some(o => o.value === saved.l_model);
+    if (known) sel.value = saved.l_model;
+    else {
+      sel.value = '__custom__';
+      const custom = $('#l-model-custom');
+      if (custom) { custom.hidden = false; custom.value = saved.l_model; }
+    }
+  }
 }
 
 function targetsView() {

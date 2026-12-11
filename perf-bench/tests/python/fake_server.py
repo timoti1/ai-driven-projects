@@ -1,6 +1,7 @@
 """Deterministic OpenAI-compatible server used by tests."""
 import json
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
@@ -37,17 +38,16 @@ class FakeHandler(BaseHTTPRequestHandler):
             prompt_n = max(1, len(prompt) // 4)
             gen_n = int(body.get("max_tokens") or 8)
             if body.get("stream"):
-                chunks = [
-                    {"choices": [{"delta": {"content": "x"}}]},
-                    {"choices": [{"delta": {"content": "y"}}],
-                     "usage": {"completion_tokens": min(gen_n, 2),
-                               "prompt_tokens": prompt_n}},
-                ]
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.end_headers()
-                for c in chunks:
-                    self.wfile.write(("data: " + json.dumps(c) + "\n\n").encode())
+                for i in range(min(gen_n, 4)):
+                    chunk = {"choices": [{"delta": {"content": f"tok{i} "}}]}
+                    self.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
+                    time.sleep(0.05)
+                usage = {"completion_tokens": min(gen_n, 4), "prompt_tokens": prompt_n}
+                self.wfile.write(("data: " + json.dumps(
+                    {"choices": [], "usage": usage}) + "\n\n").encode())
                 self.wfile.write(b"data: [DONE]\n\n")
                 self.wfile.flush()
                 return

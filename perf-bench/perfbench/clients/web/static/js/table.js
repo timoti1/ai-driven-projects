@@ -151,17 +151,23 @@ export class DataTable {
     head.innerHTML = this.visibleColumns().map(col => {
       const width = this.widths[col.key];
       const style = width ? ` style="width:${width}px;min-width:${width}px"` : '';
-      const sort = this.sortKey === col.key ? (this.order === 'asc' ? ' ▲' : ' ▼') : '';
       const sortable = col.sortable !== false;
+      const active = sortable && this.sortKey === col.key;
+      const ariaSort = active ? (this.order === 'asc' ? 'ascending' : 'descending') : 'none';
       const headTitle = col.headerTitle ? ` title="${escapeHtml(col.headerTitle)}"` : '';
-      return `<th data-col="${escapeHtml(col.key)}" class="${col.numeric ? 'num' : ''}"${style}${headTitle}>
-        <span class="dt-head-label" ${sortable ? `data-dt-sort="${escapeHtml(col.key)}"` : ''}>${escapeHtml(col.label)}${sortable ? sort : ''}</span>
+      const ind = sortable
+        ? `<span class="dt-sort-ind${active ? ` active ${this.order}` : ''}" aria-hidden="true">${active ? (this.order === 'asc' ? '▲' : '▼') : '⇅'}</span>`
+        : '';
+      return `<th data-col="${escapeHtml(col.key)}" class="${col.numeric ? 'num' : ''}${sortable ? ' sortable' : ''}"${sortable ? ` data-dt-sort="${escapeHtml(col.key)}"` : ''} aria-sort="${ariaSort}"${style}${headTitle}>
+        <span class="dt-head-label">${escapeHtml(col.label)}</span>
         ${col.filter === false ? '' : `<button class="dt-filter-btn ${this.filters[col.key]?.size ? 'active' : ''}" type="button" data-dt-filter="${escapeHtml(col.key)}" aria-label="Filter ${escapeHtml(col.label)}" title="Filter ${escapeHtml(col.label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></button>`}
+        ${ind}
         <span class="col-resize" role="separator" aria-orientation="vertical" tabindex="0" data-dt-resize="${escapeHtml(col.key)}"></span>
       </th>`;
     }).join('');
-    head.querySelectorAll('[data-dt-sort]').forEach(el => el.onclick = () => {
-      const key = el.dataset.dtSort;
+    head.querySelectorAll('th[data-dt-sort]').forEach(th => th.onclick = (e) => {
+      if (e.target.closest('[data-dt-filter]') || e.target.closest('.col-resize')) return;
+      const key = th.dataset.dtSort;
       if (this.sortKey === key) this.order = this.order === 'asc' ? 'desc' : 'asc';
       else { this.sortKey = key; this.order = 'asc'; }
       this.savePrefs(this.key, { sort: this.sortKey, order: this.order });

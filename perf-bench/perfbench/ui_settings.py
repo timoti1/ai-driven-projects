@@ -6,7 +6,7 @@ import os
 
 from perfbench import results
 
-DEFAULTS = {"version": 1, "tables": {}}
+DEFAULTS = {"version": 1, "tables": {}, "run_form": {}, "load_form": {}}
 
 
 def default_path() -> str:
@@ -45,6 +45,26 @@ def _clean_widths(value) -> dict[str, int]:
     return out
 
 
+def _clean_form(value) -> dict:
+    """Last form values; secrets are never stored."""
+    if not isinstance(value, dict):
+        return {}
+    out = {}
+    for key, val in list(value.items())[:60]:
+        if not isinstance(key, str) or len(key) > 40 or key in ("api_key",):
+            continue
+        if isinstance(val, bool):
+            continue
+        if isinstance(val, (int, float)):
+            out[key] = val
+        elif isinstance(val, str) and len(val) <= 300:
+            out[key] = val
+        elif isinstance(val, list) and len(val) <= 60 and all(
+                isinstance(x, str) and len(x) <= 80 for x in val):
+            out[key] = val
+    return out
+
+
 def normalize(data) -> dict:
     if not isinstance(data, dict):
         raise ValueError("ui settings must be a JSON object")
@@ -71,7 +91,9 @@ def normalize(data) -> dict:
         except (TypeError, ValueError):
             pass
         clean[name] = entry
-    return {"version": 1, "tables": clean}
+    return {"version": 1, "tables": clean,
+            "run_form": _clean_form(data.get("run_form")),
+            "load_form": _clean_form(data.get("load_form"))}
 
 
 def load(path: str | None = None) -> dict:
@@ -80,7 +102,7 @@ def load(path: str | None = None) -> dict:
         with open(path, encoding="utf-8") as f:
             return normalize(json.load(f))
     except (FileNotFoundError, OSError, ValueError, json.JSONDecodeError):
-        return {"version": 1, "tables": {}}
+        return {"version": 1, "tables": {}, "run_form": {}, "load_form": {}}
 
 
 def save(data, path: str | None = None) -> dict:
