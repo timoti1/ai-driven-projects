@@ -471,6 +471,8 @@ def print_agg(agg, ref):
 
 def mode_ab(spec, args, rows):
     arms = spec["arms"]
+    total = args.rounds * len(arms)
+    done = 0
     runs = []
     for rnd in range(args.rounds):
         order = arms if rnd % 2 == 0 else list(reversed(arms))  # alternate to cancel drift
@@ -479,6 +481,13 @@ def mode_ab(spec, args, rows):
             r = measure(arm, spec, args, args.port)
             r["round"] = rnd
             runs.append(r)
+            done += 1
+            print("PB_ROW " + json.dumps({
+                "done": done, "total": total, "round": rnd, "arm": arm["name"],
+                "prefill": r.get("prefill", {}).get("median"),
+                "decode": r.get("decode", {}).get("median"),
+                "mtp_acc": r.get("mtp_acc"),
+                "error": r.get("error", "")}), flush=True)
             if "error" in r:
                 util.log("  " + r["error"])
             else:

@@ -54,6 +54,15 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("state.liveTable.rows.push(r)", self.js)
         self.assertNotIn("$('#live-rows')", self.js)
 
+    def test_ab_wizard_and_live_results(self):
+        for marker in ("AB_ARM_PARAMS", "readAbForm",
+                       "/api/ab/build", "/api/ab/save", "saveAbForm",
+                       "reattachAb", "AB_ROW_COLS", "mountAbLive",
+                       "/api/ab/models", "/api/ab/defaults", "f-ab-model",
+                       "fillArmDefaults", "abDefaultName",
+                       "abArmFields", "queueAbFormSave"):
+            self.assertIn(marker, self.js)
+
     def test_run_form_persistence_and_reattach(self):
         for marker in ("saveRunForm", "applyRunForm", "run_form",
                        "reattachLive", "state.liveJobId"):

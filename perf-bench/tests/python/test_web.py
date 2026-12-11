@@ -212,6 +212,36 @@ class WebTests(unittest.TestCase):
         self.assertIn("run_form", loaded)
         self.assertIn("load_form", loaded)
 
+    def test_ab_build_and_save_endpoints(self):
+        from perfbench import abbuild
+        swap = {"macros": {"bin": "/opt/llama/llama-server"},
+                "models": {"demo": {"cmd": "${bin} --model /m.gguf --port 8080",
+                                    "env": ["HIP_VISIBLE_DEVICES=0"]}}}
+        real = abbuild.load_swap
+        abbuild.load_swap = lambda cfg: swap
+        try:
+            form = {"model": "demo", "host": "10.0.0.5", "ssh_user": "u",
+                    "port": 5806,
+                    "arms": [{"name": "a"}, {"name": "b", "batch_size": 4096}]}
+            code, body, _ = self._req("/api/ab/build", "POST", form, token=True)
+            self.assertEqual(code, 200)
+            spec = json.loads(body)["spec"]
+            self.assertEqual(len(spec["arms"]), 2)
+            code, body, _ = self._req("/api/ab/save", "POST",
+                                      {"name": "webgen", "spec": spec}, token=True)
+            self.assertEqual(code, 200)
+            self.assertTrue(os.path.exists(json.loads(body)["saved"]))
+            _, body, _ = self._req("/api/ab/specs")
+            names = [s["name"] for s in json.loads(body)["specs"]]
+            self.assertIn("ab.webgen.json", names)
+            _, body, _ = self._req("/api/ab/defaults?model=demo")
+            self.assertEqual(json.loads(body)["defaults"], {})
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                self._req("/api/ab/defaults")
+            self.assertEqual(ctx.exception.code, 400)
+        finally:
+            abbuild.load_swap = real
+
     def test_ui_settings_run_form_roundtrip(self):
         code, body, _ = self._req("/api/ui-settings", "POST",
                                   {"tables": {}, "run_form": {

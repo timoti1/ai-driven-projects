@@ -14,7 +14,7 @@ class UiSettingsTests(unittest.TestCase):
             path = os.path.join(d, "ui.json")
             self.assertEqual(ui_settings.load(path),
                              {"version": 1, "tables": {}, "run_form": {},
-                              "load_form": {}})
+                              "load_form": {}, "ab_form": {}})
             saved = ui_settings.save({"tables": {
                 "history": {"columns": ["run", "when"], "widths": {"when": 180}},
                 "compare": {"columns": ["test", "metric"], "sort": "depth",

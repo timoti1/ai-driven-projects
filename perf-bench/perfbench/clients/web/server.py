@@ -329,6 +329,25 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"specs": self._ab_specs()})
         if method == "POST" and parts == ["ab", "plan"]:
             return self._send(200, self._ab_plan(self._body()))
+        if method == "POST" and parts == ["ab", "build"]:
+            from perfbench import abbuild
+            return self._send(200, {"spec": abbuild.build_spec(self._body(), self.app.cfg)})
+        if method == "GET" and parts == ["ab", "models"]:
+            from perfbench import abbuild
+            swap = abbuild.load_swap(self.app.cfg)
+            names = sorted((swap.get("models") or {}).keys())
+            return self._send(200, {"models": names})
+        if method == "GET" and parts == ["ab", "defaults"]:
+            from perfbench import abbuild
+            model = self._query().get("model") or ""
+            if not model:
+                return self._error(400, "bad_request", "model is required")
+            return self._send(200, {"defaults": abbuild.model_defaults(self.app.cfg, model)})
+        if method == "POST" and parts == ["ab", "save"]:
+            from perfbench import abbuild
+            path = abbuild.save_spec(self._body(), HERE)
+            return self._send(200, {"saved": path,
+                                    "name": os.path.basename(path)})
         if method == "POST" and parts == ["ab", "runs"]:
             return self._start_ab(self._body())
         if method == "POST" and parts == ["hammer", "runs"]:
@@ -713,6 +732,15 @@ class Handler(BaseHTTPRequestHandler):
                                         stderr=subprocess.STDOUT, text=True,
                                         start_new_session=True)
                 for line in proc.stdout:
+                    if line.startswith("PB_ROW "):
+                        try:
+                            data = json.loads(line[7:])
+                        except ValueError:
+                            data = None
+                        if data:
+                            job.emit("progress", data)
+                            job.emit("row", {"row": data})
+                            continue
                     job.emit("log", {"message": line.rstrip()})
                     if job.cancel_event.is_set():
                         proc.terminate()

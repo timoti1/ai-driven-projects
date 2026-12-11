@@ -6,7 +6,7 @@ import os
 
 from perfbench import results
 
-DEFAULTS = {"version": 1, "tables": {}, "run_form": {}, "load_form": {}}
+DEFAULTS = {"version": 1, "tables": {}, "run_form": {}, "load_form": {}, "ab_form": {}}
 
 
 def default_path() -> str:
@@ -93,7 +93,8 @@ def normalize(data) -> dict:
         clean[name] = entry
     return {"version": 1, "tables": clean,
             "run_form": _clean_form(data.get("run_form")),
-            "load_form": _clean_form(data.get("load_form"))}
+            "load_form": _clean_form(data.get("load_form")),
+            "ab_form": _clean_form(data.get("ab_form"))}
 
 
 def load(path: str | None = None) -> dict:
@@ -102,7 +103,7 @@ def load(path: str | None = None) -> dict:
         with open(path, encoding="utf-8") as f:
             return normalize(json.load(f))
     except (FileNotFoundError, OSError, ValueError, json.JSONDecodeError):
-        return {"version": 1, "tables": {}, "run_form": {}, "load_form": {}}
+        return {"version": 1, "tables": {}, "run_form": {}, "load_form": {}, "ab_form": {}}
 
 
 def save(data, path: str | None = None) -> dict:

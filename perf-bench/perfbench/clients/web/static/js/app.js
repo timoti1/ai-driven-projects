@@ -630,28 +630,238 @@ async function compareView() {
   } catch (e) { $('#compare-card').textContent = e.message; }
 }
 
+const AB_ARM_PARAMS = [
+  ['batch_size', 'Batch size'], ['ubatch_size', 'Ubatch size'],
+  ['ctx_size', 'Context size'], ['spec_type', 'Spec type'],
+  ['draft_n_max', 'Draft max-n'], ['draft_p_min', 'Draft p-min'],
+  ['threads', 'Threads'],
+];
+
+const AB_ROW_COLS = [
+  { key: 'round', label: 'Round', numeric: true, value: r => r.round },
+  { key: 'arm', label: 'Arm', value: r => r.arm },
+  { key: 'prefill', label: 'Prefill tok/s', numeric: true, value: r => r.prefill, render: r => r.prefill == null ? '—' : num(r.prefill) },
+  { key: 'decode', label: 'Decode tok/s', numeric: true, value: r => r.decode, render: r => r.decode == null ? '—' : num(r.decode, 2) },
+  { key: 'mtp_acc', label: 'MTP acc', numeric: true, value: r => r.mtp_acc, render: r => r.mtp_acc == null ? '—' : num(r.mtp_acc, 3) },
+  { key: 'error', label: 'Error', value: r => r.error || '', render: r => r.error ? esc(r.error) : '—', cellClass: 'dt-wrap' },
+];
+
+function abDefaultName(model) {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+  return `${model || 'ab'}__${stamp}`;
+}
+
+function abArmFields(prefix, saved) {
+  const s = saved || {};
+  return `<div class="card" style="margin-top:12px"><div class="card-head"><h3 style="margin:0">Arm ${prefix.slice(-1)}</h3></div>
+    <div class="row form-grid">${field(prefix + '-name', 'Arm name', 'text', s.name || '')}
+    ${AB_ARM_PARAMS.map(([k, label]) => field(`${prefix}-${k}`, label, 'text', s[k] || '')).join('')}
+    ${field(prefix + '-extra', 'Extra flags', 'text', s.extra || '')}</div></div>`;
+}
+
+function readAbForm() {
+  const v = (id) => $(`#f-${id}`)?.value.trim() || '';
+  const numOr = (id) => { const n = Number(v(id)); return v(id) && Number.isFinite(n) ? n : undefined; };
+  const arm = (p) => {
+    const a = { name: v(p + '-name') };
+    for (const [k] of AB_ARM_PARAMS) { const val = v(`${p}-${k}`); if (val) a[k] = val; }
+    if (v(p + '-extra')) a.extra = v(p + '-extra');
+    return a;
+  };
+  return {
+    host: v('ab-host'), ssh_user: v('ab-ssh') || 'timoti', model: v('ab-model'),
+    port: numOr('ab-port'), prompt_tokens: numOr('ab-pt'), ready_timeout: numOr('ab-rt'),
+    arms: [arm('ab-a'), arm('ab-b')],
+  };
+}
+
+function saveAbForm() {
+  try {
+    const form = readAbForm();
+    state.uiSettings = { ...state.uiSettings, ab_form: form };
+    persistUiSettings();
+  } catch { /* not rendered */ }
+}
+
+function queueAbFormSave() {
+  clearTimeout(queueAbFormSave._t);
+  queueAbFormSave._t = setTimeout(saveAbForm, 400);
+}
+
 async function abView() {
   const main = $('#main');
   const specs = (await api('/api/ab/specs')).specs || [];
-  main.innerHTML = `<div class="page-head"><div><h1>A/B and contention probe</h1><p>The selected spec contains shell templates and runs processes on this host.</p></div></div>
-    <form id="ab-form" class="card"><div class="row form-grid"><div class="field"><label for="ab-spec">Spec</label><select id="ab-spec" name="spec">${specs.map(s => `<option value="${esc(s.name)}">${esc(s.name)} (${esc(s.mode)})</option>`).join('')}</select></div>
-    <div class="field"><label for="ab-mode">Mode</label><select id="ab-mode" name="mode"><option>ab</option><option>probe</option></select></div>
-    ${field('ab-reps','Repetitions','number','3')}${field('ab-rounds','Rounds','number','2')}${field('ab-gen','Generated tokens','number','1024')}${field('ab-pt','Prompt tokens','number','8000')}${field('ab-port','Port','number','')}${field('ab-rt','Ready timeout','number','')}${field('ab-timeout','Timeout','number','1800')}${field('ab-tag','Tag','text','')}</div>
-    <button class="btn btn-primary" type="submit">Start</button></form>
-    <div id="ab-live" class="card hidden"><h2 id="ab-title">Running</h2><div class="log" id="ab-log"></div></div>`;
-  $('#ab-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const body = { spec: $('#ab-spec').value, mode: $('#ab-mode').value, reps: +$('#f-ab-reps').value, rounds: +$('#f-ab-rounds').value, gen: +$('#f-ab-gen').value, prompt_tokens: +$('#f-ab-pt').value, timeout: +$('#f-ab-timeout').value, tag: $('#f-ab-tag').value };
-    for (const [k, id] of [['port','f-ab-port'],['ready_timeout','f-ab-rt']]) if ($('#'+id).value) body[k] = +$('#'+id).value;
+  const run = state.uiSettings?.run_form || {};
+  const d = state.defaults || {};
+  const saved = state.uiSettings?.ab_form || {};
+  let modelOptions = [];
+  try { modelOptions = (await api('/api/ab/models')).models || []; } catch { /* offline */ }
+  const initialModel = saved.model || run.model || d.model || '';
+  const modelSelect = `<div class="field"><label for="f-ab-model" title="Model id (llama-swap)">Model (llama-swap)</label>
+    <select id="f-ab-model" name="ab-model">${modelOptions.map(m => `<option value="${esc(m)}"${m === initialModel ? ' selected' : ''}>${esc(m)}</option>`).join('')}${initialModel && !modelOptions.includes(initialModel) ? `<option value="${esc(initialModel)}" selected>${esc(initialModel)} (not in config)</option>` : ''}</select></div>`;
+  main.innerHTML = `<div class="page-head"><div><h1>A/B comparison</h1>
+    <p>Build a two-arm spec from the llama-swap config, tune parameters per arm, save it and run. Saved specs also appear below for direct runs.</p></div></div>
+    <form id="ab-form" class="card">
+      <div class="card-head"><h2 style="margin:0">Target</h2><span class="muted">pre-filled from your Run settings</span></div>
+      <div class="row form-grid">
+        ${field('ab-host', 'Server host', 'text', saved.host || run.host || d.host || '')}
+        ${field('ab-ssh', 'SSH user', 'text', saved.ssh_user || 'timoti')}
+        ${modelSelect}
+        ${field('ab-port', 'Port', 'number', saved.port || 5806)}
+        ${field('ab-pt', 'Prompt tokens', 'number', saved.prompt_tokens || 8000)}
+        ${field('ab-rt', 'Ready timeout (s)', 'number', saved.ready_timeout || 600)}
+      </div>
+      ${abArmFields('ab-a', (saved.arms || [])[0])}
+      ${abArmFields('ab-b', (saved.arms || [])[1])}
+      <div class="card-head" style="margin-top:18px"><h2 style="margin:0">Run settings</h2></div>
+      <div class="row form-grid">
+        ${field('ab-name', 'Save spec as', 'text', saved.name || abDefaultName(initialModel))}
+        ${field('ab-reps', 'Repetitions', 'number', '3')}${field('ab-rounds', 'Rounds', 'number', '2')}${field('ab-gen', 'Generated tokens', 'number', '1024')}${field('ab-timeout', 'Timeout (s)', 'number', '1800')}${field('ab-tag', 'Tag', 'text', '')}
+      </div>
+      <div class="row" style="margin-top:12px;gap:8px">
+        <button class="btn" id="ab-preview" type="button">Preview spec</button>
+        <button class="btn" id="ab-save" type="button">Save spec</button>
+        <button class="btn btn-primary" id="ab-start" type="button">Save &amp; run</button>
+      </div>
+    </form>
+    <div id="ab-plan-panel" class="card hidden"><div class="card-head"><h2 style="margin:0">Generated spec</h2></div><pre id="ab-plan-out"></pre></div>
+    ${specs.length ? `<div class="card"><div class="card-head"><h2 style="margin:0">Saved specs</h2></div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">${specs.map(s => `<button class="btn btn-sm run-saved-spec" data-spec="${esc(s.name)}" type="button">${esc(s.name)} (${esc(s.mode)})</button>`).join('')}</div></div>` : ''}
+    <div id="ab-live" class="card hidden">
+      <div class="card-head"><h2 style="margin:0" id="ab-title">Running</h2><button class="btn btn-danger" id="ab-cancel" type="button">Cancel</button></div>
+      <div class="progress"><span id="ab-progress"></span></div>
+      <p class="muted" id="ab-meta"></p>
+      <h3 style="margin:10px 0 4px">Results so far</h3>
+      <div id="ab-table"></div>
+      <h3 style="margin:14px 0 4px">Log</h3>
+      <div class="log" id="ab-log" aria-live="polite"></div>
+    </div>`;
+  $('#ab-form').addEventListener('input', queueAbFormSave);
+  $('#ab-form').addEventListener('change', queueAbFormSave);
+  const fillArmDefaults = async (model, onlyEmpty) => {
+    if (!model) return;
+    let defs = {};
     try {
-      const res = await api('/api/ab/runs', { method: 'POST', body: JSON.stringify(body) });
-      $('#ab-live').classList.remove('hidden'); $('#ab-title').textContent = `Running ${res.mode} ${res.spec.name}`;
-      const es = new EventSource(`/api/jobs/${res.job_id}/events`);
-      es.addEventListener('log', ev => { const l = $('#ab-log'); l.textContent += JSON.parse(ev.data).message + '\n'; l.scrollTop = l.scrollHeight; });
-      es.addEventListener('done', ev => { $('#ab-title').textContent = `Done: ${JSON.parse(ev.data).status}`; es.close(); });
-      es.addEventListener('error', () => es.close());
-    } catch (err) { toast(err.message, true); }
+      defs = (await api(`/api/ab/defaults?model=${encodeURIComponent(model)}`)).defaults || {};
+    } catch { return; }
+    let filled = false;
+    for (const p of ['ab-a', 'ab-b']) {
+      for (const [k] of AB_ARM_PARAMS) {
+        const el = $(`#f-${p}-${k}`);
+        if (el && defs[k] != null && (!onlyEmpty || el.value === '')) {
+          el.value = defs[k]; filled = true;
+        }
+      }
+    }
+    if (filled) saveAbForm();
   };
+  await fillArmDefaults($('#f-ab-model').value, true);
+  let autoName = $('#f-ab-name').value;
+  $('#f-ab-model').onchange = () => {
+    fillArmDefaults($('#f-ab-model').value, false);
+    const nameEl = $('#f-ab-name');
+    if (!nameEl.value.trim() || nameEl.value === autoName) {
+      autoName = abDefaultName($('#f-ab-model').value);
+      nameEl.value = autoName;
+    }
+  };
+  $('#ab-preview').onclick = async () => {
+    try {
+      const r = await api('/api/ab/build', { method: 'POST', body: JSON.stringify(readAbForm()) });
+      $('#ab-plan-panel').classList.remove('hidden');
+      $('#ab-plan-out').textContent = JSON.stringify(r.spec, null, 1);
+    } catch (e) { toast(e.message, true); }
+  };
+  const saveSpec = async () => {
+    const built = await api('/api/ab/build', { method: 'POST', body: JSON.stringify(readAbForm()) });
+    const name = $('#f-ab-name').value.trim();
+    if (!name) throw new Error('enter a spec name first');
+    return api('/api/ab/save', { method: 'POST', body: JSON.stringify({ name, spec: built.spec }) });
+  };
+  $('#ab-save').onclick = async () => {
+    try { const r = await saveSpec(); toast(`saved ${r.saved}`); } catch (e) { toast(e.message, true); }
+  };
+  $('#ab-start').onclick = async () => {
+    try {
+      const savedSpec = await saveSpec();
+      startAbRun(savedSpec.name);
+    } catch (e) { toast(e.message, true); }
+  };
+  document.querySelectorAll('.run-saved-spec').forEach(btn =>
+    btn.onclick = () => startAbRun(btn.dataset.spec));
+  reattachAb();
+}
+
+async function startAbRun(specName) {
+  const body = { spec: specName, mode: 'ab', reps: +$('#f-ab-reps').value || 3,
+    rounds: +$('#f-ab-rounds').value || 2, gen: +$('#f-ab-gen').value || 1024,
+    prompt_tokens: +$('#f-ab-pt').value || 8000, timeout: +$('#f-ab-timeout').value || 1800,
+    tag: $('#f-ab-tag').value };
+  try {
+    const res = await api('/api/ab/runs', { method: 'POST', body: JSON.stringify(body) });
+    mountAbLive(res);
+  } catch (e) { toast(e.message, true); }
+}
+
+function mountAbLive(res) {
+  state.abJobId = res.job_id;
+  $('#ab-live').classList.remove('hidden');
+  const specPath = typeof res.spec === 'string' ? res.spec : (res.spec?.spec || '');
+  $('#ab-title').textContent = `Running ${res.mode} · ${specPath.split('/').pop() || res.job_id}`;
+  $('#ab-log').textContent = '';
+  $('#ab-progress').style.width = '0%';
+  state.abTotal = 0;
+  if (!state.abTable) {
+    state.abTable = new DataTable({
+      key: 'ab-rows', columns: AB_ROW_COLS, rows: [],
+      minWidth: 640, pageSize: 20, emptyText: 'No measurements yet.',
+      getPrefs: (key, defaults) => tablePrefs(key, defaults),
+      savePrefs: (key, patch) => setTablePrefs(key, patch),
+    });
+    state.abTable.mount($('#ab-table'));
+  } else { state.abTable.rows = []; state.abTable.renderBody(); }
+  $('#ab-cancel').onclick = async () => {
+    try { await api(`/api/jobs/${res.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
+    catch (e) { toast(e.message, true); }
+  };
+  if (state.abEs) state.abEs.close();
+  const es = new EventSource(`/api/jobs/${res.job_id}/events`);
+  state.abEs = es;
+  es.addEventListener('log', ev => { const l = $('#ab-log'); l.textContent += JSON.parse(ev.data).message + '\n'; l.scrollTop = l.scrollHeight; });
+  es.addEventListener('progress', ev => {
+    const d = JSON.parse(ev.data);
+    state.abTotal = d.total || state.abTotal;
+    const pct = state.abTotal ? Math.min(100, (d.done / state.abTotal) * 100) : 0;
+    $('#ab-progress').style.width = `${pct}%`;
+    $('#ab-meta').textContent = `arms done: ${d.done}${state.abTotal ? ` / ${state.abTotal}` : ''}`
+      + (d.arm ? ` | current: ${d.arm}` : '');
+  });
+  es.addEventListener('row', ev => {
+    state.abTable.rows.push(JSON.parse(ev.data).row);
+    state.abTable.renderBody();
+  });
+  es.addEventListener('done', ev => {
+    $('#ab-progress').style.width = '100%';
+    $('#ab-title').textContent = `Done: ${JSON.parse(ev.data).status}`;
+    state.abJobId = null;
+    es.close();
+  });
+  es.addEventListener('error', ev => {
+    let msg = 'job failed'; try { msg = JSON.parse(ev.data).message || msg; } catch {}
+    if (msg !== 'job failed') toast(msg, true);
+    es.close();
+  });
+}
+
+async function reattachAb() {
+  try {
+    const jobs = (await api('/api/jobs')).jobs || [];
+    const job = jobs.find(j => String(j.run_id || '').startsWith('ab-')
+      && (j.status === 'queued' || j.status === 'running'));
+    if (job) mountAbLive(job);
+  } catch { /* job list unavailable */ }
 }
 
 const HAMMER_COLS = [
@@ -824,9 +1034,16 @@ function queueLoadFormSave() {
 }
 
 function applyLoadForm() {
-  const saved = state.uiSettings?.load_form;
   const form = $('#load-form');
-  if (!saved || !Object.keys(saved).length || !form) return;
+  if (!form) return;
+  // shared target config: Run page values seed the load form, load_form wins
+  const run = state.uiSettings?.run_form || {};
+  const saved = { ...(run.host ? { 'l-host': run.host } : {}),
+                  ...(run.port ? { 'l-port': run.port } : {}),
+                  ...(run.path_prefix ? { 'l-prefix': run.path_prefix } : {}),
+                  ...(run.model ? { l_model: run.model } : {}),
+                  ...(state.uiSettings?.load_form || {}) };
+  if (!Object.keys(saved).length) return;
   for (const [k, v] of Object.entries(saved)) {
     if (k === 'l_model') continue;
     const el = $(`#${k}`);
