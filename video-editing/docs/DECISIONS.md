@@ -742,7 +742,7 @@ hyphenated label as one token (GOTCHAS 62).
 have covered the console pages in this one.  The gate threshold moves only with a
 measurement, never with a desired percentage.
 
-## 31. Five episodes: the look is fixed, the numbers are the recording's
+## 31. Eight episodes: the look is fixed, the numbers are the recording's
 
 | episode | source | edited | cuts | topics | contents card |
 |---|---|---|---|---|---|
@@ -751,8 +751,11 @@ measurement, never with a desired percentage.
 | 03-metadata | 1080p 1:48:39 | 1:44:01 | 360 | 27 | 27/27 rows |
 | 04-docs | 1080p 1:52:14 | 1:46:18 | 478 | 27 | 27/27 rows |
 | 05-architecture | **720p** 2:04:09 | 1:56:56 | 486 | 27 | 27/27 rows |
+| 06-load | 1080p 1:47:24 | 1:40:11 | 463 | 20 | 20/20 rows |
+| 07-streaming | 1080p 1:17:30 | 1:13:33 | 279 | 20 | 20/20 rows |
+| 08-vm | 1080p 2:31:21 | 2:19:33 | 605 | 27 | 27/27 rows |
 
-All five are in the card layout (DECISIONS 32); the "hidden" column of an older
+All eight are in the card layout (DECISIONS 32); the "hidden" column of an older
 version of this table described the side column that no longer exists.
 
 Episode 5 is the first one where two things the pipeline took for granted stopped

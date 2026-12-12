@@ -80,7 +80,7 @@
     { "t": 4960, "title": "Иерархия и вложенность", "short": "Иерархия", "anchor": "иерархия", "recap": false },
     { "t": 5160, "title": "Дисперсия формата", "short": "Дисперсия", "anchor": "дисперсия", "recap": true },
     { "t": 5340, "title": "XML: теги и атрибуты", "short": "XML", "anchor": "xml", "recap": true },
-    { "t": 5760, "title": "HTML, скраппинг и XSD", "short": "HTML, XSD", "anchor": "скрабить", "recap": false },
+    { "t": 5760, "title": "HTML, scraping и XSD", "short": "HTML, XSD", "anchor": "скрабить", "recap": false },
     { "t": 6060, "title": "DOCX и PDF: документы", "short": "DOCX, PDF", "anchor": "форматирование", "recap": true },
     { "t": 6240, "title": "TSV и fixed-width файлы", "short": "TSV, fixed", "anchor": "табы", "recap": false },
     { "t": 6720, "title": "Метрики: парсинг и ресурсы", "short": "Метрики", "anchor": "метрики", "recap": true },
