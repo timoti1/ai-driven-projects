@@ -161,10 +161,11 @@ def sc_agenda(img, d, sc, ms, D):
     them (the enumeration paragraph drives reveal timing)."""
     win = para_windows(ms, D)
     header(d, 1, len(SCENES), "Что разбираем", alpha=prog(0.0, 0.3, 1.2))
-    f_it = font(FONT_R, 34)
     n = len(sc["items"])
     # reserve 100px at the bottom for the closing line so it never touches the dots
     y0 = 250; step = (H - 380 - 100) / max(n, 1)
+    # item font shrinks with the step so dense agendas never overlap
+    f_it = font(FONT_R, min(34, max(18, int(step * 0.82))))
     # enumeration window: paragraph that lists topics (para index 1 if present,
     # otherwise the first half of the scene)
     e0, e1 = win[1] if len(win) > 1 else (D * 0.1, D * 0.6)
@@ -759,13 +760,14 @@ def render_outro():
     # per-episode recap: agenda items of this episode (no hardcoded ep01 list)
     lead = next((s for s in SCENES if s["visual"] == "agenda_card"), None)
     items = lead["items"] if lead else [s["header"] for s in SCENES[1:]]
-    f_it = font(FONT_R, 34)
     n = len(items)
     y0 = 320; step = min(76, (H - 480) // max(n, 1))
+    # item font shrinks with the step so dense recaps never overlap
+    f_it = font(FONT_R, min(34, max(18, int(step * 0.82))))
     for i, s in enumerate(items):
         y = y0 + i * step
         d.ellipse((170, y - 6, 182, y + 6), fill=ACC_RGB)
-        text(d, (215, y - 22), s, f_it)
+        text(d, (215, y - int(step * 0.42)), s, f_it)
     text(d, (150, H - 90), "Видео обработано с помощью ИИ:", font(FONT_R, 20), col_fg=(0x9A, 0xA8, 0xB6))
     text(d, (620, H - 90), STYLE["cards"]["footer_url"], font(FONT_R, 20), col_fg=(0x79, 0xC0, 0xFF))
     img.save(out_img)

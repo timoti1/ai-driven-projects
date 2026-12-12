@@ -268,6 +268,11 @@ def readable(label, ocr_line, ink_px, min_ink=30, any_token=False):
         if ink_px < min_ink:
             return False
         hit = [p for p in parts if len(p) >= 5 and p in fold(ocr_line)]
+        if not hit:
+            # short labels ("Год: 2018 или 2019") have no 5+ char token; accept
+            # when at least two distinct tokens of the label come back intact
+            hit = [p for p in parts if len(p) >= 4 and p in fold(ocr_line)]
+            return len(hit) >= 2
         return bool(hit)
     if longest in fold(ocr_line):
         return True
