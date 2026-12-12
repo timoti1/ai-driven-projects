@@ -167,18 +167,41 @@ bigger (better hit rate). Both llama-swap records use `reserve=1024`.
 - **Deploy the tuned Avalon config for Qwen4-35B-A3B**:
   `--spec-type draft-mtp --spec-draft-n-max 3 --moe-cache-cpu-overlap auto`
   with `GGML_SCHED_PREFETCH_EXPERTS=1` in the environment.
-- **Keep PolyStrata as the production engine for now**: it has the higher MTP
-  acceptance (0.71 vs 0.62 at 9.2k context) and the expert-cache hit rate
-  climbs to 96% over a long session, which the short bench does not capture.
-  Avalon's 3× prefill advantage matters only for long-prompt workloads.
 - **The new Avalon binary (`1e9a6d4`) is the one to use going forward** — it
   wins on Flash-Next outright and reaches parity on Qwen4-35B after tuning.
 - **3-bit IQ3_XXS Uncensored**: Avalon reaches decode parity with PolyStrata
   and is 4.4× faster on prefill — same verdict as the 4-bit quant. Use
   `GGML_CUDA_MOE_CACHE_RESERVE_MB=1024` for the 120k-context records.
 
+## 9. Final llama-swap config (2026-12-12)
+
+Two Qwen4-35B-A3B Avalon entries, one per GPU, in independent routing groups
+so they can run simultaneously without evicting each other:
+
+| llama-swap name | Quant | GPU | Routing var | Group |
+|---|---|---|---|---|
+| `avalon-qwen4-35b-a3b` | UD-IQ4_XS (4-bit, 29.8 GB) | Gigabyte HIP1 (x16) | `qwen4avalon` | Gigabyte |
+| `qwen4-35b-a3b-uncensored-iq3_xxs` | GSQ-RCO-Uncensored IQ3_XXS (3-bit, 25.2 GB) | Sapphire HIP0 (x2) | `qwen4h` | Sapphire |
+
+Both use the same tuned Avalon launch (draft3 + prefetch + cpu-overlap auto +
+reserve 1024, ctx 120k, parallel 1, q8_0 K / q4_0 V). The 3-bit entry replaces
+the former PolyStrata `strata` record in place (same `useModelName: qwen4h`,
+same API name) so existing clients see no change.
+
+Routing matrix (`pair` set): one model from the Gigabyte group can coexist
+with one from the Sapphire group, and `three` adds the CPU group on top.
+The two Qwen4 Avalon entries sit in different groups, so a 4-bit session on
+Gigabyte and a 3-bit session on Sapphire can run at the same time.
+
+The former duplicate `avalon-qwen4-35b-a3b-iq3xxs` (3-bit on Gigabyte) was
+removed — the 3-bit model now lives on Sapphire, matching the original
+strata record's GPU assignment.
+
 ## Files
 
+- llama-swap config: `/home/timoti/llama-swap/config.yml` (entries
+  `avalon-qwen4-35b-a3b` + `qwen4-35b-a3b-uncensored-iq3_xxs`, routing vars
+  `qwen4avalon` + `qwen4h`)
 - Bench results (JSON): `/home/timoti/bench/STRATA_QWEN4_35B_BASELINE.json`,
   `AVALON_OLD_flashnext_BASELINE.json`, `AVALON_NEW_flashnext_DEFAULT.json`,
   `AVALON_NEW_qwen4_MTP.json`, `AVALON_NEW_qwen4_T1_draft3_prefetch.json`,
