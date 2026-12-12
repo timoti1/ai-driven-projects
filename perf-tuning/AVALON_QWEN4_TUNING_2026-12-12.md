@@ -197,6 +197,27 @@ The former duplicate `avalon-qwen4-35b-a3b-iq3xxs` (3-bit on Gigabyte) was
 removed — the 3-bit model now lives on Sapphire, matching the original
 strata record's GPU assignment.
 
+## 10. Vision (mmproj)
+
+The `1e9a6d4` binary carries the `mtmd` multimodal stack (`-mm/--mmproj`
+flag present), and both Qwen4-35B model directories ship a matching
+`mmproj-F16.gguf` (899 MB, GGUF v3, `clip.vision.*` metadata for
+Qwen4-35B-A3B). So vision is supported by both the engine and the weights.
+
+**But a local `-m /path/model.gguf` does not auto-load the projector.**
+`params.mmproj.path` is only assigned from the `--mmproj` CLI flag or from
+the HF download plan (which requires `-hf`); there is no local sibling-file
+scan. With a bare local `-m`, `has_mmproj` stays false and the server loads
+text-only. So both entries pass `--mmproj .../mmproj-F16.gguf` explicitly.
+
+VRAM impact: the F16 projector is loaded into VRAM at startup (~0.9 GiB).
+The expert pool auto-sizes to `free − reserve`, so the pool simply shrinks
+by ~0.9 GiB (slightly lower hit rate) — the `reserve=1024` headroom for the
+prefill graph is unchanged, so text prefill does not OOM. Image prefill
+(vision encoder activations, bounded by `--image-max-tokens`) adds extra
+peak VRAM on top; if image processing OOMs at high context, bump
+`GGML_CUDA_MOE_CACHE_RESERVE_MB` or lower `--image-max-tokens`.
+
 ## Files
 
 - llama-swap config: `/home/timoti/llama-swap/config.yml` (entries
@@ -218,8 +239,9 @@ strata record's GPU assignment.
 ## Tuned launch command (Qwen4-35B-A3B, UD-IQ4_XS)
 
 ```
-llama-server -m .../Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf -c 65536 -b 8192 -ub 8192 \
-  -fa on -ctk q8_0 -ctv q4_0 --jinja --parallel 1 \
+llama-server -m .../Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf \
+  --mmproj .../mmproj-F16.gguf \   # vision (see §10); local -m does not auto-load it
+  -c 120000 -b 8192 -ub 8192 -fa on -ctk q8_0 -ctv q4_0 --jinja --parallel 1 \
   --spec-type draft-mtp --spec-draft-n-max 3 --moe-cache-cpu-overlap auto -ubd 1024
 ```
 
