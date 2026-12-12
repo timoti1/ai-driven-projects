@@ -14,8 +14,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 V = "/media/timoti/Storage/Work/vidproj"
 EP = os.environ.get("VIDPROJ_EPISODE", "01-etl")
 E = f"{V}/episodes/{EP}"
-C = f"{E}/work/condensed"
-R = f"{E}/render_condensed"
+C = os.path.abspath(os.environ.get("CONDENSED_DIR", f"{E}/work/condensed"))
+R = os.path.abspath(os.environ.get("RENDER_DIR", f"{E}/render_condensed"))
 os.makedirs(R, exist_ok=True)
 
 STYLE = json.load(open(f"{V}/style.json", encoding="utf-8"))
@@ -117,9 +117,11 @@ def arrow(d, p0, p1, wdt=4, head=16, col_base=BG_RGB, col_fg=FG2_RGB, alpha=1.0)
                width=wdt, fill=c)
 
 def chip(d, cx, cy, s, fnt, pad_x=18, pad_y=10, col=ACC_RGB, alpha=1.0, text_col=None):
-    if alpha <= 0.01:
-        return None
+    # геометрию считаем всегда (нужна для стрелок), рисуем только при alpha>0
     bb = d.textbbox((0, 0), s, font=fnt)
+    if alpha <= 0.01:
+        return (cx - bb[2] // 2 - pad_x, cy - bb[3] // 2 - pad_y,
+                cx + bb[2] // 2 + pad_x, cy + bb[3] // 2 + pad_y)
     tw, th = bb[2] - bb[0], bb[3] - bb[1]
     box = (cx - tw / 2 - pad_x, cy - th / 2 - pad_y, cx + tw / 2 + pad_x, cy + th / 2 + pad_y)
     rrect(d, box, radius=(th + 2 * pad_y) // 2, fill_rgb=(18, 34, 52), outline=col, ow=2, alpha=alpha)
@@ -141,13 +143,14 @@ def header(d, idx, total, title, alpha=1.0):
         d.ellipse((x0 + i * gap - r, H - 60 - r, x0 + i * gap + r, H - 60 + r),
                   fill=fade_col(BG_RGB, col, alpha))
 
+LEAD = 0.35  # с: анимация стартует чуть раньше голоса (компенсация задержки atempo)
+
 def para_windows(meta_scene, D):
-    """[(t0,t1)] per paragraph across scene duration D (proportional-ish: equal split)"""
+    """[(t0,t1)] per paragraph across scene duration D"""
     offs = meta_scene["para_offsets"]
-    n = len(offs) + 1
     win = []
     for i in range(len(offs)):
-        t0 = offs[i]
+        t0 = max(0.0, offs[i] - LEAD)
         t1 = offs[i + 1] if i + 1 < len(offs) else D
         win.append((t0, t1))
     return win
@@ -160,23 +163,31 @@ def sc_agenda(img, d, sc, ms, D):
     header(d, 1, len(SCENES), "Что разбираем", alpha=prog(0.0, 0.3, 1.2))
     f_it = font(FONT_R, 34)
     n = len(sc["items"])
-    y0 = 250; step = (H - 380) / max(n, 1)
+    # reserve 100px at the bottom for the closing line so it never touches the dots
+    y0 = 250; step = (H - 380 - 100) / max(n, 1)
     # enumeration window: paragraph that lists topics (para index 1 if present,
     # otherwise the first half of the scene)
     e0, e1 = win[1] if len(win) > 1 else (D * 0.1, D * 0.6)
     span = max(e1 - e0, 4.0)
     for i, item in enumerate(sc["items"]):
         t_item = e0 + span * (i / n)
-        a = prog(t_item, t_item + 1.6)
+        a = prog(t_item, t_item + 1.0)
         y = y0 + i * step
         d.ellipse((150, y - 7, 164, y + 7), fill=fade_col(BG_RGB, ACC_RGB, a))
         text(d, (200, y - 22), item, f_it, alpha=a)
     # closing note with the following paragraph
     if len(win) > 2:
         t2 = win[2][0]
-        a2 = prog(t2, t2 + 1.8)
-        text(d, (200, y0 + n * step + 30), "Данные — сырьё: превращаем хаос в порядок, в котором можно работать",
-             font(FONT_R, 30), alpha=a2, col_fg=MUT_RGB)
+        a2 = prog(t2, t2 + 1.2)
+        closing = sc.get("closing",
+                         "Данные сегодня используются всюду: превращаем хаос в порядок, в котором можно работать")
+        # auto-shrink until the closing line fits the safe width (narration is fixed)
+        avail_w = W - 200 - 120
+        fsize = 30
+        while fsize > 22 and d.textlength(closing, font=font(FONT_R, fsize)) > avail_w:
+            fsize -= 1
+        text(d, (200, y0 + n * step + 24), closing,
+             font(FONT_R, fsize), alpha=a2, col_fg=MUT_RGB)
 
 def sc_axis(img, d, sc, ms, D):
     """Structure scale: everything appears exactly when the lecturer mentions it."""
@@ -223,7 +234,7 @@ def sc_axis(img, d, sc, ms, D):
         for k in (1, 2):
             line(d, (gx + gw * k / 3, gy), (gx + gw * k / 3, gy + gh), 2, BG_RGB, ACC, aa * 0.8)
     # --- para 2: "Между крайностями — полуструктурированные" -> center zone lights up
-    aa = wp(2, 0.05)
+    aa = wp(2, 0.0, 1.2)
     za, zb = fx(0.34), fx(0.66)
     if aa > 0.01:
         d.rectangle((za, ax_y - 34, zb, ax_y + 34), fill=fade_col(BG_RGB, (20, 78, 120), aa * 0.55))
@@ -313,7 +324,7 @@ def sc_chat(img, d, sc, ms, D):
     t0 = win[1][0] if len(win) > 1 else D * 0.4
     aa = prog(t0, t0 + 1.6)
     labels = ["поток сообщений", "разбор на события", "структура ≈ база данных"]
-    boxes = [chip(d, 250 + j * 560, 640, s, font(FONT_B, 30), alpha=1.0) for j, s in enumerate(labels)]
+    boxes = [chip(d, 250 + j * 560, 640, s, font(FONT_B, 30), alpha=0.0) for j, s in enumerate(labels)]
     for j, s in enumerate(labels):
         chip(d, 250 + j * 560, 640, s, font(FONT_B, 30), alpha=prog(t0 + j * 1.2, t0 + j * 1.2 + 1.4))
         if j < 2:
@@ -354,7 +365,7 @@ def sc_lake(img, d, sc, ms, D):
     # ETL chain over the water (p2): судно -> порт -> завод
     t0 = win[1][0] if len(win) > 1 else D * 0.5
     steps = [("судно: экстракт", bx0 + 320), ("порт: выгрузка", (bx0 + bx1) // 2), ("завод: трансформация", bx1 - 340)]
-    sboxes = [chip(d, x, by0 - 140, s, font(FONT_R, 28), alpha=1.0) for s, x in steps]
+    sboxes = [chip(d, x, by0 - 140, s, font(FONT_R, 28), alpha=0.0) for s, x in steps]
     for j, (s, x) in enumerate(steps):
         aa = prog(t0 + j * 1.4, t0 + j * 1.4 + 1.5)
         chip(d, x, by0 - 140, s, font(FONT_R, 28), alpha=aa)
@@ -401,7 +412,7 @@ def sc_etl(img, d, sc, ms, D):
     xx = 220
     cboxes = []
     for j, s in enumerate(chain):
-        cboxes.append(chip(d, xx, 850, s, font(FONT_B, 32), alpha=1.0,
+        cboxes.append(chip(d, xx, 850, s, font(FONT_B, 32), alpha=0.0,
                            col=DONE_RGB if j == len(chain) - 1 else ACC_RGB))
         xx += 440
     for j, s in enumerate(chain):
@@ -415,34 +426,34 @@ def sc_etl(img, d, sc, ms, D):
 def sc_tree(img, d, sc, ms, D):
     win = para_windows(ms, D)
     header(d, 7, len(SCENES), sc["header"], prog(0, 0.6, 1.4))
-    # root T at left-center; four branches right
-    rx, ry = 320, 560
-    a = prog(D * 0.04, D * 0.04 + 1.6)
-    rrect(d, (rx - 90, ry - 70, rx + 90, ry + 70), 16, (18, 34, 52), outline=ACC, alpha=a)
-    text(d, (rx, ry - 8), "T", font(FONT_B, 72), alpha=a, anchor="mm", col_fg=ACC_RGB)
-    text(d, (rx, ry + 46), "трансформация", font(FONT_R, 20), alpha=a, anchor="ma", col_fg=MUT_RGB)
+    # root T at left-center; four branches right (единый шрифт подписей 28,
+    # отступы в рамках одинаковые)
+    rx, ry = 290, 560
+    a = prog(win[1][0], win[1][0] + 1.6)   # T показывается когда говорят "буква T распадается"
+    rrect(d, (rx - 120, ry - 85, rx + 120, ry + 85), 16, (18, 34, 52), outline=ACC, alpha=a)
+    text(d, (rx, ry - 22), "T", font(FONT_B, 64), alpha=a, anchor="mm", col_fg=ACC_RGB)
+    text(d, (rx, ry + 48), "трансформация", font(FONT_R, 26), alpha=a, anchor="ma", col_fg=MUT_RGB)
     branches = [
-        ("Очистка", "дубликаты · обрывки · мусор", win[0]),
-        ("Токенизация", "монолит → слова, предложения, поля", win[1] if len(win) > 1 else D * 0.35),
-        ("Фильтрация", "по признакам предметной области", win[2] if len(win) > 2 else D * 0.6),
-        ("Обогащение", "+ данные из внешних источников", win[3] if len(win) > 3 else D * 0.75),
+        ("Очистка", "дубликаты · обрывки · мусор", win[1]),
+        ("Токенизация", "монолит → слова, предложения, поля", win[2]),
+        ("Фильтрация", "по признакам предметной области", win[4]),
+        ("Обогащение", "+ данные из внешних источников", win[5]),
     ]
-    f_b = font(FONT_B, 34); f_s = font(FONT_R, 26)
+    f_b = font(FONT_B, 32); f_s = font(FONT_R, 28)
     for i, (name, sub, wdw) in enumerate(branches):
         yy = 260 + i * 150
         aa = prog(wdw[0] + 0.4, wdw[0] + 1.8)
-        arrow(d, (rx + 95, ry), (700, yy), 3, 12, BG_RGB, (110, 132, 158), aa * 0.8)
-        rrect(d, (700, yy - 46, 1140, yy + 46), 12, (16, 24, 36), outline=(70, 92, 118), alpha=aa)
-        text(d, (724, yy - 34), name, f_b, alpha=aa, col_fg=ACC_RGB)
-        text(d, (724, yy + 8), sub, f_s, alpha=aa, col_fg=MUT_RGB)
-    # examples column (p3/p4): валюты, нормализация
-    t0 = win[2][0] if len(win) > 2 else D * 0.6
-    ex = [("₽ · ₴ → $ €", "курсы из внешнего сервиса"),
-          ("адрес и имя", "нормализация: справочники, токены")]
-    for i, (s1, s2) in enumerate(ex):
-        aa = prog(t0 + 3 + i * 2.2, t0 + 4.5 + i * 2.2)
-        text(d, (1180, 640 + i * 120), s1, font(FONT_B, 32), alpha=aa, col_fg=DONE_RGB)
-        text(d, (1180, 682 + i * 120), s2, font(FONT_R, 24), alpha=aa, col_fg=MUT_RGB)
+        arrow(d, (rx + 125, ry), (680, yy), 3, 12, BG_RGB, (110, 132, 158), aa * 0.8)
+        rrect(d, (680, yy - 55, 1220, yy + 55), 12, (16, 24, 36), outline=(70, 92, 118), alpha=aa)
+        text(d, (710, yy - 38), name, f_b, alpha=aa, col_fg=ACC_RGB)
+        text(d, (710, yy + 6), sub, f_s, alpha=aa, col_fg=MUT_RGB)
+    # examples: валюты (обогащение), нормализация адресов/телефонов — под ветками
+    ex = [("₽ ₴ → $ €", "обогащение: курсы из внешнего сервиса", win[5][0] + 2.0),
+          ("+380 / +375", "нормализация: международный формат", win[4][0] + 2.0)]
+    for i, (s1, s2, t0) in enumerate(ex):
+        aa = prog(t0, t0 + 1.6)
+        text(d, (700, 850 + i * 90), s1, font(FONT_B, 30), alpha=aa, col_fg=DONE_RGB)
+        text(d, (700, 888 + i * 90), s2, font(FONT_R, 24), alpha=aa, col_fg=MUT_RGB)
 
 def sc_agg(img, d, sc, ms, D):
     win = para_windows(ms, D)
@@ -457,8 +468,9 @@ def sc_agg(img, d, sc, ms, D):
         arrow(d, (470, yy + 40), (820, 420), 3, 11, BG_RGB, ACC_RGB, prog(t0 + 1.5 + i * 0.5, t0 + 2.6 + i * 0.5))
     aa = prog(t0 + 3.2, t0 + 4.4)
     rrect(d, (830, 340, 1150, 500), 12, (18, 34, 52), outline=ACC, alpha=aa)
-    text(d, (990, 400), "один JSON", font(FONT_B, 32), alpha=aa, anchor="mm", col_fg=ACC_RGB)
-    text(d, (990, 452), "агрегация: страницы одного сайта", font(FONT_R, 22), alpha=aa, anchor="mm", col_fg=MUT_RGB)
+    text(d, (990, 386), "один JSON", font(FONT_B, 32), alpha=aa, anchor="mm", col_fg=ACC_RGB)
+    text(d, (990, 444), "агрегация: страницы", font(FONT_R, 26), alpha=aa, anchor="mm", col_fg=MUT_RGB)
+    text(d, (990, 476), "одного сайта", font(FONT_R, 26), alpha=aa, anchor="mm", col_fg=MUT_RGB)
     # integration: two different sources -> one table
     t1 = win[1][0] if len(win) > 1 else D * 0.45
     for i, (lbl, yy) in enumerate([("сайт A", 620), ("база B", 740)]):
@@ -467,13 +479,14 @@ def sc_agg(img, d, sc, ms, D):
         text(d, (330, yy + 32), lbl, font(FONT_R, 26), alpha=aa, anchor="mm", col_fg=MUT_RGB)
         arrow(d, (470, yy + 40), (820, 700), 3, 11, BG_RGB, DONE_RGB, prog(t1 + 1.5 + i * 0.5, t1 + 2.6 + i * 0.5))
     aa = prog(t1 + 3.2, t1 + 4.4)
-    rrect(d, (830, 620, 1150, 780), 12, (18, 44, 36), outline=DONE, alpha=aa)
-    text(d, (990, 682), "одна таблица", font(FONT_B, 32), alpha=aa, anchor="mm", col_fg=DONE_RGB)
-    text(d, (990, 734), "интеграция: разные источники", font(FONT_R, 22), alpha=aa, anchor="mm", col_fg=MUT_RGB)
+    rrect(d, (830, 610, 1150, 790), 12, (18, 44, 36), outline=DONE, alpha=aa)
+    text(d, (990, 656), "одна таблица", font(FONT_B, 32), alpha=aa, anchor="mm", col_fg=DONE_RGB)
+    text(d, (990, 714), "интеграция: разные", font(FONT_R, 26), alpha=aa, anchor="mm", col_fg=MUT_RGB)
+    text(d, (990, 746), "источники", font(FONT_R, 26), alpha=aa, anchor="mm", col_fg=MUT_RGB)
     # scraping volumes (p3 tail): GB -> MB
     t2 = win[2][1] - 6.0 if len(win) > 2 else D * 0.75
     aa = prog(t2, t2 + 1.5)
-    text(d, (1320, 300), "скраппинг:", font(FONT_B, 30), alpha=aa)
+    text(d, (1320, 300), "scraping:", font(FONT_B, 30), alpha=aa)
     text(d, (1320, 348), "ГБ трафика →", font(FONT_R, 28), alpha=prog(t2 + 1, t2 + 2.2), col_fg=MUT_RGB)
     text(d, (1320, 396), "MB чистого JSON", font(FONT_R, 28), alpha=prog(t2 + 2, t2 + 3.2), col_fg=DONE_RGB)
 
@@ -509,7 +522,8 @@ def sc_lifecycle(img, d, sc, ms, D):
     for i in range(4):
         x_a, x_b = miles[i], miles[i + 1]
         y_a, y_b = ys[i], ys[i + 1]
-        aa = prog(D * (0.35 + i * 0.12), D * (0.35 + i * 0.12) + 1.6)
+        # стартуют, когда голос начинает говорить о соответствующем этапе
+        aa = prog(win[i + 1][0] - 1.0, win[i + 1][0] + 1.0) if len(win) > i + 1 else prog(D * (0.35 + i * 0.12), D * (0.35 + i * 0.12) + 1.6)
         poly = [(x_a, oy), (x_a, y_a), (x_b, y_b), (x_b, oy)]
         if aa > 0.02:
             col = mix(BG_RGB, (34, 74, 118), aa * (0.85 - i * 0.14))
@@ -530,14 +544,14 @@ def sc_lifecycle(img, d, sc, ms, D):
     midx = (miles[2] + miles[3]) // 2
     text(d, ((ox + midx) // 2, oy + 66), "Python · Spark · NoSQL · облака", font(FONT_R, 26), alpha=aa, anchor="ma", col_fg=MUT_RGB)
     text(d, ((midx + ax_x1) // 2, oy + 66), "SQL · реляц. БД · Power BI", font(FONT_R, 26), alpha=prog(t1 + 1.2, t1 + 3.0), anchor="ma", col_fg=ACC_RGB)
-    # layers strip (p3 window): сырьё -> дата-лейк -> стейджинг -> DWH -> пользователь
+    # layers strip (p3 window): сырьё -> data lake -> staging -> warehouse -> отчёт
     t2 = win[2][0] if len(win) > 2 else D * 0.5
     ly = H - 170
-    chain = ["сырые файлы", "дата-лейк", "стейджинг", "хранилище (DWH)", "отчёт"]
+    chain = ["сырые файлы", "data lake", "staging", "warehouse", "отчёт"]
     xx = ox + 40
     lboxes = []
     for j, s in enumerate(chain):
-        lboxes.append(chip(d, xx + 90, ly, s, font(FONT_R, 24), alpha=1.0,
+        lboxes.append(chip(d, xx + 90, ly, s, font(FONT_R, 24), alpha=0.0,
                            col=ACC_RGB if j < 4 else DONE_RGB))
         xx += 280
     xx = ox + 40
@@ -583,11 +597,118 @@ def sc_summary(img, d, sc, ms, D):
     d.ellipse((x0 + 90, ax_y - 8, x0 + 106, ax_y + 8), fill=fade_col(BG_RGB, MUT_RGB, aa))
     arrow(d, (x0 + 130, ax_y + 44), (x1 - 120, ax_y + 44), 4, 13, BG_RGB, DONE_RGB, prog(t0 + 1.5, t0 + 3.0))
 
+# ------------------------------------------------- generic data-driven scenes
+# These read sc["data"] so new episodes reuse the pipeline without new code.
+# Layout rules (§8 CONDENSED.md): uniform caption size, equal padding, no overflow.
+
+def _hdr(d, sc, D):
+    header(d, sc.get("_idx", 1), len(SCENES), sc["header"], prog(0, 0.6, 1.4))
+
+def sc_bullets(img, d, sc, ms, D):
+    """List of items (title + optional sub), revealed one per paragraph window."""
+    win = para_windows(ms, D)
+    _hdr(d, sc, D)
+    items = sc.get("data", {}).get("items", [])
+    f_t = font(FONT_B, 34); f_s = font(FONT_R, 28)
+    n = len(items)
+    y0 = 240; dy = min(120, (H - 320) // max(n, 1))
+    for i, it in enumerate(items):
+        wdw = win[i] if i < len(win) else (D * 0.5, D)
+        aa = prog(wdw[0] + 0.3, wdw[0] + 1.6)
+        y = y0 + i * dy
+        d.ellipse((170, y - 6, 182, y + 6), fill=fade_col(BG_RGB, ACC_RGB, aa))
+        text(d, (220, y - 22), it["title"], f_t, alpha=aa, col_fg=ACC_RGB)
+        if it.get("sub"):
+            text(d, (220, y + 22), it["sub"], f_s, alpha=aa, col_fg=MUT_RGB)
+
+def sc_chain(img, d, sc, ms, D):
+    """Horizontal chain of chips revealed per paragraph; arrows between."""
+    win = para_windows(ms, D)
+    _hdr(d, sc, D)
+    steps = sc.get("data", {}).get("steps", [])
+    fnt = font(FONT_B, 30)
+    cy = 560; n = len(steps)
+    # measure widths to lay out evenly
+    ws = []
+    for s in steps:
+        bb = d.textbbox((0, 0), s, font=fnt)
+        ws.append(bb[2] - bb[0] + 36)
+    total = sum(ws) + 60 * (n - 1)
+    x = (W - total) // 2
+    prev_right = None
+    for i, s in enumerate(steps):
+        wdw = win[i] if i < len(win) else (D * 0.5, D)
+        aa = prog(wdw[0] + 0.3, wdw[0] + 1.6)
+        cx = x + ws[i] // 2
+        if prev_right is not None and aa > 0.02:
+            arrow(d, (prev_right + 8, cy), (cx - ws[i] // 2 - 8, cy), 4, 13, BG_RGB, ACC_RGB, aa)
+        chip(d, cx, cy, s, fnt, alpha=aa)
+        prev_right = x + ws[i]
+        x += ws[i] + 60
+
+def sc_cards(img, d, sc, ms, D):
+    """Two-column cards (title + lines), revealed per paragraph window."""
+    win = para_windows(ms, D)
+    _hdr(d, sc, D)
+    cols = sc.get("data", {}).get("cols", [])
+    f_t = font(FONT_B, 32); f_l = font(FONT_R, 26)
+    ncol = len(cols)
+    cw = (W - 240 - 60 * (ncol - 1)) // ncol
+    for ci, col in enumerate(cols):
+        wdw = win[ci] if ci < len(win) else (D * 0.5, D)
+        aa = prog(wdw[0] + 0.3, wdw[0] + 1.6)
+        x0 = 120 + ci * (cw + 60)
+        rrect(d, (x0, 260, x0 + cw, H - 220), 14, (16, 24, 36), outline=(70, 92, 118), alpha=aa)
+        text(d, (x0 + 30, 300), col["title"], f_t, alpha=aa, col_fg=ACC_RGB)
+        y = 370
+        for ln in col.get("lines", []):
+            text(d, (x0 + 30, y), ln, f_l, alpha=aa, col_fg=MUT_RGB)
+            y += 44
+
+def sc_table_gen(img, d, sc, ms, D):
+    """Table with headers + rows, revealed per paragraph window."""
+    win = para_windows(ms, D)
+    _hdr(d, sc, D)
+    data = sc.get("data", {})
+    heads = data.get("headers", []); rows = data.get("rows", [])
+    f_h = font(FONT_B, 30); f_c = font(FONT_R, 28)
+    ncol = len(heads)
+    cw = (W - 240) // ncol
+    y = 260
+    aa = prog(win[0][0] + 0.3, win[0][0] + 1.6)
+    for j, h in enumerate(heads):
+        x0 = 120 + j * cw
+        rrect(d, (x0 + 6, y, x0 + cw - 6, y + 56), 10, (18, 34, 52), outline=ACC, alpha=aa)
+        text(d, (x0 + 24, y + 14), h, f_h, alpha=aa, col_fg=ACC_RGB)
+    y += 76
+    for ri, row in enumerate(rows):
+        wdw = win[ri + 1] if ri + 1 < len(win) else (D * 0.5, D)
+        aa = prog(wdw[0] + 0.3, wdw[0] + 1.6)
+        for j, cell in enumerate(row):
+            x0 = 120 + j * cw
+            text(d, (x0 + 24, y + 8), str(cell), f_c, alpha=aa)
+        y += 64
+
+def sc_summary_gen(img, d, sc, ms, D):
+    win = para_windows(ms, D)
+    _hdr(d, sc, D)
+    items = sc.get("data", {}).get("points", [])
+    f_it = font(FONT_R, 32)
+    for i, s in enumerate(items):
+        wdw = win[i] if i < len(win) else (D * 0.5, D)
+        a = prog(wdw[0] + 0.3, wdw[0] + 1.6)
+        y = 260 + i * 110
+        d.ellipse((170, y - 6, 182, y + 6), fill=fade_col(BG_RGB, ACC_RGB, a))
+        text(d, (220, y - 20), s, f_it, alpha=a)
+
 SCENE_FN = {
     "agenda_card": sc_agenda, "axis_zones": sc_axis, "table_types": sc_table,
     "chat_log": sc_chat, "lake_ocean": sc_lake, "etl_chain": sc_etl,
     "transform_tree": sc_tree, "agg_integration": sc_agg,
     "lifecycle": sc_lifecycle, "summary_card": sc_summary,
+    # generic, data-driven (episodes 02+)
+    "bullets": sc_bullets, "chain": sc_chain, "cards": sc_cards,
+    "table": sc_table_gen, "summary": sc_summary_gen,
 }
 
 SCENES = json.load(open(f"{C}/script.json", encoding="utf-8"))["scenes"]
@@ -609,6 +730,7 @@ def render_scene(idx, sc, ms):
            "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-ac", "2",
            "-shortest", out]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+    sc["_idx"] = idx
     fn = SCENE_FN[sc["visual"]]
     for i in range(n_frames):
         t = i / FPS
@@ -634,20 +756,18 @@ def render_outro():
     d = ImageDraw.Draw(img)
     text(d, (150, 160), "Что разобрали в этом выпуске", font(FONT_B, 48), col_fg=ACC_RGB)
     rule(d, 150, W - 150, 240, wdt=3)
-    items = ["Шкала структурированности данных",
-             "Структурированные и полуструктурированные данные",
-             "ETL: извлечение · трансформация · загрузка",
-             "Очистка, токенизация, фильтрация, обогащение",
-             "Агрегация и интеграция",
-             "Жизненный цикл: объём падает, структура растёт",
-             "Инструменты по зонам: от Python до SQL"]
+    # per-episode recap: agenda items of this episode (no hardcoded ep01 list)
+    lead = next((s for s in SCENES if s["visual"] == "agenda_card"), None)
+    items = lead["items"] if lead else [s["header"] for s in SCENES[1:]]
     f_it = font(FONT_R, 34)
+    n = len(items)
+    y0 = 320; step = min(76, (H - 480) // max(n, 1))
     for i, s in enumerate(items):
-        y = 320 + i * 76
+        y = y0 + i * step
         d.ellipse((170, y - 6, 182, y + 6), fill=ACC_RGB)
         text(d, (215, y - 22), s, f_it)
     text(d, (150, H - 90), "Видео обработано с помощью ИИ:", font(FONT_R, 20), col_fg=(0x9A, 0xA8, 0xB6))
-    text(d, (470, H - 90), STYLE["cards"]["footer_url"], font(FONT_R, 20), col_fg=(0x79, 0xC0, 0xFF))
+    text(d, (620, H - 90), STYLE["cards"]["footer_url"], font(FONT_R, 20), col_fg=(0x79, 0xC0, 0xFF))
     img.save(out_img)
     out = f"{R}/outro.mp4"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", out_img,

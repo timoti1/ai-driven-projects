@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Full narration with ONE fixed voice (library voice higgs_lecteur via OpenAI API).
+Per sentence, 0.5s gaps, atempo 1.2, scene wavs + narration_meta.json."""
+import json, os, re, time, urllib.request, wave, subprocess, hashlib
+import numpy as np
+
+API = "http://127.0.0.1:8797/v1/audio/speech"
+C = os.path.abspath(os.environ.get(
+    "CONDENSED_DIR",
+    "/media/timoti/Storage/Work/vidproj/episodes/01-etl/work/condensed"))
+VOICE = os.environ.get("VOICE", "higgs_lecteur2")
+TAG = os.environ.get("TAG", "lecteur2")
+SENT_GAP = 0.35
+PARA_GAP = 0.5
+TEMPO = 1.25
+EQ = ("highpass=f=70,equalizer=f=3000:t=h:w=0.5:g=5,"
+      "equalizer=f=5500:t=q:w=1.0:g=3,volume=2.0dB,alimiter=limit=0.89")
+SR = 48000
+
+def synth(text, cache_dir):
+    key = hashlib.md5(f"lib|{VOICE}|{text}".encode()).hexdigest()[:12]
+    cache = f"{cache_dir}/sent_{TAG}_{key}.wav"
+    if os.path.exists(cache):
+        with wave.open(cache) as w:
+            return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+    body = json.dumps({"model": "higgs", "voice": VOICE, "input": text,
+                       "response_format": "wav"}).encode()
+    for attempt in range(5):
+        try:
+            t0 = time.time()
+            req = urllib.request.Request(API, data=body,
+                headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=600) as r:
+                pcm_bytes = r.read()
+            # wav bytes -> int16 mono 48k
+            import io
+            with wave.open(io.BytesIO(pcm_bytes)) as w:
+                sr = w.getframerate()
+                pcm = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+            if sr != SR:
+                n_old = len(pcm); n_new = int(n_old * SR / sr)
+                idx = np.linspace(0, n_old - 1, n_new)
+                lo = np.floor(idx).astype(int); hi = np.minimum(lo + 1, n_old - 1)
+                frac = (idx - lo).astype(np.float32)
+                pcm = np.clip(pcm[lo] * (1 - frac) + pcm[hi] * frac, -32768, 32767).astype(np.int16)
+            with wave.open(cache, "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+                w.writeframes(pcm.tobytes())
+            print(f"  [{time.time()-t0:.0f}s] {len(pcm)/SR:.1f}s {text[:55]}", flush=True)
+            return pcm
+        except Exception as e:
+            print(f"  retry {attempt+1}: {str(e)[:90]}", flush=True)
+            time.sleep(5)
+    raise RuntimeError(f"failed: {text[:60]}")
+
+def split_sents(text):
+    return [s for s in re.split(r"(?<=[.!?…])\s+", text.strip()) if s]
+
+def main():
+    script = json.load(open(f"{C}/script.json", encoding="utf-8"))
+    cache_dir = f"{C}/tts"
+    outdir = f"{cache_dir}/full_{TAG}"
+    os.makedirs(outdir, exist_ok=True)
+    meta = {"engine": "speech-studio:higgs", "voice": VOICE, "tag": TAG, "scenes": []}
+    total = 0.0
+    gap_s = np.zeros(int(SENT_GAP * SR), dtype=np.int16)
+    for s in script["scenes"]:
+        chunks = []; para_offsets = []; t = 0.0
+        for pi, para in enumerate(s["paras"]):
+            para_offsets.append(round(t, 3))
+            sents = split_sents(para)
+            for si, sent in enumerate(sents):
+                pcm = synth(sent, cache_dir)
+                chunks.append(pcm); t += len(pcm) / SR
+                if si < len(sents) - 1:
+                    chunks.append(gap_s); t += SENT_GAP
+            chunks.append(gap_s); t += PARA_GAP
+        raw = np.concatenate(chunks)
+        rawp = f"{outdir}/{s['id']}_raw.wav"
+        with wave.open(rawp, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes(raw.tobytes())
+        final = f"{outdir}/scene_{s['id']}.wav"
+        subprocess.run(["ffmpeg", "-y", "-i", rawp, "-af", f"atempo={TEMPO},{EQ}",
+                        "-ar", str(SR), "-ac", "1", final], check=True, capture_output=True)
+        fd = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+            "format=duration", "-of", "csv=p=0", final], capture_output=True, text=True).stdout)
+        os.remove(rawp)
+        # scale offsets to the tempo-adjusted timeline so visuals match the audio
+        scaled = [round(o / TEMPO, 3) for o in para_offsets]
+        meta["scenes"].append({"id": s["id"], "wav": final, "duration": fd,
+                               "para_offsets": scaled, "n_paras": len(s["paras"])})
+        total += fd
+        print(f"scene {s['id']}: {fd:.1f}s", flush=True)
+    meta["total"] = total
+    with open(f"{outdir}/narration_meta.json", "w") as f:
+        json.dump(meta, f, indent=1, ensure_ascii=False)
+    print(f"TOTAL {TAG}: {total:.1f}s = {total/60:.1f} min")
+
+if __name__ == "__main__":
+    main()
