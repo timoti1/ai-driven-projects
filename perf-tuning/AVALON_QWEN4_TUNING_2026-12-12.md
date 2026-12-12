@@ -114,7 +114,55 @@ Fairness notes:
   CPU-contention artifacts from the assistant session generating on the
   display card simultaneously; they are not engine results.
 
-## 6. Decision
+## 6. 3-bit IQ3_XXS Uncensored: Avalon vs PolyStrata
+
+Same interleaved A/B protocol (9.2k-token warm decode, 3 reps × 2 rounds,
+GPU1, assistant idle) on the **3-bit** quant
+`Qwen4-35B-A3B-GSQ-RCO-Uncensored-IQ3_XXS` (alesha-pro, 25.2 GB, MTP head
+grafted). Avalon arm uses the same tuned config as the 4-bit entry plus
+`GGML_CUDA_MOE_CACHE_RESERVE_MB=1024` (see §7).
+
+| Arm | Prefill (tok/s) | Decode (tok/s) | MTP acc | draft/out |
+|---|---|---|---|---|
+| **A-avalon-tuned** (draft3 + prefetch + cpu-overlap auto + reserve 1024) | **4360.7** (±4.4%) | 113.12 (±4.2%) | 0.479 | 1.148 |
+| **B-poly-prod** (`--lock-experts`) | 993.5 (±0.3%) | **115.15** (±10.0%) | 0.701 | 0.640 |
+| Δ | Avalon **4.4×** | **−1.8% (noise)** | — | — |
+
+The 3-bit model reproduces the 4-bit pattern: **decode parity** (strata +1.8%,
+within its 10% spread) and a large **Avalon prefill lead** (4.4×). Strata keeps
+the higher MTP acceptance (0.70 vs 0.48) but with a much lower draft/out
+(0.64 vs 1.15), so the two engines trade draft efficiency against acceptance
+and land at the same decode rate.
+
+## 7. VRAM reserve for 120k context (Avalon issue #14)
+
+The 3-bit dense model (13.8 GiB) + preallocated KV (1.3 GiB) leaves little
+VRAM for the prefill graph. The MoE expert cache auto-sizes to
+`free − reserve` (default reserve ≈ 400 MiB), so it eats every free byte and
+the prefill graph OOMs on a long prompt — exactly the failure in
+[Avalon issue #14](https://github.com/freriadoc/Avalon/issues/14) (same card:
+RX 9070 XT, gfx1201, 16 GB).
+
+`GGML_CUDA_MOE_CACHE_BUDGET_MB` caps the pool but does **not** fix it: the pool
+still grows to the budget, leaving the same small remainder. The correct knob
+is `GGML_CUDA_MOE_CACHE_RESERVE_MB`, which sizes the pool to leave that much
+free for KV + prefill graph.
+
+Stress test (3-bit model, `-c 120000`, `-ub 8192`):
+
+| reserve | pool (MiB) | free after load | 110k-token prefill + decode |
+|---|---|---|---|
+| 512 | 13178 | 448 | **OOM** |
+| 768 | ~12900 | ~100 | **OOM** at 110k |
+| **1024** | 12690 | 934 | **survives** (answered correctly) |
+| 2048 | 11640 | ~1985 | survives (more headroom than needed) |
+
+**`reserve=1024` is the minimum that survives a near-full 110k-token context
+plus a follow-up decode** (3945 tok/s prefill, 73 tok/s decode, answered
+"Four." correctly). It leaves less dead VRAM than 2048, so the expert pool is
+bigger (better hit rate). Both llama-swap records use `reserve=1024`.
+
+## 8. Decision
 
 - **Deploy the tuned Avalon config for Qwen4-35B-A3B**:
   `--spec-type draft-mtp --spec-draft-n-max 3 --moe-cache-cpu-overlap auto`
@@ -125,6 +173,9 @@ Fairness notes:
   Avalon's 3× prefill advantage matters only for long-prompt workloads.
 - **The new Avalon binary (`1e9a6d4`) is the one to use going forward** — it
   wins on Flash-Next outright and reaches parity on Qwen4-35B after tuning.
+- **3-bit IQ3_XXS Uncensored**: Avalon reaches decode parity with PolyStrata
+  and is 4.4× faster on prefill — same verdict as the 4-bit quant. Use
+  `GGML_CUDA_MOE_CACHE_RESERVE_MB=1024` for the 120k-context records.
 
 ## Files
 
@@ -133,8 +184,10 @@ Fairness notes:
   `AVALON_NEW_qwen4_MTP.json`, `AVALON_NEW_qwen4_T1_draft3_prefetch.json`,
   `T2_cpuoverlap_auto.json`, `T3_ring900.json`, `T4_ring1800.json`
 - A/B results: `/home/timoti/bench/ab-qwen4/` (strata without lock-experts),
-  `/home/timoti/bench/ab-qwen4-final/` (production configs) — copies in
-  `results/avalon-qwen4-ab-2026-12-12/`
+  `/home/timoti/bench/ab-qwen4-final/` (production configs, 4-bit) — copies in
+  `results/avalon-qwen4-ab-2026-12-12/`; 3-bit IQ3_XXS A/B in
+  `results/ab-qwen4-iq3xxs-avalon-vs-strata.json`
+  (`/home/timoti/bench/ab-qwen4-iq3xxs/`)
 - Launch logs: `/home/timoti/bench/avalon_*.log`, `sweep_*.log`,
   `ab-qwen4*-run.log`
 - Backups of the manual Qwen4 port: `/home/timoti/Avalon-manual-qwen4-port.patch`
@@ -148,4 +201,5 @@ llama-server -m .../Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf -c 65536 -b 8192
 ```
 
 env: `HIP_VISIBLE_DEVICES=1 LD_LIBRARY_PATH=/opt/rocm/lib HSA_OVERRIDE_GFX_VERSION=12.0.1
-GGML_CUDA_SLAB_HEADROOM_MIB=896 GGML_SCHED_PREFETCH_EXPERTS=1`
+GGML_CUDA_SLAB_HEADROOM_MIB=896 GGML_SCHED_PREFETCH_EXPERTS=1
+GGML_CUDA_MOE_CACHE_RESERVE_MB=1024` (reserve for 120k context, see §7)
