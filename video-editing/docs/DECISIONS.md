@@ -804,3 +804,33 @@ remains available for a recording where it is genuinely useful.
 **Breaks if you change it.** Row count is now a layout constraint, not a taste:
 the card fits 27 rows at 20 px and 22 at 24 px, and below ~15 px the titles stop
 being readable, which `verify_output.py` measures row by row through OCR.
+
+## 33. Episodes 9–11: dense lists, short labels, and the demo-lecture silence floor
+
+Three episodes arrived with layouts the first eight never exercised, and each
+exposed a different assumption:
+
+**Dense lists.** Episode 9 has 23 topics, episode 10 has 26, episode 11 has 27.
+The agenda card and the condensed outro both sized their item font at a fixed
+34 px, so at 26 rows the lines overlapped into an unreadable stack. Both
+renderers now scale the item font with the row step —
+`f_it = font(FONT_R, min(34, max(18, int(step * 0.82))))` — and the condensed
+outro centres each row on its own step. A 26-row agenda renders at 22 px and a
+27-row one at 20 px, both still legible; the floor of 18 px is where the titles
+stop being readable, which is also where `verify_output.py` starts failing rows.
+
+**Short labels in `readable()`.** The contents-card check demanded one token of
+5+ characters per row. "Год: 2018 или 2019" has none — its longest token is
+"2018" — so a row tesseract read perfectly was reported unreadable. The check
+now falls back to "at least two distinct 4-char tokens came back intact", which
+is the same evidence a human uses on a row like that.
+
+**The demo-lecture silence floor.** Episode 10 is a shell demo: 30.5 minutes of
+detected silence in an 80-minute recording, mostly sub-2-second pauses between
+commands. The default `--over 0.70` cut 18.5 % of it and left the lecture
+choppy; `--over 3.0` cut 8 % and reads naturally. The loudness guard then had
+to be raised to the recording's own median (`--edge-max-db -36.7`) because the
+recording is quiet (median −36.7 dB) and the default −30 dB guard rejected
+nothing while verify still caught one audible splice. Lesson recorded in
+`docs/PLAYLIST.md`: for demo-heavy lectures tune `--over` first, then set
+`--edge-max-db` to the measured median, and let `verify_output.py` be the gate.
