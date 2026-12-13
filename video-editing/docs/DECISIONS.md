@@ -834,3 +834,24 @@ recording is quiet (median −36.7 dB) and the default −30 dB guard rejected
 nothing while verify still caught one audible splice. Lesson recorded in
 `docs/PLAYLIST.md`: for demo-heavy lectures tune `--over` first, then set
 `--edge-max-db` to the measured median, and let `verify_output.py` be the gate.
+
+## 34. Episode 12: drawtext cannot print a percent sign, and the TTS GPU can lose its device
+
+Two failures that neither the eight earlier episodes nor the verification gate
+had met before:
+
+**The dropped contents row.** Episode 12 has a topic titled "Интерпретаторы:
+%python, %java". ffmpeg's `drawtext` expands `%{...}` and rejects every other
+`%` with "Stray %" — and when it rejects one, it drops the *whole* drawtext
+line, so the row rendered with its timecode and no title. Neither `\%` nor `%%`
+rescues it (measured: both still error). There is no escape that prints a
+literal percent, so the rule is now: titles avoid `%`; `esc()` prints a warning
+when it sees one, and `verify_output.py`'s row-by-row OCR read-back is what
+actually catches the drop. The title was renamed to "Интерпретаторы: python,
+java, sql".
+
+**ErrorDeviceLost.** The speech-studio TTS server died mid-episode with
+"vk::Queue::submit: ErrorDeviceLost" — the Vulkan device behind the higgs voice
+was lost (a GPU reset, not a bad sentence). The fix is operational, not code:
+restart the AppImage and re-run; the sentence cache (`tts/sent_lecteur2_*.wav`)
+means only the missing sentences are re-synthesised.

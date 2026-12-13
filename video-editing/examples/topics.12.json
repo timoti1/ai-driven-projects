@@ -1,0 +1,224 @@
+{
+ "video_id": "FOLmHxsSwao",
+ "channel": "LearnToCode",
+ "lesson": "Теоретическое занятие 12",
+ "title": "Spark Core RDD: распределённые коллекции",
+ "group": "Основы",
+ "snap": 30,
+ "vocabulary_ok": [
+  "Spark",
+  "RDD",
+  "Jupyter",
+  "driver",
+  "worker",
+  "parallelize",
+  "collect",
+  "glom",
+  "textFile",
+  "saveAsTextFile",
+  "Docker",
+  "SQL",
+  "Scala",
+  "Java",
+  "ETL",
+  "ELT"
+ ],
+ "topics": [
+  {
+   "t": 0.0,
+   "title": "Введение: Spark в Jupyter",
+   "short": "Введение",
+   "anchor": "Спарк",
+   "recap": false
+  },
+  {
+   "t": 127.0,
+   "title": "RDD: распределённая коллекция",
+   "short": "RDD",
+   "anchor": "распределённая",
+   "recap": true
+  },
+  {
+   "t": 282.0,
+   "title": "parallelize: итерируемый объект на части",
+   "short": "parallelize",
+   "anchor": "распараллелить",
+   "recap": true
+  },
+  {
+   "t": 343.0,
+   "title": "Трансформации и экшены: лень",
+   "short": "Трансформации",
+   "anchor": "трансформация",
+   "recap": true
+  },
+  {
+   "t": 499.0,
+   "title": "collect: данные с воркеров на драйвер",
+   "short": "collect",
+   "anchor": "драйвер",
+   "recap": true
+  },
+  {
+   "t": 562.0,
+   "title": "first и take: первые элементы",
+   "short": "first/take",
+   "anchor": "первый",
+   "recap": false
+  },
+  {
+   "t": 665.0,
+   "title": "Очередь трансформаций",
+   "short": "Очередь",
+   "anchor": "очередь",
+   "recap": false
+  },
+  {
+   "t": 820.0,
+   "title": "Вычисление: воркеры и данные",
+   "short": "Вычисление",
+   "anchor": "воркеры",
+   "recap": true
+  },
+  {
+   "t": 1041.0,
+   "title": "Java heap и сериализация",
+   "short": "Java heap",
+   "anchor": "Java",
+   "recap": false
+  },
+  {
+   "t": 1296.0,
+   "title": "RDD-объект: метаданные о воркерах",
+   "short": "Метаданные",
+   "anchor": "объект",
+   "recap": true
+  },
+  {
+   "t": 1420.0,
+   "title": "Ленивые трансформации: инструкции",
+   "short": "Ленивые",
+   "anchor": "ленивых",
+   "recap": true
+  },
+  {
+   "t": 1575.0,
+   "title": "Экшены пересчитывают всё",
+   "short": "Пересчёт",
+   "anchor": "воркеры",
+   "recap": false
+  },
+  {
+   "t": 1733.0,
+   "title": "textFile: чтение из файла",
+   "short": "textFile",
+   "anchor": "файла",
+   "recap": true
+  },
+  {
+   "t": 1981.0,
+   "title": "Партиции: предел и нумерация",
+   "short": "Партиции",
+   "anchor": "партиции",
+   "recap": true
+  },
+  {
+   "t": 2197.0,
+   "title": "Партиции против воркеров",
+   "short": "Партиции/воркеры",
+   "anchor": "партиции",
+   "recap": false
+  },
+  {
+   "t": 2357.0,
+   "title": "Метаданные: старт-стоп вместо чтения",
+   "short": "Старт-стоп",
+   "anchor": "ограничители",
+   "recap": false
+  },
+  {
+   "t": 2480.0,
+   "title": "Heartbeat: воркеры отчитываются",
+   "short": "Heartbeat",
+   "anchor": "сердцебиение",
+   "recap": true
+  },
+  {
+   "t": 2735.0,
+   "title": "Статистика: count, mean, сигма",
+   "short": "Статистика",
+   "anchor": "отклонения",
+   "recap": true
+  },
+  {
+   "t": 2797.0,
+   "title": "glom: мета-коллекция",
+   "short": "glom",
+   "anchor": "глом",
+   "recap": true
+  },
+  {
+   "t": 3048.0,
+   "title": "saveAsTextFile: путь к файлу",
+   "short": "saveAsTextFile",
+   "anchor": "файлу",
+   "recap": true
+  },
+  {
+   "t": 3669.0,
+   "title": "Директория как файл: распределённая ФС",
+   "short": "Директория",
+   "anchor": "директории",
+   "recap": true
+  },
+  {
+   "t": 3825.0,
+   "title": "_SUCCESS: флаг завершения",
+   "short": "_SUCCESS",
+   "anchor": "флаг",
+   "recap": true
+  },
+  {
+   "t": 4015.0,
+   "title": "Staging: следующий процесс ждёт флаг",
+   "short": "Staging",
+   "anchor": "мгновенно",
+   "recap": true
+  },
+  {
+   "t": 4198.0,
+   "title": "Итог: директория = сборище файлов",
+   "short": "Сборище",
+   "anchor": "сборище",
+   "recap": false
+  },
+  {
+   "t": 4229.0,
+   "title": "Jupyter: ноутбук для демонстрации",
+   "short": "Jupyter",
+   "anchor": "ноутбук",
+   "recap": true
+  },
+  {
+   "t": 4384.0,
+   "title": "Docker: образ с интерпретаторами",
+   "short": "Docker",
+   "anchor": "докер",
+   "recap": true
+  },
+  {
+   "t": 4705.0,
+   "title": "Интерпретаторы: python, java, sql",
+   "short": "магии",
+   "anchor": "интерпретатор",
+   "recap": false
+  },
+  {
+   "t": 4831.0,
+   "title": "Итоги: домашка и до свидания",
+   "short": "Итоги",
+   "anchor": "свидания",
+   "recap": true
+  }
+ ]
+}

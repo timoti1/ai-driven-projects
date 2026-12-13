@@ -331,7 +331,15 @@ def wrap(s, path, size, max_w, max_lines=2):
 # ------------------------------------------------------------------- ffmpeg io
 
 def esc(s):
-    """Escape a literal string for ffmpeg drawtext text='...'."""
+    """Escape a literal string for ffmpeg drawtext text='...'.
+
+    drawtext expands %{...} and rejects any other '%' ("Stray %"), which drops
+    the whole drawtext line -- episode 12 lost the "%python, %java" contents row
+    this way.  There is no escape that renders a literal '%', so titles must
+    avoid it; warn instead of failing silently.
+    """
+    if "%" in s:
+        print(f"WARNING: drawtext cannot render '%' in {s!r}; row will be dropped")
     s = s.replace("\\", "\\\\").replace(":", "\\:").replace(",", "\\,")
     s = s.replace("'", "\u2019").replace(";", "\\;").replace("%", "\\%")
     return s
