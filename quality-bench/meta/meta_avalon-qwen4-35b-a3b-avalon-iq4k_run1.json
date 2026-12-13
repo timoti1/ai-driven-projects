@@ -1,0 +1,6 @@
+{
+ "notes": "q8q4, ctx 200k",
+ "context_size": 200000,
+ "seed": 1234,
+ "compactions": 2
+}

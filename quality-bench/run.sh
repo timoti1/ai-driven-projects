@@ -7,15 +7,41 @@ set -euo pipefail
 MODEL="${1:?Usage: ./run.sh MODEL [RUN_ID] [NOTE] [SEED]}"   # bare model id or provider/id form; endpoint from env vars below (default: LM Studio)
 # OpenRouter example: BENCH_HOST=openrouter.ai BENCH_PORT=443 BENCH_SCHEME=https BENCH_PATH_PREFIX=/api BENCH_API_KEY_ENV=OPENROUTER_API_KEY BENCH_API=openai-completions ./run.sh nvidia/nemotron-3.5-super-vl:free
 # OpenCode Console example (personal API key, OpenAI-compatible): BENCH_HOST=opencode.ai BENCH_PORT=443 BENCH_SCHEME=https BENCH_PATH_PREFIX=/inference/openai BENCH_API_KEY_ENV=OPENCODE_API_KEY BENCH_API=openai-completions ./run.sh deepseek-v4.1-flash
-RUN_ID="${2:-$(date +%Y%m%d-%H%M%S)}"                 # timestamp by default so parallel campaigns never collide
+RUN_ID="${2:-}"                                       # resolved below (timestamp for new runs; most recent existing run for RESUME)
 NOTE="${3:-}"                                          # free text -> meta_<RUN_NAME>.json (Note column of compare/report)
 RETRIES="${BENCH_RETRIES:-2}"                           # extra attempts per bench when a model stops early
 SEED="${4-${BENCH_SEED:-1234}}"                       # generation seed -> samplingParams.seed (needs a server that honors seed); default 1234, pass "" to disable
+# NOTE on reproducibility: the seed pins the sampling RNG, and a seed-honoring engine then
+# reproduces the SAME output for the SAME seed (verified on dense models, e.g. Qwen3.8-27B:
+# identical tokens across repeated seeded requests). MoE models (e.g. the Qwen4-35B-A3B bench
+# model) are NOT bit-reproducible even with a fixed seed: expert routing + GPU float
+# non-determinism (flash-attn, MoE cache overlap) make the same seed drift to different
+# answers. For max reproducibility on a MoE model also set BENCH_TEMPERATURE=0 (greedy) and,
+# if you control the engine, disable MoE cache overlap / flash-attn. Dense models need only
+# the seed. See the seedtest notes in the commit message for the evidence.
+BENCH_TEMPERATURE="${BENCH_TEMPERATURE:-}"             # optional: override engine temp (e.g. 0 = greedy for max reproducibility); empty = engine default
 if [[ -n "$SEED" && ! "$SEED" =~ ^[0-9]+$ ]]; then echo "!! seed must be an integer, got: $SEED" >&2; exit 1; fi
+if [[ -n "$BENCH_TEMPERATURE" && ! "$BENCH_TEMPERATURE" =~ ^[0-2][0-9]*([.][0-9]+)?$ ]]; then echo "!! BENCH_TEMPERATURE must be a number 0..2, got: $BENCH_TEMPERATURE" >&2; exit 1; fi
 
 BENCH_DIR="$(cd "$(dirname "$0")" && pwd)"
 IMAGE="bench-sandbox"
 SAFE_MODEL="${MODEL//\//-}"; SAFE_MODEL="${SAFE_MODEL//:/-}"  # dir/file-safe form (slashes and colons -> dashes)
+# RUN_ID resolution: RESUME=1 without an explicit RUN_ID must reuse the most recent
+# existing run for this model — defaulting to a fresh timestamp would silently start
+# an empty run and redo every bench from scratch (the exact resume bug this guards against).
+if [[ -z "$RUN_ID" ]]; then
+    if [[ "${RESUME:-0}" == "1" ]]; then
+        RUN_ID="$(ls -1dt "$BENCH_DIR/runs/${SAFE_MODEL}"_* 2>/dev/null | head -1 | xargs -r basename 2>/dev/null)"
+        RUN_ID="${RUN_ID#${SAFE_MODEL}_}"
+        if [[ -z "$RUN_ID" ]]; then
+            echo "!! RESUME=1 but no existing runs/${SAFE_MODEL}_* directory found; pass a RUN_ID explicitly" >&2
+            exit 1
+        fi
+        echo "=== RESUME: no RUN_ID given; reusing most recent run: ${SAFE_MODEL}_${RUN_ID} ===" >&2
+    else
+        RUN_ID="$(date +%Y%m%d-%H%M%S)"               # timestamp by default so parallel campaigns never collide
+    fi
+fi
 RUN_NAME="${SAFE_MODEL}_${RUN_ID}"                     # one run = runs/<RUN_NAME>/ + .stage/<RUN_NAME>/
 STAGE="$BENCH_DIR/.stage/$RUN_NAME"                    # per-launch stage (question/task copies); deleted on full success
 RUNDIR="$BENCH_DIR/runs/$RUN_NAME"                     # persistent results; mounted as /work in every launch
@@ -107,9 +133,18 @@ CTX_JSON=""
 if [[ -n "$CTX" ]]; then
     CTX_JSON=", \"contextWindow\": $CTX"
 fi
-if [[ -n "$SEED" ]]; then
-    SAMPLING=", \"samplingParams\": { \"seed\": $SEED }"
-    echo "=== generation seed: $SEED (reproducible sampling; engine must honor 'seed')" >&2
+# samplingParams: seed (always when set) + optional temperature override. pi merges this
+# object into every OpenAI-compat request body, so both reach the engine per-request.
+SP=""
+[[ -n "$SEED" ]] && SP="\"seed\": $SEED"
+if [[ -n "$BENCH_TEMPERATURE" ]]; then
+    [[ -n "$SP" ]] && SP="$SP, "
+    SP="$SP\"temperature\": $BENCH_TEMPERATURE"
+fi
+if [[ -n "$SP" ]]; then
+    SAMPLING=", \"samplingParams\": { $SP }"
+    [[ -n "$SEED" ]] && echo "=== generation seed: $SEED (reproducible sampling; engine must honor 'seed')" >&2
+    [[ -n "$BENCH_TEMPERATURE" ]] && echo "=== temperature override: $BENCH_TEMPERATURE (greedy=0 -> max reproducibility)" >&2
 fi
 cat > "$PIHOME/agent/models.json" <<EOF
 { "providers": { "$PROV": {
@@ -148,6 +183,7 @@ else
     python3 "$BENCH_DIR/bin/_meta.py" "$BENCH_DIR/meta/meta_$RUN_NAME.json" "context_size=$CTX"
 fi
 if [[ -n "$SEED" ]]; then python3 "$BENCH_DIR/bin/_meta.py" "$BENCH_DIR/meta/meta_$RUN_NAME.json" "seed=$SEED"; fi
+if [[ -n "$BENCH_TEMPERATURE" ]]; then python3 "$BENCH_DIR/bin/_meta.py" "$BENCH_DIR/meta/meta_$RUN_NAME.json" "temperature=$BENCH_TEMPERATURE"; fi
 if [[ -n "$MODEL_FILE" ]]; then python3 "$BENCH_DIR/bin/_meta.py" "$BENCH_DIR/meta/meta_$RUN_NAME.json" "model_file=$MODEL_FILE"; fi
 
 # --- helpers ------------------------------------------------------------------------------
@@ -224,6 +260,13 @@ for b in "${ORDER[@]}"; do
         mkdir -p "$STAGE/$b/tasks/terminal_sandboxes${b#terminal}"
         cp -r "$BENCH_DIR/terminal_sandboxes${b#terminal}/." "$STAGE/$b/tasks/terminal_sandboxes${b#terminal}/"
         find "$STAGE/$b/tasks" -name 'out*' -delete   # wipe any leftover outputs of other models
+        # guard: every sandbox must ship its fixture data (prepare_*.py generate it; a
+        # parent-repo *.log gitignore rule once dropped them silently and the model
+        # then searched an empty filesystem until the watchdog killed the container)
+        empty_sb="$(find "$STAGE/$b/tasks" -mindepth 2 -maxdepth 2 -type d | while read -r d; do
+            [ "$(find "$d" -type f ! -name task.md | wc -l)" -eq 0 ] && basename "$d"
+        done | tr '\n' ' ')"
+        [ -n "$empty_sb" ] && echo "   !! WARNING: sandboxes without data files: $empty_sb — run python3 prepare_terminal${b#terminal}.py" >&2
         # resume: restore this run's already-solved task outputs into the stage
         for f in "$RUNDIR/$b"/*.txt; do
             [ -f "$f" ] || continue

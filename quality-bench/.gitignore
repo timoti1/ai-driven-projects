@@ -18,3 +18,9 @@ runs/*/pi_stream_*.jsonl
 # runtime-generated git fixtures (created by prepare scripts at run time)
 terminal_sandboxes/*/repo/
 terminal_sandboxes_hard/*/repo/
+
+# The parent repo's .gitignore drops *.log as "local scratch"; re-include the
+# terminal-bench fixture logs (access.log/events.log/fw.log/...) so a fresh
+# checkout still ships them. (They were silently missing once, and the bench
+# then ran against empty sandbox dirs.)
+!*.log
