@@ -265,7 +265,7 @@ for b in "${ORDER[@]}"; do
         # then searched an empty filesystem until the watchdog killed the container)
         empty_sb="$(find "$STAGE/$b/tasks" -mindepth 2 -maxdepth 2 -type d | while read -r d; do
             [ "$(find "$d" -type f ! -name task.md | wc -l)" -eq 0 ] && basename "$d"
-        done | tr '\n' ' ')"
+        done | tr '\n' ' ')" || true
         [ -n "$empty_sb" ] && echo "   !! WARNING: sandboxes without data files: $empty_sb — run python3 prepare_terminal${b#terminal}.py" >&2
         # resume: restore this run's already-solved task outputs into the stage
         for f in "$RUNDIR/$b"/*.txt; do
@@ -277,7 +277,7 @@ for b in "${ORDER[@]}"; do
         ls "$STAGE/$b/tasks"/*/*/out.txt >/dev/null 2>&1 && echo "   (restored $(ls "$STAGE/$b/tasks"/*/*/out.txt | wc -l) solved tasks into stage)" >&2 || true
     fi
 
-    if [[ "${RESUME:-0}" == "1" ]] && [ "$(done_count "$b")" = "$N" ]; then
+    if [[ "${RESUME:-0}" == "1" ]] && [ "$(done_count "$b")" -ge "$N" ]; then
         echo "=== [$i/10] $b already complete ($N/$N) — skipped (RESUME)" >&2
         continue
     fi
