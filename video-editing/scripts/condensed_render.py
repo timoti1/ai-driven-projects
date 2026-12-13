@@ -182,13 +182,27 @@ def sc_agenda(img, d, sc, ms, D):
         a2 = prog(t2, t2 + 1.2)
         closing = sc.get("closing",
                          "Данные сегодня используются всюду: превращаем хаос в порядок, в котором можно работать")
-        # auto-shrink until the closing line fits the safe width (narration is fixed)
+        # auto-shrink until the closing fits; if still too long, wrap to 2 lines
         avail_w = W - 200 - 120
         fsize = 30
         while fsize > 22 and d.textlength(closing, font=font(FONT_R, fsize)) > avail_w:
             fsize -= 1
-        text(d, (200, y0 + n * step + 24), closing,
-             font(FONT_R, fsize), alpha=a2, col_fg=MUT_RGB)
+        f_clo = font(FONT_R, fsize)
+        if d.textlength(closing, font=f_clo) > avail_w:
+            # wrap at word boundary into two lines
+            words = closing.split()
+            mid = len(words) // 2
+            best = None
+            for cut in range(max(1, mid - 6), min(len(words), mid + 6)):
+                l1 = " ".join(words[:cut]); l2 = " ".join(words[cut:])
+                wmax = max(d.textlength(l1, font=f_clo), d.textlength(l2, font=f_clo))
+                if best is None or wmax < best[0]:
+                    best = (wmax, l1, l2)
+            text(d, (200, y0 + n * step + 16), best[1], f_clo, alpha=a2, col_fg=MUT_RGB)
+            text(d, (200, y0 + n * step + 16 + fsize + 8), best[2], f_clo, alpha=a2, col_fg=MUT_RGB)
+        else:
+            text(d, (200, y0 + n * step + 24), closing,
+                 f_clo, alpha=a2, col_fg=MUT_RGB)
 
 def sc_axis(img, d, sc, ms, D):
     """Structure scale: everything appears exactly when the lecturer mentions it."""
