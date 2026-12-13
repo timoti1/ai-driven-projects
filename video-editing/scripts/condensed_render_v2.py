@@ -10,7 +10,7 @@ header, typewriter titles, staggered row reveals, hard cuts.
 Reads  episodes/<ep>/work/condensed/script.json + narration_meta.json
 Writes episodes/<ep>/render_condensed_v2/scene_*.mp4, intro.mp4, outro.mp4, final.mp4
 """
-import json, math, os, subprocess
+import json, math, os, re, subprocess
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -100,6 +100,48 @@ def para_windows(meta_scene, D):
     return win
 
 # ---------------------------------------------------------------- сцены
+def _agenda_positions(items, para):
+    """Доли [0..1] внутри оглавления: где в тексте голоса начинается
+    каждое предложение-пункт. Матчинг по пересечению слов, пропуски
+    интерполируются, монотонность гарантируется."""
+    sents = [x for x in re.split(r"(?<=[.!?…])\s+", para.strip()) if x]
+    if not sents or not items:
+        return [i / max(len(items), 1) for i in range(len(items))]
+    spans, cur = [], 0
+    for s in sents:
+        spans.append((cur, cur + len(s)))
+        cur += len(s) + 1
+    total = float(cur) or 1.0
+
+    def words(t):
+        return set(w for w in re.split(r"[^A-Za-zА-Яа-яЁё0-9]+", t.lower()) if len(w) > 2)
+
+    used, pos = set(), []
+    for it in items:
+        iw = words(it)
+        best, bestsc = None, -1.0
+        for si, s in enumerate(sents):
+            if si in used:
+                continue
+            sc_ = len(iw & words(s)) / max(1, len(iw))
+            if sc_ > bestsc:
+                bestsc, best = sc_, si
+        if best is None or bestsc < 0.34:
+            pos.append(None)
+        else:
+            used.add(best)
+            pos.append(spans[best][0] / total)
+    last = 0.0
+    for i, p in enumerate(pos):
+        if p is None:
+            nxt = next((q for q in pos[i + 1:] if q is not None), None)
+            p = last if nxt is None else (last + nxt) / 2
+        p = max(p, last)
+        pos[i] = p
+        last = p
+    return pos
+
+
 def sc_agenda(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
     title(d, th, sc["header"], t)
@@ -107,6 +149,11 @@ def sc_agenda(img, d, sc, win, D, t, th):
     n = len(items)
     e0, e1 = win[1] if len(win) > 1 else (D * 0.15, D * 0.6)
     span = max(e1 - e0, 4.0)
+    # синхронизация с голосом: пункт появляется, когда голос читает его
+    # предложение; позиция пропорциональна числу символов предложений,
+    # а не равномерная сетка (иначе экран убегает вперёд голоса)
+    para = sc["paras"][1] if len(sc.get("paras", [])) > 1 else ""
+    pos = _agenda_positions(items, para)
     y0 = 310
     two_col = n > 8
     ncol = 2 if two_col else 1
@@ -115,7 +162,7 @@ def sc_agenda(img, d, sc, win, D, t, th):
     f_it = font("reg", min(34, max(24, int(step * 0.62))))
     colw = (W - 2 * ML - 80) // 2 if two_col else W - 2 * ML
     for i, item in enumerate(items):
-        t_i = e0 + span * (i / n)
+        t_i = e0 + span * pos[i]
         a = reveal(t, t_i, 0.5)
         ci, ri = divmod(i, per)
         x = ML + ci * (colw + 80)

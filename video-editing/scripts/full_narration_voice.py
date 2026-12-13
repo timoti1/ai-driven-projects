@@ -13,6 +13,11 @@ C = os.path.abspath(os.environ.get(
     "/media/timoti/Storage/Work/vidproj/episodes/01-etl/work/condensed"))
 VOICE = os.environ.get("VOICE", "higgs_lecteur2")
 TAG = os.environ.get("TAG", "lecteur2")
+# «строгий офисный» режим: higgs по умолчанию temp=0.7 (живая подача).
+# Для спокойной деловой начитки задаём TTS_TEMP=0.45..0.55, TTS_TOP_P=0.8..0.9.
+TTS_TEMP = os.environ.get("TTS_TEMP", "")
+TTS_TOP_P = os.environ.get("TTS_TOP_P", "")
+TTS_TOP_K = os.environ.get("TTS_TOP_K", "")
 SENT_GAP = 0.35
 PARA_GAP = 0.5
 TEMPO = 1.25
@@ -21,13 +26,20 @@ EQ = ("highpass=f=70,equalizer=f=3000:t=h:w=0.5:g=5,"
 SR = 48000
 
 def synth(text, cache_dir):
-    key = hashlib.md5(f"lib|{VOICE}|{text}".encode()).hexdigest()[:12]
+    key = hashlib.md5(f"lib|{VOICE}|{TTS_TEMP}|{TTS_TOP_P}|{TTS_TOP_K}|{text}".encode()).hexdigest()[:12]
     cache = f"{cache_dir}/sent_{TAG}_{key}.wav"
     if os.path.exists(cache):
         with wave.open(cache) as w:
             return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
-    body = json.dumps({"model": "higgs", "voice": VOICE, "input": text,
-                       "response_format": "wav"}).encode()
+    req_body = {"model": "higgs", "voice": VOICE, "input": text,
+                "response_format": "wav"}
+    if TTS_TEMP:
+        req_body["temperature"] = float(TTS_TEMP)
+    if TTS_TOP_P:
+        req_body["top_p"] = float(TTS_TOP_P)
+    if TTS_TOP_K:
+        req_body["top_k"] = int(TTS_TOP_K)
+    body = json.dumps(req_body).encode()
     for attempt in range(5):
         try:
             t0 = time.time()
