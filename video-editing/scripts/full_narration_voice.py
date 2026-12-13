@@ -4,7 +4,10 @@ Per sentence, 0.5s gaps, atempo 1.2, scene wavs + narration_meta.json."""
 import json, os, re, time, urllib.request, wave, subprocess, hashlib
 import numpy as np
 
-API = "http://127.0.0.1:8797/v1/audio/speech"
+# TTS_API lets an episode run against a standalone audiocpp_server (e.g. a
+# CPU-backend instance on port 45397) when the speech-studio Vulkan server
+# cannot allocate: both RX 9070s sit at ~99% VRAM under llama-swap.
+API = os.environ.get("TTS_API", "http://127.0.0.1:8797/v1/audio/speech")
 C = os.path.abspath(os.environ.get(
     "CONDENSED_DIR",
     "/media/timoti/Storage/Work/vidproj/episodes/01-etl/work/condensed"))
