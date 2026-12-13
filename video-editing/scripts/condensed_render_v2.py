@@ -254,6 +254,83 @@ def sc_cards(img, d, sc, win, D, t, th):
             vx = x0 + colw + 40
             d.rectangle((vx, 330, vx + 3, 330 + int(430 * a)), fill=th["line"])
 
+def _sentence_times(paras, offs, D):
+    """(start, end, текст) каждого предложения во времени сцены:
+    абзац маппится в своё окно [offs[i], offs[i+1] или D), предложения
+    внутри абзаца — пропорционально длине."""
+    out = []
+    for i, para in enumerate(paras):
+        t0 = offs[i]
+        t1 = offs[i + 1] if i + 1 < len(offs) else D
+        sents = [x for x in re.split(r"(?<=[.!?…])\s+", para.strip()) if x]
+        if not sents:
+            continue
+        total = sum(len(x) for x in sents)
+        cur = t0
+        for s in sents:
+            dur = (t1 - t0) * len(s) / total
+            # перечислительные предложения дробим на фрагменты по тире/двоеточию:
+            # каждый шаг цепочки/пункта получает своё время внутри фразы
+            # режем по разделителям, сохраняя смещения
+            frags = []
+            start = 0
+            for m in re.finditer(r"[—–:]", s):
+                frags.append((start, m.start(), s[start:m.start()]))
+                start = m.end()
+            frags.append((start, len(s), s[start:]))
+            if len(frags) <= 1:
+                out.append((cur, cur + dur, s))
+            else:
+                for a, b, ftxt in frags:
+                    fs = cur + dur * a / max(1, len(s))
+                    fe = cur + dur * b / max(1, len(s))
+                    if ftxt.strip():
+                        out.append((fs, fe, ftxt))
+            cur += dur
+    return out
+
+
+def _chain_times(sc, win, D, offs):
+    """Время появления каждого шага цепочки: матчинг шага к предложению
+    речи (как в оглавлении). Если шагов <= абзацев — привязка к окнам
+    абзацев; иначе — по предложениям во всём тексте сцены."""
+    steps = sc.get("data", {}).get("steps", [])
+    n = len(steps)
+    if n == 0:
+        return []
+    if n <= len(win):
+        return [win[i][0] + 0.3 if i < len(win) else D * 0.5 for i in range(n)]
+    sents = _sentence_times(sc.get("paras", []), offs, D)
+    if not sents:
+        return [D * 0.5] * n
+
+    def words(t):
+        return set(w for w in re.split(r"[^A-Za-zА-Яа-яЁё0-9]+", t.lower()) if len(w) > 2)
+
+    sw = [words(s) for s in steps]
+    times, used, last = [], set(), -1.0
+    for i in range(n):
+        best, bestsc = None, -1.0
+        for si, (a, b, txt_) in enumerate(sents):
+            if si in used:
+                continue
+            sc_ = len(sw[i] & words(txt_)) / max(1, len(sw[i]))
+            if sc_ > bestsc:
+                bestsc, best = sc_, si
+        if best is None or bestsc < 0.34:
+            times.append(None)
+        else:
+            used.add(best)
+            times.append(sents[best][0])
+    for i in range(n):
+        if times[i] is None:
+            nxt = next((q for q in times[i + 1:] if q is not None), None)
+            times[i] = last if nxt is None else (last + nxt) / 2
+        times[i] = max(times[i], last)
+        last = times[i]
+    return [t_ + 0.3 for t_ in times]
+
+
 def sc_chain(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
     title(d, th, sc["header"], t)
@@ -270,18 +347,22 @@ def sc_chain(img, d, sc, win, D, t, th):
             break
     x = (W - total) / 2
     cy = 560
+    times = _chain_times(sc, win, D, _CUR[1])
     for i, s in enumerate(steps):
-        t0 = win[i][0] + 0.3 if i < len(win) else D * 0.5
+        t0 = times[i] if i < len(times) else D * 0.5
         a = reveal(t, t0, 0.5)
         dy = int(12 * (1 - a))
         txt(d, th, (x, cy + dy), s, fnt, th["fg"], a)
+        # стрелка ровно по вертикальному центру текста (bbox), а не по cy+size//2
+        bb = d.textbbox((x, cy + dy), s, font=fnt)
+        acy = (bb[1] + bb[3]) // 2
         if i < n - 1 and a > 0.5:
             ax0 = x + ws[i] + 14
             ax1 = ax0 + arrow_w - 28
             aa = reveal(t, t0 + 0.3, 0.4)
             c = mix(th["bg"], th["acc"], aa)
-            d.line([(ax0, cy + size // 2), (ax1, cy + size // 2)], width=5, fill=c)
-            d.polygon([(ax1, cy + size // 2), (ax1 - 16, cy + size // 2 - 10), (ax1 - 16, cy + size // 2 + 10)], fill=c)
+            d.line([(ax0, acy), (ax1, acy)], width=5, fill=c)
+            d.polygon([(ax1, acy), (ax1 - 16, acy - 10), (ax1 - 16, acy + 10)], fill=c)
         x += ws[i] + arrow_w
 
 def sc_summary(img, d, sc, win, D, t, th):
@@ -341,7 +422,7 @@ SCENE_FN = {
 }
 
 SCENES = json.load(open(f"{C}/script.json", encoding="utf-8"))["scenes"]
-_CUR = [None]
+_CUR = [None, None]
 
 def render_scene(idx, sc, ms):
     D = ms["duration"]
@@ -363,12 +444,22 @@ def render_scene(idx, sc, ms):
     fn = SCENE_FN[sc["visual"]]
     win = para_windows(ms, D)
     _CUR[0] = sc
+    _CUR[1] = ms["para_offsets"]
     for i in range(n_frames):
         t = i / FPS
         img = Image.new("RGB", (W, H), th["bg"])
         d = ImageDraw.Draw(img)
         fn(img, d, sc, win, D, t, th)
-        p.stdin.write(img.tobytes())
+        try:
+            p.stdin.write(img.tobytes())
+        except BrokenPipeError:
+            # ffmpeg умер: печатаем его stderr для диагностики
+            try:
+                p.wait(timeout=5)
+            except Exception:
+                pass
+            raise RuntimeError(f"{out}: ffmpeg died at frame {i}: "
+                               f"{p.stderr.read().decode()[-600:]}")
     p.stdin.close()
     err = p.stderr.read().decode()
     p.wait()
@@ -424,7 +515,14 @@ def draw_outro(img, d, t, dur, th):
 
 def main():
     script = json.load(open(f"{C}/script.json", encoding="utf-8"))
-    meta = json.load(open(f"{C}/narration_meta.json", encoding="utf-8"))
+    # мету берём из самого свежего источника: TTS пишет в tts/full_*/,
+    # корневая narration_meta.json может устареть (длительности не совпадут
+    # с wav -> ffmpeg умрёт по -shortest и мы получим BrokenPipe)
+    import glob as _glob
+    cands = [f"{C}/narration_meta.json"] + _glob.glob(f"{C}/tts/full_*/narration_meta.json")
+    meta_path = max(cands, key=os.path.getmtime)
+    print(f"narration meta: {meta_path}")
+    meta = json.load(open(meta_path, encoding="utf-8"))
     by_id = {m["id"]: m for m in meta["scenes"]}
     parts = []
     intro = f"{R}/intro.mp4"

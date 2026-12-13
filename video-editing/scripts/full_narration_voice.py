@@ -18,6 +18,9 @@ TAG = os.environ.get("TAG", "lecteur2")
 TTS_TEMP = os.environ.get("TTS_TEMP", "")
 TTS_TOP_P = os.environ.get("TTS_TOP_P", "")
 TTS_TOP_K = os.environ.get("TTS_TOP_K", "")
+# higgs при низкой температуре иногда зацикливается и упирается в дефолтные
+# 2048 токенов (HTTP 500); API принимает max_tokens пер-запросом.
+TTS_MAX_TOKENS = os.environ.get("TTS_MAX_TOKENS", "4096")
 SENT_GAP = 0.35
 PARA_GAP = 0.5
 TEMPO = 1.25
@@ -26,7 +29,7 @@ EQ = ("highpass=f=70,equalizer=f=3000:t=h:w=0.5:g=5,"
 SR = 48000
 
 def synth(text, cache_dir):
-    key = hashlib.md5(f"lib|{VOICE}|{TTS_TEMP}|{TTS_TOP_P}|{TTS_TOP_K}|{text}".encode()).hexdigest()[:12]
+    key = hashlib.md5(f"lib|{VOICE}|{TTS_TEMP}|{TTS_TOP_P}|{TTS_TOP_K}|{TTS_MAX_TOKENS}|{text}".encode()).hexdigest()[:12]
     cache = f"{cache_dir}/sent_{TAG}_{key}.wav"
     if os.path.exists(cache):
         with wave.open(cache) as w:
@@ -39,8 +42,10 @@ def synth(text, cache_dir):
         req_body["top_p"] = float(TTS_TOP_P)
     if TTS_TOP_K:
         req_body["top_k"] = int(TTS_TOP_K)
+    if TTS_MAX_TOKENS:
+        req_body["max_tokens"] = int(TTS_MAX_TOKENS)
     body = json.dumps(req_body).encode()
-    for attempt in range(5):
+    for attempt in range(8):
         try:
             t0 = time.time()
             req = urllib.request.Request(API, data=body,
@@ -64,8 +69,13 @@ def synth(text, cache_dir):
             print(f"  [{time.time()-t0:.0f}s] {len(pcm)/SR:.1f}s {text[:55]}", flush=True)
             return pcm
         except Exception as e:
-            print(f"  retry {attempt+1}: {str(e)[:90]}", flush=True)
-            time.sleep(5)
+            detail = ""
+            try:
+                detail = e.read().decode()[:200]  # тело HTTP 500 для диагностики
+            except Exception:
+                pass
+            print(f"  retry {attempt+1}: {str(e)[:90]} {detail}", flush=True)
+            time.sleep(5 * (attempt + 1))
     raise RuntimeError(f"failed: {text[:60]}")
 
 def split_sents(text):
