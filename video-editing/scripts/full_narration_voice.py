@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Full narration with ONE fixed voice (library voice higgs_lecteur via OpenAI API).
-Per sentence, 0.5s gaps, atempo 1.2, scene wavs + narration_meta.json."""
+Per sentence, SENT_GAP/PARA_GAP паузы (0.85/1.0s), без ускорения, scene wavs + narration_meta.json."""
 import json, os, re, time, urllib.request, wave, subprocess, hashlib
 import numpy as np
 
@@ -21,9 +21,12 @@ TTS_TOP_K = os.environ.get("TTS_TOP_K", "")
 # higgs при низкой температуре иногда зацикливается и упирается в дефолтные
 # 2048 токенов (HTTP 500); API принимает max_tokens пер-запросом.
 TTS_MAX_TOKENS = os.environ.get("TTS_MAX_TOKENS", "4096")
-SENT_GAP = 0.35
-PARA_GAP = 0.5
-TEMPO = 1.25
+# Паузы: +0.5s к прежним значениям (решение пользователя 2026-12-14):
+# между предложениями перечислений 0.85s, между абзацами 1.0s.
+SENT_GAP = float(os.environ.get("SENT_GAP", "0.85"))
+PARA_GAP = float(os.environ.get("PARA_GAP", "1.0"))
+# atempo убран: пользователь отметил «ускоренный очень темп» (2026-12-14).
+TEMPO = float(os.environ.get("TEMPO", "1.0"))
 EQ = ("highpass=f=70,equalizer=f=3000:t=h:w=0.5:g=5,"
       "equalizer=f=5500:t=q:w=1.0:g=3,volume=2.0dB,alimiter=limit=0.89")
 SR = 48000
@@ -41,7 +44,18 @@ def synth(text, cache_dir):
     cache = f"{cache_dir}/sent_{TAG}_{key}.wav"
     if os.path.exists(cache):
         with wave.open(cache) as w:
-            return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+            sr_c = w.getframerate()
+            pcm = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+        if sr_c != SR:
+            # кэш обязан быть 48 кГц; иначе сцена играет фразу вдвое быстрее
+            # и вдвое выше (инцидент 2026-12-14: теки из curl-ретраев были 24 кГц)
+            n_old = len(pcm); n_new = int(n_old * SR / sr_c)
+            idx = np.linspace(0, n_old - 1, n_new)
+            lo = np.floor(idx).astype(int); hi = np.minimum(lo + 1, n_old - 1)
+            frac = (idx - lo).astype(np.float32)
+            pcm = np.clip(pcm[lo] * (1 - frac) + pcm[hi] * frac,
+                          -32768, 32767).astype(np.int16)
+        return pcm
     req_body = {"model": "higgs", "voice": VOICE, "input": text,
                 "response_format": "wav"}
     if TTS_TEMP:
