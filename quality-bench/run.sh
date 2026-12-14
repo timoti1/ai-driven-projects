@@ -126,6 +126,77 @@ fi
 
 # --- per-run scaffolding ------------------------------------------------------------------
 mkdir -p "$RUNDIR"
+
+# --- run identity guard -------------------------------------------------------------------
+# runs/<RUN_NAME>/answers.json is bind-mounted as /work/answers.json and every container is told
+# those answers are LOCKED.  Reusing a RUN_ID therefore silently re-uses an older attempt's
+# answers: a fresh model id that was re-pointed at different weights (e.g. qwen4-35b-a3b moved
+# from UD-IQ4_XS to IQ3_XXS) would be scored on the old model's answers, and the run would look
+# "already complete" in a couple of seconds.  Guard: a run with recorded answers can only be
+# continued with RESUME=1 AND the same target (model file / context / seed).
+RUN_MANIFEST="$RUNDIR/run_meta.json"
+answers_total() {  # total recorded answers across all benches (0 when none)
+    python3 - "$RUNDIR/answers.json" <<'PY'
+import json, os, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    print(0); raise SystemExit
+print(sum(len(v) for v in d.values() if isinstance(v, (dict, list))))
+PY
+}
+manifest_diff() {  # prints the fields that differ from the current target, nothing when they match
+    python3 - "$RUN_MANIFEST" "$SAFE_MODEL" "${MODEL_FILE:-}" "${CTX:-}" "${SEED:-}" <<'PY'
+import json, os, sys
+path, model, mfile, ctx, seed = sys.argv[1:6]
+now = {"model": model, "model_file": mfile, "context_size": ctx, "seed": seed}
+if not os.path.exists(path):
+    print("  saved: (no run_meta.json - this run was started before the guard existed)")
+    print("  now:   " + json.dumps(now, ensure_ascii=False))
+    raise SystemExit
+old = json.load(open(path))
+diff = [f"  saved: {k}={old.get(k)!r}\n  now:   {k}={now[k]!r}"
+        for k in now if str(old.get(k, "")) != str(now[k])]
+print("\n".join(diff))
+PY
+}
+N_ANS="$(answers_total)"
+if [ "${N_ANS:-0}" -gt 0 ]; then
+    DIFF="$(manifest_diff)"
+    if [ -n "$DIFF" ]; then
+        echo "!! runs/$RUN_NAME already holds $N_ANS locked answers, recorded for a DIFFERENT target:" >&2
+        printf '%s\n' "$DIFF" >&2
+        cat >&2 <<EOF
+!! Refusing to start: the containers treat those answers as LOCKED, so this run would score a
+   mix of two models and report the old attempt's numbers in seconds.  Do one of:
+     ./run.sh $MODEL <new-run-id>              # fresh run (recommended)
+     rm -rf runs/$RUN_NAME .stage/$RUN_NAME    # discard the old attempt, reuse this run id
+   (RESUME=1 does not override this: it only continues a run whose target is unchanged.)
+EOF
+        exit 2
+    fi
+    if [[ "${RESUME:-0}" != "1" ]]; then
+        cat >&2 <<EOF
+!! runs/$RUN_NAME already holds $N_ANS answers from an earlier attempt of this same target.
+   Containers would treat them as LOCKED and only fill the gaps.  Do one of:
+     RESUME=1 ./run.sh $MODEL $RUN_ID          # continue that attempt
+     ./run.sh $MODEL <new-run-id>              # fresh run (recommended for a re-measure)
+     rm -rf runs/$RUN_NAME .stage/$RUN_NAME    # discard it, reuse this run id
+EOF
+        exit 2
+    fi
+    echo "=== RESUME: $N_ANS answers already in runs/$RUN_NAME, target matches (${MODEL_FILE:-$MODEL}, ctx ${CTX:-auto}, seed ${SEED:-none}) ===" >&2
+else
+    python3 - "$RUN_MANIFEST" "$SAFE_MODEL" "${MODEL_FILE:-}" "${CTX:-}" "${SEED:-}" "$BENCH_HOST:$BENCH_PORT" <<'PY'
+import datetime, json, sys
+path, model, mfile, ctx, seed, endpoint = sys.argv[1:7]
+json.dump({"model": model, "model_file": mfile, "context_size": ctx, "seed": seed,
+           "endpoint": endpoint, "created": datetime.datetime.now().isoformat(timespec="seconds")},
+          open(path, "w"), indent=1)
+print(f"=== run target: {model} | {mfile or '-'} | ctx {ctx or 'auto'} | seed {seed or 'none'} | {endpoint} ===", file=sys.stderr)
+PY
+fi
+
 PIHOME="$STAGE/pi"; mkdir -p "$PIHOME/agent"
 # pin generation RNG when a seed was given (pi passes samplingParams through to the OpenAI-compat request)
 SAMPLING=""
@@ -303,6 +374,7 @@ for b in "${ORDER[@]}"; do
     # A model that stops early (a turn of prose instead of a tool call) ends the session, not the
     # benchmark: relaunch that bench until it is complete, RETRIES times, telling it where it stopped.
     attempt=0
+    n_before="$(done_count "$b")"
     while :; do
         attempt=$((attempt + 1))
         if run_bench "$b" "$prompt"; then :; else FAILED+=("$b"); fi
@@ -312,6 +384,9 @@ for b in "${ORDER[@]}"; do
         if [[ "$attempt" -gt "$RETRIES" ]]; then
             echo "   !! $b still incomplete after $attempt attempt(s): $got/$N" >&2
             break
+        fi
+        if [[ "$got" -eq "$n_before" && "$attempt" -le "$RETRIES" ]]; then
+            echo "   !! $b recorded no new answers in this attempt ($got/$N) - the container did work but nothing was appended; check $RUNDIR/pi_stream_$b.jsonl" >&2
         fi
         echo "   !! $b incomplete ($got/$N) - relaunching, attempt $((attempt + 1)) of $((RETRIES + 1))" >&2
         prompt="$prompt CONTINUE FROM WHERE THE LAST ATTEMPT STOPPED: it recorded $got of $N. Everything already recorded is locked - do not redo it. Start with _todo.py $b and keep taking tool calls, batch after batch, until the completion check prints OK. Ending a turn with text while questions remain scores the rest as zero."
