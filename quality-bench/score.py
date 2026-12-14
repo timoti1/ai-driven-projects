@@ -1,10 +1,16 @@
 """PHASE 3 — SCORING (deterministic).
 
 Usage:
+    ./.benchenv/bin/python bench/score.py <MODEL> [RUN_ID]
     ./.benchenv/bin/python bench/score.py <RUN_NAME>
 
 RUN_NAME is the run directory name, e.g. qwen3.8-27b-IQ3S_20250926-120000
 (= <MODEL>_<RUN_ID> as created by run.sh). Every run is scored independently.
+A bare MODEL name is also accepted: it resolves to the most recent existing
+runs/<MODEL>_* directory (or to runs/<MODEL>_<RUN_ID> when RUN_ID is given),
+so `score.py my-model` scores my-model's latest run instead of complaining
+about a missing answers.json. An ambiguous prefix (e.g. model `q4` also
+prefix-matching `q4-extra`) picks the newest run and prints which one.
 
 Reads:
     bench/runs/<RUN_NAME>/answers.json       (model's answers, blind)
@@ -18,7 +24,7 @@ Prints a table.
 This script NEVER lets the model see the truth; it only compares recorded
 answers against ground truth. Run it AFTER the model has finished answering.
 """
-import json, os, sys, re, subprocess, tempfile, inspect, importlib.util, math
+import json, os, sys, re, glob, subprocess, tempfile, inspect, importlib.util, math
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 
@@ -428,12 +434,42 @@ def load_time(run_dir, test):
 
 BENCH_NAMES = ["mmlu", "gsm8k", "hellaswag", "arc", "math", "winogrande", "bbh", "humaneval", "terminal", "terminal_hard"]
 
+def resolve_run(argv):
+    """argv[1] is a RUN_NAME or a bare MODEL; argv[2] (optional) a RUN_ID.
+    Returns (run_name, run_dir)."""
+    name = argv[1]
+    run_dir = os.path.join(OUT, "runs", name)
+    if os.path.isdir(run_dir):
+        return name, run_dir
+    if len(argv) >= 3:  # explicit <MODEL> <RUN_ID>
+        cand = f"{name}_{argv[2]}"
+        if os.path.isdir(os.path.join(OUT, "runs", cand)):
+            return cand, os.path.join(OUT, "runs", cand)
+        print(f"!! no runs/{cand}/ directory (given: {name} {argv[2]})")
+        sys.exit(1)
+    # bare model name -> newest runs/<name>_* directory
+    cands = [d for d in glob.glob(os.path.join(OUT, "runs", name + "_*"))
+             if os.path.isdir(d)]
+    if not cands:
+        return name, run_dir  # let the caller print the usual 'missing' error
+    def newest(d):
+        fp = os.path.join(d, "answers.json")
+        return os.path.getmtime(fp) if os.path.exists(fp) else os.path.getmtime(d)
+    cands.sort(key=newest, reverse=True)
+    picked = os.path.basename(cands[0])
+    if len(cands) > 1:
+        others = ", ".join(os.path.basename(c) for c in cands[1:])
+        print(f"=== '{name}' matched {len(cands)} runs; scoring the newest: {picked}"
+              f" (others: {others} — pass <MODEL> <RUN_ID> to pick one) ===")
+    else:
+        print(f"=== resolved '{name}' -> run {picked} ===")
+    return picked, cands[0]
+
 def main():
     if len(sys.argv) < 2:
-        print("usage: score.py <model_name>")
+        print("usage: score.py <model_name> [run_id]")
         sys.exit(1)
-    model = sys.argv[1]  # RUN_NAME
-    run_dir = os.path.join(OUT, "runs", model)
+    model, run_dir = resolve_run(sys.argv)
     ans_path = os.path.join(run_dir, "answers.json")
     sol_path = os.path.join(run_dir, "solutions.py")
     if not os.path.exists(ans_path):
