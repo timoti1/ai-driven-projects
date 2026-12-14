@@ -520,7 +520,8 @@ def main():
     # с wav -> ffmpeg умрёт по -shortest и мы получим BrokenPipe)
     import glob as _glob
     cands = [f"{C}/narration_meta.json"] + _glob.glob(f"{C}/tts/full_*/narration_meta.json")
-    meta_path = max(cands, key=os.path.getmtime)
+    # NARRATION_META принудительно фиксирует голос/мету (иначе берётся самая свежая)
+    meta_path = os.environ.get("NARRATION_META") or max(cands, key=os.path.getmtime)
     print(f"narration meta: {meta_path}")
     meta = json.load(open(meta_path, encoding="utf-8"))
     by_id = {m["id"]: m for m in meta["scenes"]}
