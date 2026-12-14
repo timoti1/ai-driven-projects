@@ -20,9 +20,9 @@ TEMP = os.environ.get("TTS_TEMP", "")
 TOPP = os.environ.get("TTS_TOP_P", "")
 TOPK = os.environ.get("TTS_TOP_K", "")
 MAXT = os.environ.get("TTS_MAX_TOKENS", "4096")
-F0_T = float(os.environ.get("F0_TARGET", "91"))
-F0_MIN = float(os.environ.get("F0_MIN", "70"))
-F0_MAX = float(os.environ.get("F0_MAX", "140"))
+F0_T = float(os.environ.get("F0_TARGET", "210"))
+F0_MIN = float(os.environ.get("F0_MIN", "150"))
+F0_MAX = float(os.environ.get("F0_MAX", "300"))
 SR = 16000
 
 
@@ -94,8 +94,8 @@ def main():
     script = json.load(open(f"{C}/script.json", encoding="utf-8"))
     # та же фонетическая подстановка аббревиатур, что и в full_narration_voice
     def spoken(t):
-        t = re.sub(r"\bETL\b", "И-ти-эль", t)
-        t = re.sub(r"\bELT\b", "И-эл-ти", t)
+        t = re.sub(r"\bETL\b", "E T L", t)
+        t = re.sub(r"\bELT\b", "E L T", t)
         return t
     sents = []
     for sc in script["scenes"]:
