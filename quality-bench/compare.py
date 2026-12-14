@@ -1,14 +1,16 @@
 """Aggregate all bench/results/results_*.json into one comparison table.
 
-Fixed total width = 226 chars. The file column shows the GGUF filename recorded in the run meta
-(auto-resolved by run.sh); older runs fall back to model_files.json. Long names and notes are
-truncated with an ellipsis.
+Fixed total width = 221 chars. The config column shows the llama-swap config model name matched
+against the run name (longest prefix); runs without a match fall back to the GGUF filename from
+the run meta / model_files.json. Long names and notes are truncated with an ellipsis.
 Meta columns: Ctx = context window in use (k/M shorthand), Cmp = auto-detected context compactions,
 Seed = generation seed pinning sampling ("-" = random).
 """
 import json, os, glob, re
 
 OUT = os.path.dirname(os.path.abspath(__file__))
+SWAP_CONFIG = os.environ.get("BENCH_SWAP_CONFIG",
+                             os.path.expanduser("~/llama-swap/config.yml"))
 BENCHES = ["MMLU", "GSM8K", "HellaSwag", "ARC-Chall", "MATH",
            "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard"]
 
@@ -38,6 +40,38 @@ def resolve_model(run_name):
             return model
     # fallback: partition on first underscore
     return run_name.partition("_")[0]
+
+
+def load_swap_models():
+    """Model keys from the llama-swap config (lines '  <key>:' under 'models:')."""
+    keys = []
+    try:
+        with open(SWAP_CONFIG) as f:
+            in_models = False
+            for line in f:
+                if line.rstrip() == "models:":
+                    in_models = True
+                    continue
+                if in_models:
+                    if line and not line[0].isspace():
+                        break  # next top-level section
+                    m = re.match(r"^  (\S[^:]*):\s*$", line)
+                    if m:
+                        keys.append(m.group(1))
+    except OSError:
+        pass
+    return keys
+
+
+SWAP_MODELS = load_swap_models()
+
+
+def resolve_swap_name(run_name):
+    """llama-swap config name for a run (longest matching prefix), else None."""
+    for model in sorted(SWAP_MODELS, key=len, reverse=True):
+        if run_name == model or run_name.startswith(model + "_"):
+            return model
+    return None
 
 # short column labels (fit in BENCH_W)
 SHORT = {
@@ -119,7 +153,7 @@ def main():
     print(title)
     print("=" * FIXED_WIDTH)
 
-    hdr = f"{'file':<{FILE_W}s}"
+    hdr = f"{'config':<{FILE_W}s}"
     for b in BENCHES:
         hdr += f"{SHORT[b]:>{BENCH_W}s}"
     hdr += f"{'OVERALL':>{OVERALL_W}s}"
@@ -134,7 +168,9 @@ def main():
     for run_name, d in rows.items():
         model = resolve_model(run_name)
         meta = load_meta(run_name) or {}
-        fname = meta.get("model_file") or MODEL_FILES.get(model, model)
+        fname = (resolve_swap_name(run_name)
+                 or meta.get("model_file")
+                 or MODEL_FILES.get(model, model))
         row = f"{trunc(fname, FILE_W):<{FILE_W}s}"
         for b in BENCHES:
             v = d["per_benchmark"].get(b)

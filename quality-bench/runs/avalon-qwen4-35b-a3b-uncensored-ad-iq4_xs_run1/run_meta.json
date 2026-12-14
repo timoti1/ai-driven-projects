@@ -1,8 +1,0 @@
-{
- "model": "avalon-qwen4-35b-a3b-uncensored-ad-iq4_xs",
- "model_file": "",
- "context_size": "200000",
- "seed": "1234",
- "endpoint": "192.168.1.104:8080",
- "created": "2026-12-14T18:25:45"
-}
