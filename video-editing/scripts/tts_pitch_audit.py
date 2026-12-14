@@ -98,10 +98,14 @@ def main():
             for s in [x for x in re.split(r"(?<=[.!?…])\s+", p.strip()) if x]:
                 sents.append(s)
     uniq = list(dict.fromkeys(sents))
+    key_ver = os.environ.get("KEY_VER", "3")
     fixed = bad = 0
     for s in uniq:
-        key = hashlib.md5(f"lib|{VOICE}|{TEMP}|{TOPP}|{TOPK}|{MAXT}|{s}"
-                          .encode()).hexdigest()[:12]
+        if key_ver == "1":
+            key = hashlib.md5(f"lib|{VOICE}|{s}".encode()).hexdigest()[:12]
+        else:
+            key = hashlib.md5(f"lib|{VOICE}|{TEMP}|{TOPP}|{TOPK}|{MAXT}|{s}"
+                              .encode()).hexdigest()[:12]
         f = f"{C}/tts/sent_{TAG}_{key}.wav"
         if not os.path.exists(f):
             continue

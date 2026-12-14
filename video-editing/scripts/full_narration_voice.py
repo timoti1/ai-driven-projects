@@ -28,8 +28,16 @@ EQ = ("highpass=f=70,equalizer=f=3000:t=h:w=0.5:g=5,"
       "equalizer=f=5500:t=q:w=1.0:g=3,volume=2.0dB,alimiter=limit=0.89")
 SR = 48000
 
+KEY_VER = os.environ.get("KEY_VER", "3")
+
+
 def synth(text, cache_dir):
-    key = hashlib.md5(f"lib|{VOICE}|{TTS_TEMP}|{TTS_TOP_P}|{TTS_TOP_K}|{TTS_MAX_TOKENS}|{text}".encode()).hexdigest()[:12]
+    # KEY_VER=1 — старая формула lib|VOICE|text (стабильные теки дек 11);
+    # KEY_VER=3 — с параметрами сэмплирования (текущая)
+    if KEY_VER == "1":
+        key = hashlib.md5(f"lib|{VOICE}|{text}".encode()).hexdigest()[:12]
+    else:
+        key = hashlib.md5(f"lib|{VOICE}|{TTS_TEMP}|{TTS_TOP_P}|{TTS_TOP_K}|{TTS_MAX_TOKENS}|{text}".encode()).hexdigest()[:12]
     cache = f"{cache_dir}/sent_{TAG}_{key}.wav"
     if os.path.exists(cache):
         with wave.open(cache) as w:
@@ -57,6 +65,9 @@ def synth(text, cache_dir):
             with wave.open(io.BytesIO(pcm_bytes)) as w:
                 sr = w.getframerate()
                 pcm = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+            if len(pcm) / sr > 60:
+                # битый тейк (зацикливание генерации): не кэшируем
+                raise RuntimeError(f"corrupt take {len(pcm)/sr:.0f}s")
             if sr != SR:
                 n_old = len(pcm); n_new = int(n_old * SR / sr)
                 idx = np.linspace(0, n_old - 1, n_new)
