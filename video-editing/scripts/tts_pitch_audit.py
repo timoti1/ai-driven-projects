@@ -92,11 +92,16 @@ def synth(text, maxt=None):
 
 def main():
     script = json.load(open(f"{C}/script.json", encoding="utf-8"))
+    # та же фонетическая подстановка аббревиатур, что и в full_narration_voice
+    def spoken(t):
+        t = re.sub(r"\bETL\b", "И-ти-эль", t)
+        t = re.sub(r"\bELT\b", "И-эл-ти", t)
+        return t
     sents = []
     for sc in script["scenes"]:
         for p in sc["paras"]:
             for s in [x for x in re.split(r"(?<=[.!?…])\s+", p.strip()) if x]:
-                sents.append(s)
+                sents.append(spoken(s))
     uniq = list(dict.fromkeys(sents))
     key_ver = os.environ.get("KEY_VER", "3")
     fixed = bad = 0

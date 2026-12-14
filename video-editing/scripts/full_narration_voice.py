@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Full narration with ONE fixed voice (library voice higgs_lecteur via OpenAI API).
-Per sentence, SENT_GAP/PARA_GAP паузы (0.85/1.0s), без ускорения, scene wavs + narration_meta.json."""
+Per sentence, SENT_GAP/PARA_GAP паузы (0.85/1.0s), TEMPO=1.25, scene wavs + narration_meta.json."""
 import json, os, re, time, urllib.request, wave, subprocess, hashlib
 import numpy as np
 
@@ -25,8 +25,20 @@ TTS_MAX_TOKENS = os.environ.get("TTS_MAX_TOKENS", "4096")
 # между предложениями перечислений 0.85s, между абзацами 1.0s.
 SENT_GAP = float(os.environ.get("SENT_GAP", "0.85"))
 PARA_GAP = float(os.environ.get("PARA_GAP", "1.0"))
-# atempo убран: пользователь отметил «ускоренный очень темп» (2026-12-14).
-TEMPO = float(os.environ.get("TEMPO", "1.0"))
+# TEMPO=1.25 — утверждённый темп выпуска (решение пользователя 2026-12-14:
+# «ускоренный темп» был артефактом 24-кГц тейков, не темпа).
+TEMPO = float(os.environ.get("TEMPO", "1.25"))
+# Латинские аббревиатуры higgs читает с ошибками (ETL проглатывает, ELT → «Лт»;
+# ASR-проверка 2026-12-14). Для синтеза подменяем на фонетическую запись;
+# на экране остаются латинские буквы (script.json не меняется).
+SPOKEN_MAP = [(re.compile(r"\bETL\b"), "И-ти-эль"),
+              (re.compile(r"\bELT\b"), "И-эл-ти")]
+
+
+def spoken(text):
+    for pat, rep in SPOKEN_MAP:
+        text = pat.sub(rep, text)
+    return text
 EQ = ("highpass=f=70,equalizer=f=3000:t=h:w=0.5:g=5,"
       "equalizer=f=5500:t=q:w=1.0:g=3,volume=2.0dB,alimiter=limit=0.89")
 SR = 48000
@@ -35,6 +47,7 @@ KEY_VER = os.environ.get("KEY_VER", "3")
 
 
 def synth(text, cache_dir):
+    text = spoken(text)  # ключ и запрос — по фонетической записи
     # KEY_VER=1 — старая формула lib|VOICE|text (стабильные теки дек 11);
     # KEY_VER=3 — с параметрами сэмплирования (текущая)
     if KEY_VER == "1":
