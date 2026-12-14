@@ -16,6 +16,18 @@ VOICE = os.environ.get("VOICE", "higgs_lecteur2")
 # без дрейфа; RTF ~0.05). supertonic включает ENG_MODEL в теле запроса.
 ENGINE = os.environ.get("ENGINE", "higgs")
 ENG_MODEL = {"supertonic": "supertonic", "silero": "silero"}.get(ENGINE, "higgs")
+# higgs: поле voice сервером ИГНОРИРУЕТСЯ (проверено: разные голоса дают
+# одинаковый файл). Голос задаётся только voice_ref (путь к wav) + reference_text.
+# Якорь: длинная фиксированная фраза, синтезированная из референса; все фразы
+# клонируются от неё + фиксированный seed -> единый тембр (F0 разброс 47 Гц
+# против 125-160 без якоря/сида).
+HIGGS_ANCHOR = os.environ.get("HIGGS_ANCHOR", os.path.expanduser(
+    "~/.local/share/speech-studio/voices/higgs_anchor_female.wav"))
+HIGGS_ANCHOR_TXT = os.environ.get("HIGGS_ANCHOR_TXT", "")
+if not HIGGS_ANCHOR_TXT and os.path.exists(HIGGS_ANCHOR.replace(".wav", ".txt")):
+    HIGGS_ANCHOR_TXT = open(HIGGS_ANCHOR.replace(".wav", ".txt"), encoding="utf-8").read().strip()
+HIGGS_SEED = int(os.environ.get("HIGGS_SEED", "777"))
+HIGGS_TEMP = os.environ.get("HIGGS_TEMP", "0.8")
 TAG = os.environ.get("TAG", "lecteur2")
 # «строгий офисный» режим: higgs по умолчанию temp=0.7 (живая подача).
 # Для спокойной деловой начитки задаём TTS_TEMP=0.45..0.55, TTS_TOP_P=0.8..0.9.
@@ -245,7 +257,9 @@ def synth(text, cache_dir):
     text = spoken(text)  # ключ и запрос — по фонетической записи
     # KEY_VER=1 — старая формула lib|VOICE|text (стабильные теки дек 11);
     # KEY_VER=3 — с параметрами сэмплирования (текущая)
-    if KEY_VER == "1":
+    if KEY_VER == "4" and ENGINE == "higgs":
+        key = hashlib.md5(f"anchor|{HIGGS_ANCHOR}|{HIGGS_SEED}|{HIGGS_TEMP}|{text}".encode()).hexdigest()[:12]
+    elif KEY_VER == "1":
         key = hashlib.md5(f"lib|{VOICE}|{text}".encode()).hexdigest()[:12]
     else:
         key = hashlib.md5(f"lib|{VOICE}|{TTS_TEMP}|{TTS_TOP_P}|{TTS_TOP_K}|{TTS_MAX_TOKENS}|{text}".encode()).hexdigest()[:12]
@@ -286,9 +300,14 @@ def synth(text, cache_dir):
             raise RuntimeError(f"silero text gate r{ratio:.2f} c{cov:.2f}")
         print(f"  0s {len(pcm)/SR:.1f}s r{ratio:.2f} c{cov:.2f} {text[:45]}", flush=True)
         return pcm
-    req_body = {"model": ENG_MODEL, "voice": VOICE, "input": text,
-                "response_format": "wav"}
-    if TTS_TEMP:
+    if ENGINE == "higgs":
+        req_body = {"model": "higgs", "input": text, "response_format": "wav",
+                    "voice_ref": HIGGS_ANCHOR, "reference_text": HIGGS_ANCHOR_TXT,
+                    "temperature": float(HIGGS_TEMP)}
+    else:
+        req_body = {"model": ENG_MODEL, "voice": VOICE, "input": text,
+                    "response_format": "wav"}
+    if TTS_TEMP and ENGINE != "higgs":
         req_body["temperature"] = float(TTS_TEMP)
     if TTS_TOP_P:
         req_body["top_p"] = float(TTS_TOP_P)
@@ -296,10 +315,14 @@ def synth(text, cache_dir):
         req_body["top_k"] = int(TTS_TOP_K)
     if TTS_MAX_TOKENS:
         req_body["max_tokens"] = int(TTS_MAX_TOKENS)
-    body = json.dumps(req_body).encode()
     best_pcm, best_score = None, -1.0
     for attempt in range(max(8, F0_TRIES)):
         try:
+            if ENGINE == "higgs":
+                # 0-2 — базовый сид; дальше сдвигаем: при фиксированном сиде
+                # ретрай даёт тот же файл и проблемная фраза не вылечится
+                req_body["seed"] = HIGGS_SEED + (attempt // 3)
+            body = json.dumps(req_body).encode()
             t0 = time.time()
             req = urllib.request.Request(API, data=body,
                 headers={"Content-Type": "application/json"})
