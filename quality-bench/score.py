@@ -18,7 +18,7 @@ Prints a table.
 This script NEVER lets the model see the truth; it only compares recorded
 answers against ground truth. Run it AFTER the model has finished answering.
 """
-import json, os, sys, re, subprocess, tempfile, inspect, importlib.util
+import json, os, sys, re, subprocess, tempfile, inspect, importlib.util, math
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 
@@ -61,6 +61,269 @@ def to_number(s):
 
 def norm_str(s):
     return str(s).strip().lower().replace(" ", "")
+
+# ---------- MATH answer equivalence (LaTeX-aware, dependency-free) ----------
+# The old scorer only understood plain decimals/fractions, so correct answers like
+# "1/4" vs truth "\frac{1}{4}", "98" vs "98\%", "(x+1)(3x+7)" vs "(3x+7)(x+1)"
+# scored wrong. These helpers normalize LaTeX-ish answers and compare them
+# structurally (numbers / tuples / matrices / symbolic expressions).
+
+_MATH_FUNCS = {"sqrt", "log", "ln", "exp", "abs", "sin", "cos", "tan",
+               "arcsin", "arccos", "arctan", "floor", "ceil"}
+_TOKEN_RE = re.compile(r"\d+\.\d*|\d+|[A-Za-z_][A-Za-z_0-9]*|\*\*|[()+\-*/]|\S")
+
+
+def _take_arg(s, i):
+    """One argument after \\frac/\\sqrt: a {..} group or a single token."""
+    while i < len(s) and s[i] == " ":
+        i += 1
+    if i < len(s) and s[i] == "{":
+        depth = 0; start = i
+        while i < len(s):
+            if s[i] == "{": depth += 1
+            elif s[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    return s[start + 1:i], i + 1
+            i += 1
+        return s[start + 1:], len(s)
+    if i < len(s):
+        return s[i], i + 1
+    return "", i
+
+
+def _norm_math(s):
+    """LaTeX-ish answer -> comparable infix-ish string (lowercase, no spaces)."""
+    s = str(s).strip()
+    s = s.replace("$", "")
+    s = re.sub(r"\\left|\\right|\\!|\\,|\\;|\\:", "", s)
+    s = s.replace("\\dfrac", "\\frac").replace("\\tfrac", "\\frac")
+    s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", "", s)          # degree marks
+    s = s.replace("\\%", "%").replace("\\times", "*").replace("\\cdot", "*")
+    s = s.replace("\\pi", " pi ")
+    s = re.sub(r"\\infty", " inf ", s)
+
+    def pm_repl(m):
+        body = m.group(2)
+        rows = [r.strip() for r in re.split(r"\\\\", body) if r.strip()]
+        out = []
+        for r in rows:
+            cells = [_norm_math(c.strip()) for c in r.split("&")]
+            out.append("[" + ",".join(cells) + "]")
+        return "[" + ",".join(out) + "]"
+
+    s = re.sub(r"\\begin\{(pmatrix|bmatrix|vmatrix)\}(.*?)\\end\{\1\}",
+               pm_repl, s, flags=re.S)
+    s = re.sub(r"\\ ", " ", s)   # AFTER matrices: would eat the "\\" row sep
+
+    while "\\frac" in s:                                    # nested fracs safe
+        i = s.index("\\frac"); j = i + 5
+        a, j = _take_arg(s, j)
+        b, j = _take_arg(s, j)
+        s = s[:i] + "(" + _norm_math(a) + ")/(" + _norm_math(b) + ")" + s[j:]
+    while "\\sqrt" in s:
+        i = s.index("\\sqrt"); j = i + 5
+        a, j = _take_arg(s, j)
+        s = s[:i] + "sqrt(" + _norm_math(a) + ")" + s[j:]
+
+    if re.fullmatch(r"[0-9]+(\{,\}[0-9]{3})+", s):         # 1{,}008{,}016
+        s = s.replace("{,}", "")
+    else:
+        s = s.replace("{,}", ",")
+    s = re.sub(r"\\(log|ln|exp|arcsin|arccos|arctan|sin|cos|tan)\b", r"\1", s)
+    s = s.replace("%", "")
+    s = s.replace("{", "").replace("}", "")
+    s = s.replace("^", "**")
+    s = _strip_simple_parens(s)
+    return re.sub(r"\s+", "", s).lower()
+
+
+def _strip_simple_parens(s):
+    """Unwrap groups like (5)/(sqrt(2)); keep groups whose content carries a
+    top-level operator or comma ((4-x), (-1,0), (1,-2), intervals)."""
+    changed = True
+    while changed:
+        changed = False
+        out = []
+        i = 0
+        while i < len(s):
+            if s[i] == "(":
+                depth = 0; start = i
+                while i < len(s):
+                    if s[i] == "(":
+                        depth += 1
+                    elif s[i] == ")":
+                        depth -= 1
+                        if depth == 0:
+                            break
+                    i += 1
+                inner = s[start + 1:i]
+                d = 0
+                simple = bool(inner) and not any(
+                    d == 0 and ch in "+-*/," for ch in inner)
+                # keep function-call parens: sqrt(2) must not become sqrt2
+                prev = s[start - 1] if start > 0 else ""
+                call = prev.isalnum() or prev == "_"
+                if simple and i < len(s) and not call:
+                    out.append(inner)
+                    changed = True
+                else:
+                    out.append(s[start:i + 1])
+                i += 1
+            else:
+                out.append(s[i])
+                i += 1
+        s = "".join(out)
+    return s
+
+
+def _tokenize(s):
+    toks = _TOKEN_RE.findall(s)
+    out = []
+    for t in toks:
+        if out:
+            p = out[-1]
+            # implicit multiplication: number/letter/')' before number/letter/'('
+            # (function names like 'sqrt(' and list brackets '],[' exempt)
+            pe = p[-1] if p else ""
+            ts = t[0] if t else ""
+            if (pe.isalnum() or pe in ")_") and (ts.isalnum() or ts in "(_") \
+                    and p.lower() not in _MATH_FUNCS and "[" not in (pe, ts) \
+                    and p not in ("+", "-", "*", "/", "**"):
+                out.append("*")
+        out.append(t)
+    return out
+
+
+def _split_top(toks, ops):
+    parts = [[]]; depth = 0
+    for t in toks:
+        if t in ("(", "["):
+            depth += 1
+        elif t in (")", "]"):
+            depth -= 1
+        if depth == 0 and t in ops and parts[-1]:
+            parts.append([])
+        else:
+            parts[-1].append(t)
+    return [p for p in parts if p]
+
+
+def _canon(toks):
+    """Commutative canonical form: top-level +/- -> sorted signed terms;
+    inside a term, top-level '*' -> sorted factors (terms are the outer layer)."""
+    # 1) split top-level +/- into signed terms
+    raw = []; cur = []; depth = 0; sign = 1
+    for t in toks:
+        if t in ("(", "["):
+            depth += 1
+        elif t in (")", "]"):
+            depth -= 1
+        elif t in ("+", "-") and depth == 0:
+            if cur:
+                raw.append((sign, cur))
+                cur = []
+            sign = 1 if t == "+" else -1
+            continue
+        cur.append(t)
+    if cur:
+        raw.append((sign, cur))
+    if len(raw) > 1:
+        terms = sorted(((sg, _canon(c)) for sg, c in raw), key=lambda st: st[1])
+        out = []
+        for i, (sg, c) in enumerate(terms):
+            if i == 0:
+                out.append(("-" if sg < 0 else "") + c)
+            else:
+                out.append(("+" if sg > 0 else "-") + c)
+        return "".join(out)
+    # 2) single term: split top-level '*' into factors, sort
+    facs = _split_top(toks, {"*"})
+    if len(facs) > 1:
+        return "*".join(sorted(_canon(f) for f in facs))
+    return "".join(toks)
+
+
+def _eval_num(toks):
+    ns = {"sqrt": math.sqrt, "log": math.log, "ln": math.log, "exp": math.exp,
+          "abs": abs, "pi": math.pi, "e": math.e, "inf": math.inf,
+          "sin": math.sin, "cos": math.cos, "tan": math.tan}
+    try:
+        return float(eval("".join(toks), {"__builtins__": {}}, ns))
+    except Exception:
+        return None
+
+
+def _unwrap(s):
+    """Strip one matched layer of outer ()/[] — only when the opening bracket's
+    match is the LAST char ('(a),(b)' stays; '(a)' -> 'a')."""
+    while len(s) >= 2 and ((s[0] == "(" and s[-1] == ")") or (s[0] == "[" and s[-1] == "]")):
+        depth = 0; close = -1
+        for i, ch in enumerate(s):
+            if ch in "([":
+                depth += 1
+            elif ch in ")]":
+                depth -= 1
+                if depth == 0:
+                    close = i
+                    break
+        if close != len(s) - 1:
+            break
+        s = s[1:-1].strip()
+    return s
+
+
+def _seq(s):
+    """Split into top-level comma-separated parts; None when it is a scalar."""
+    s = _unwrap(s)
+    parts = []; cur = []; depth = 0
+    for ch in s:
+        if ch in "([": depth += 1
+        elif ch in ")]": depth -= 1
+        if ch == "," and depth == 0:
+            parts.append("".join(cur)); cur = []; continue
+        cur.append(ch)
+    parts.append("".join(cur))
+    if len(parts) < 2:
+        return None
+    return [p.strip() for p in parts]
+
+
+def math_equal(my, g):
+    """True when two MATH answers denote the same value/structure."""
+    if my is None or g is None:
+        return False
+    a, b = _norm_math(my), _norm_math(g)
+    if not a or not b:
+        return False
+    a, b = _unwrap(a), _unwrap(b)   # '(5)'->'5', '[x]'->'x', '(a,b)'->'a,b'
+    if a == b:
+        return True
+    sa, sb = _seq(a), _seq(b)
+    if sa is not None or sb is not None:
+        if sa is None or sb is None or len(sa) != len(sb):
+            return False
+        return all(math_equal(x, y) for x, y in zip(sa, sb))
+    ta, tb = _tokenize(a), _tokenize(b)
+    na, nb = _eval_num(ta), _eval_num(tb)
+    if na is not None and nb is not None:
+        if abs(na - nb) > 1e-6 * max(1.0, abs(na), abs(nb)):
+            return False
+        # integer answers must not differ by a whole unit via loose tolerance
+        if (abs(na - round(na)) < 1e-3 and abs(nb - round(nb)) < 1e-3
+                and abs(na - nb) >= 0.5):
+            return False
+        return True
+    return _canon(ta) == _canon(tb)
+
+
+def score_math(answers, truth, key="answer"):
+    correct = 0
+    for t in truth:
+        tid = str(t["id"])
+        if math_equal(answers.get(tid), t[key]):
+            correct += 1
+    return correct, len(truth)
 
 # ---------- per-benchmark scorers ----------
 def score_mc(answers, truth, key="answer"):
@@ -114,6 +377,12 @@ def score_humaneval(solutions_path, truth):
     spec = importlib.util.spec_from_file_location("mysol", solutions_path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
+    # module-level functions the model defined (helpers included by prompt, e.g.
+    # HumanEval/38's encode_cyclic) — tests may reference them, so keep them in scope
+    helpers = {n: o for n, o in vars(mod).items()
+               if inspect.isfunction(o)
+               and getattr(o, "__code__", None) is not None
+               and o.__code__.co_filename == os.path.abspath(solutions_path)}
     results = []
     for t in truth:
         ep = t["entry_point"]
@@ -125,6 +394,10 @@ def score_humaneval(solutions_path, truth):
             f.write("from typing import List\n")
             f.write(inspect.getsource(fn))
             f.write("\n\n")
+            for n, o in helpers.items():
+                if n != ep and re.search(rf"\b{re.escape(n)}\b", t["test"]):
+                    f.write(inspect.getsource(o))
+                    f.write("\n\n")
             f.write(t["test"])
             f.write(f"\ncheck({ep})\n")
             fname = f.name
@@ -204,8 +477,8 @@ def main():
     # ARC
     c, n = score_mc(A.get("arc", {}), load("truth_arc.json"))
     report("ARC-Chall", c, n, "MC", "arc")
-    # MATH
-    c, n = score_numeric(A.get("math", {}), load("truth_math.json"))
+    # MATH (LaTeX-aware equivalence; plain numeric fallback kept for other benches)
+    c, n = score_math(A.get("math", {}), load("truth_math.json"))
     report("MATH", c, n, "math", "math")
     # WinoGrande
     c, n = score_mc(A.get("winogrande", {}), load("truth_winogrande.json"))

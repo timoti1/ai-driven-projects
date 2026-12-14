@@ -21,7 +21,7 @@
   },
   {
     "id": 7462,
-    "answer": "\\left( 3, \\frac{9 \\pi"
+    "answer": "\\left( 3, \\frac{9 \\pi}{7}, \\frac{2 \\pi}{5} \\right)"
   },
   {
     "id": 6610,
@@ -49,7 +49,7 @@
   },
   {
     "id": 806,
-    "answer": "\\frac{1"
+    "answer": "\\frac{1}{4}"
   },
   {
     "id": 6279,
@@ -57,7 +57,7 @@
   },
   {
     "id": 2905,
-    "answer": "2\\sqrt{2"
+    "answer": "2\\sqrt{2}"
   },
   {
     "id": 1939,
@@ -73,7 +73,7 @@
   },
   {
     "id": 6461,
-    "answer": "\\dfrac{14"
+    "answer": "\\dfrac{14}{11}"
   },
   {
     "id": 129,
@@ -109,7 +109,7 @@
   },
   {
     "id": 747,
-    "answer": "\\frac{4-x"
+    "answer": "\\frac{4-x}{5}"
   },
   {
     "id": 1499,
@@ -141,7 +141,7 @@
   },
   {
     "id": 7212,
-    "answer": "\\begin{pmatrix"
+    "answer": "\\begin{pmatrix} \\sqrt{2}/2 \\\\ 0 \\\\ -\\sqrt{2}/2 \\end{pmatrix}"
   },
   {
     "id": 2046,
@@ -201,15 +201,15 @@
   },
   {
     "id": 6753,
-    "answer": "\\frac{1"
+    "answer": "\\frac{1}{2}"
   },
   {
     "id": 4558,
-    "answer": "\\log\\left(\\frac{2007"
+    "answer": "\\log\\left(\\frac{2007}{2006}\\right)"
   },
   {
     "id": 516,
-    "answer": "\\frac{5"
+    "answer": "\\frac{5}{2}"
   },
   {
     "id": 5280,
@@ -237,7 +237,7 @@
   },
   {
     "id": 2041,
-    "answer": "\\frac1{216"
+    "answer": "\\frac1{216}"
   },
   {
     "id": 5369,
@@ -245,7 +245,7 @@
   },
   {
     "id": 1638,
-    "answer": "-\\frac{1"
+    "answer": "-\\frac{1}{2}"
   },
   {
     "id": 3714,
@@ -253,15 +253,15 @@
   },
   {
     "id": 7180,
-    "answer": "\\begin{pmatrix"
+    "answer": "\\begin{pmatrix} 2 & 0 & 7 \\\\ 3 & 5 & -1 \\\\ -8 & -2 & 4 \\end{pmatrix}"
   },
   {
     "id": 4343,
-    "answer": "\\frac{1"
+    "answer": "\\frac{1}{2}"
   },
   {
     "id": 5451,
-    "answer": "\\frac{164"
+    "answer": "\\frac{164}{1221}"
   },
   {
     "id": 158,
@@ -289,7 +289,7 @@
   },
   {
     "id": 5816,
-    "answer": "\\frac{1"
+    "answer": "\\frac{1}{8}"
   },
   {
     "id": 3873,
@@ -309,7 +309,7 @@
   },
   {
     "id": 443,
-    "answer": "\\frac{4\\sqrt{35"
+    "answer": "\\frac{4\\sqrt{35}}{35}"
   },
   {
     "id": 624,
@@ -325,7 +325,7 @@
   },
   {
     "id": 1343,
-    "answer": "-\\frac{11"
+    "answer": "-\\frac{11}{2}"
   },
   {
     "id": 617,
@@ -333,7 +333,7 @@
   },
   {
     "id": 4565,
-    "answer": "6 + \\sqrt{5"
+    "answer": "6 + \\sqrt{5}"
   },
   {
     "id": 1762,
@@ -345,7 +345,7 @@
   },
   {
     "id": 222,
-    "answer": "-\\dfrac{11"
+    "answer": "-\\dfrac{11}{12}"
   },
   {
     "id": 2836,
@@ -373,11 +373,11 @@
   },
   {
     "id": 2501,
-    "answer": "\\frac{3"
+    "answer": "\\frac{3}{4}"
   },
   {
     "id": 3720,
-    "answer": "3 + 6 \\sqrt{2"
+    "answer": "3 + 6 \\sqrt{2}"
   },
   {
     "id": 324,
@@ -385,7 +385,7 @@
   },
   {
     "id": 3409,
-    "answer": "1{,"
+    "answer": "1{,}008{,}016"
   },
   {
     "id": 2267,
@@ -397,6 +397,6 @@
   },
   {
     "id": 6606,
-    "answer": "-\\frac{12"
+    "answer": "-\\frac{12}{5}"
   }
 ]

@@ -26,9 +26,9 @@
       "time_s": 42.0
     },
     "MATH": {
-      "correct": 69,
+      "correct": 99,
       "total": 100,
-      "acc": 69.0,
+      "acc": 99.0,
       "time_s": 640.6
     },
     "WinoGrande": {
@@ -50,9 +50,9 @@
       "time_s": 1114.3
     },
     "Terminal": {
-      "correct": 35,
+      "correct": 34,
       "total": 50,
-      "acc": 70.0,
+      "acc": 68.0,
       "time_s": 143.6
     },
     "TermHard": {
@@ -62,9 +62,9 @@
     }
   },
   "overall": {
-    "correct": 1069,
+    "correct": 1098,
     "total": 1230,
-    "acc": 86.91,
+    "acc": 89.27,
     "time_s": 3992.3
   }
 }

@@ -90,15 +90,31 @@ def do_humaneval(n):
                    "entry_point": r["entry_point"]})
     save("humaneval", qs, tr)
 
-def do_math(n):
+def _boxed_last(sol):
+    """Last \\boxed{...} content with BALANCED braces (fix: [^}]* stopped at the
+    first '}', truncating nested answers like \\frac{1}{4} -> '\\frac{1')."""
     import re
+    out = []
+    for m in re.finditer(r"\\boxed\{", sol):
+        i = m.end(); depth = 1; start = i
+        while i < len(sol) and depth > 0:
+            c = sol[i]
+            if c == "\\":
+                i += 2; continue
+            if c == "{": depth += 1
+            elif c == "}": depth -= 1
+            if depth == 0: break
+            i += 1
+        out.append(sol[start:i].strip())
+    return out[-1] if out else ""
+
+def do_math(n):
     ds = load_dataset("dim/competition_math", split="train")
     idx = random.sample(range(len(ds)), n)
     qs, tr = [], []
     for i in idx:
         r = ds[i]
-        m = re.findall(r"\\boxed\{([^}]*)\}", r["solution"])
-        ans = m[-1].strip() if m else ""
+        ans = _boxed_last(r["solution"])
         qs.append({"id": i, "question": r["problem"], "level": r["level"]})
         tr.append({"id": i, "answer": ans})
     save("math", qs, tr)

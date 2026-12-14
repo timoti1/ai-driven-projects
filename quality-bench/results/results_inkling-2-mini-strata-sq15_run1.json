@@ -26,9 +26,9 @@
       "time_s": 551.5
     },
     "MATH": {
-      "correct": 39,
+      "correct": 49,
       "total": 100,
-      "acc": 39.0
+      "acc": 49.0
     },
     "WinoGrande": {
       "correct": 167,
@@ -43,9 +43,9 @@
       "time_s": 377.8
     },
     "HumanEval": {
-      "correct": 29,
+      "correct": 30,
       "total": 30,
-      "acc": 96.67
+      "acc": 100.0
     },
     "Terminal": {
       "correct": 48,
@@ -59,9 +59,9 @@
     }
   },
   "overall": {
-    "correct": 987,
+    "correct": 998,
     "total": 1230,
-    "acc": 80.24,
+    "acc": 81.14,
     "time_s": 3580.2
   }
 }
