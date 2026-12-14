@@ -257,23 +257,177 @@ def synth(text, cache_dir):
 def split_sents(text):
     return [s for s in re.split(r"(?<=[.!?…])\s+", text.strip()) if s]
 
+def _rms_db(pcm):
+    x = pcm.astype(np.float32) / 32768.0
+    voiced = x[np.abs(x) > 1e-3]
+    if len(voiced) < 100:
+        voiced = x
+    return float(20 * np.log10(np.sqrt((voiced ** 2).mean()) + 1e-9))
+
+
+def _centroid(pcm, sr=SR):
+    """Спектральный центроид по voiced-частям — мера «яркости/звонкости»."""
+    x = pcm.astype(np.float32) / 32768.0
+    frame = int(0.04 * sr)
+    cents = []
+    for i in range(0, len(x) - frame, frame):
+        seg = x[i:i + frame]
+        if np.sqrt((seg ** 2).mean()) < 0.01:
+            continue
+        spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
+        freqs = np.fft.rfftfreq(len(seg), 1 / sr)
+        cents.append(float((spec * freqs).sum() / (spec.sum() + 1e-9)))
+    return float(np.median(cents)) if cents else 0.0
+
+
+def _high_shelf(x, sr, f0, gain_db, q=0.707):
+    """RBJ high-shelf biquad — выравнивает «яркость» тек между фразами."""
+    if abs(gain_db) < 0.05:
+        return x
+    from scipy.signal import lfilter
+    A = 10 ** (gain_db / 40.0)
+    w0 = 2 * np.pi * f0 / sr
+    alpha = np.sin(w0) / (2 * q)
+    cw = np.cos(w0)
+    b0 = A * ((A + 1) + (A - 1) * cw + 2 * np.sqrt(A) * alpha)
+    b1 = -2 * A * ((A - 1) + (A + 1) * cw)
+    b2 = A * ((A + 1) + (A - 1) * cw - 2 * np.sqrt(A) * alpha)
+    a0 = (A + 1) - (A - 1) * cw + 2 * np.sqrt(A) * alpha
+    a1 = 2 * ((A - 1) - (A + 1) * cw)
+    a2 = (A + 1) - (A - 1) * cw - 2 * np.sqrt(A) * alpha
+    y = lfilter([b0 / a0, b1 / a0, b2 / a0], [1.0, a1 / a0, a2 / a0], x)
+    return y
+
+
+def _level_take(pcm, sr, rms_target, cen_target):
+    """Приводит тек к общему уровню и яркости + мягкие фейды от щелчков."""
+    x = pcm.astype(np.float32) / 32768.0
+    rms = _rms_db(pcm)
+    cen = _centroid(pcm, sr)
+    if cen > 0 and cen_target > 0:
+        # ±4 дБ максимум, чтобы не ломать тембр
+        g = np.clip(6.0 * np.log2(cen_target / cen), -6.0, 6.0)
+        x = _high_shelf(x, sr, 3000.0, g)
+    # гейн до целевого RMS (ограничен ±12 дБ)
+    cur = 20 * np.log10(np.sqrt((x[np.abs(x) > 1e-3] ** 2).mean()) + 1e-9) if np.any(np.abs(x) > 1e-3) else -60
+    gain_db = np.clip(rms_target - cur, -12.0, 12.0)
+    x = x * (10 ** (gain_db / 20.0))
+    # фейды 8/15 мс
+    fi, fo = int(0.008 * sr), int(0.015 * sr)
+    if len(x) > fi + fo:
+        x[:fi] *= np.linspace(0, 1, fi)
+        x[-fo:] *= np.linspace(1, 0, fo)
+    peak = np.abs(x).max()
+    if peak > 0.89:
+        x *= 0.89 / peak
+    return (x * 32767).astype(np.int16)
+
+
+def _measure_lufs(path):
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-i", path, "-af",
+                        "ebur128=framelog=quiet", "-f", "null", "-"],
+                       capture_output=True, text=True)
+    mt = re.search(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
+    return float(mt.group(1)) if mt else None
+
+
+def _loudnorm_two_pass(rawp, final, af_prefix, I=-16.0, TP=-1.5, LRA=11.0):
+    """EBU R128 в два прохода: замер -> линейный гейн. Единый уровень на выпуск."""
+    import json as _json
+    probe = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-i", rawp, "-af",
+         f"{af_prefix}loudnorm=I={I}:TP={TP}:LRA={LRA}:print_format=json",
+         "-f", "null", "-"], capture_output=True, text=True)
+    txt = probe.stderr
+    try:
+        m = _json.loads(txt[txt.rindex("{"):])
+        apply = (f"{af_prefix}loudnorm=I={I}:TP={TP}:LRA={LRA}:"
+                 f"measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+                 f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:"
+                 f"offset={m['target_offset']}:linear=true")
+    except Exception as e:
+        print(f"  WARN loudnorm measure failed ({str(e)[:40]}), single pass", flush=True)
+        apply = f"{af_prefix}loudnorm=I={I}:TP={TP}:LRA={LRA}"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", rawp, "-af", apply,
+                    "-ar", str(SR), "-ac", "1", final], check=True, capture_output=True)
+    # добивка: loudnorm даёт ±2 LU из-за gating'а; выравниваем точно к I
+    got = _measure_lufs(final)
+    if got is not None and abs(got - I) > 0.3:
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", final, "-af",
+                        f"volume={I - got:.2f}dB,alimiter=limit=0.89",
+                        "-ar", str(SR), "-ac", "1", final + ".tmp.wav"],
+                       check=True, capture_output=True)
+        os.replace(final + ".tmp.wav", final)
+
+
 def main():
     script = json.load(open(f"{C}/script.json", encoding="utf-8"))
     cache_dir = f"{C}/tts"
     outdir = f"{cache_dir}/full_{TAG}"
     os.makedirs(outdir, exist_ok=True)
+
+    # ---- фаза 1: синтез всех фраз + статистика уровня/яркости ----
+    scenes = []
+    for s in script["scenes"]:
+        paras = []
+        for para in s["paras"]:
+            sents = split_sents(para)
+            takes = [synth(sent, cache_dir) for sent in sents]
+            paras.append(list(zip(sents, takes)))
+        scenes.append((s, paras))
+    all_takes = [t for _, paras in scenes for p in paras for _, t in p]
+    rmss = [_rms_db(t) for t in all_takes]
+    cens = [_centroid(t) for t in all_takes]
+    rms_target = float(np.median(rmss))
+    cen_target = float(np.median([c for c in cens if c > 0])) if any(c > 0 for c in cens) else 0.0
+
+    # ---- выбросы «яркости»: глухие/звонкие теки пересинтезируем ----
+    CEN_LO, CEN_HI = 0.65 * cen_target, 1.6 * cen_target
+    redo = 0
+    for _, paras in scenes:
+        for pi, para in enumerate(paras):
+            for ti, (sent, pcm) in enumerate(para):
+                cen = _centroid(pcm)
+                if cen == 0 or CEN_LO <= cen <= CEN_HI:
+                    continue
+                best, bestd = pcm, abs(cen - cen_target)
+                for _ in range(3):
+                    cache_key = hashlib.md5(
+                        f"lib|{VOICE}|{spoken(sent)}".encode()).hexdigest()[:12]
+                    f = f"{cache_dir}/sent_{TAG}_{cache_key}.wav"
+                    if os.path.exists(f):
+                        os.remove(f)
+                    cand = synth(sent, cache_dir)
+                    c2 = _centroid(cand)
+                    if c2 and abs(c2 - cen_target) < bestd:
+                        best, bestd = cand, abs(c2 - cen_target)
+                    if c2 and CEN_LO <= c2 <= CEN_HI:
+                        break
+                para[ti] = (sent, best)
+                redo += 1
+                print(f"  brightness re-synth {cen:.0f}->{_centroid(best):.0f} Hz {sent[:40]}",
+                      flush=True)
+    if redo:
+        all_takes = [t for _, paras in scenes for p in paras for _, t in p]
+        rmss = [_rms_db(t) for t in all_takes]
+        cens = [_centroid(t) for t in all_takes]
+        rms_target = float(np.median(rmss))
+        cen_target = float(np.median([c for c in cens if c > 0]))
+    print(f"leveling: RMS target {rms_target:.1f} dB (было {min(rmss):.1f}..{max(rmss):.1f}), "
+          f"яркость target {cen_target:.0f} Гц (было {min(cens):.0f}..{max(cens):.0f})", flush=True)
+
+    # ---- фаза 2: выравнивание, склейка, мастеринг сцены ----
     meta = {"engine": "speech-studio:higgs", "voice": VOICE, "tag": TAG, "scenes": []}
     total = 0.0
     gap_s = np.zeros(int(SENT_GAP * SR), dtype=np.int16)
-    for s in script["scenes"]:
+    for s, paras in scenes:
         chunks = []; para_offsets = []; t = 0.0
-        for pi, para in enumerate(s["paras"]):
+        for pi, takes in enumerate(paras):
             para_offsets.append(round(t, 3))
-            sents = split_sents(para)
-            for si, sent in enumerate(sents):
-                pcm = synth(sent, cache_dir)
+            for si, (_, pcm) in enumerate(takes):
+                pcm = _level_take(pcm, SR, rms_target, cen_target)
                 chunks.append(pcm); t += len(pcm) / SR
-                if si < len(sents) - 1:
+                if si < len(takes) - 1:
                     chunks.append(gap_s); t += SENT_GAP
             chunks.append(gap_s); t += PARA_GAP
         raw = np.concatenate(chunks)
@@ -282,12 +436,10 @@ def main():
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
             w.writeframes(raw.tobytes())
         final = f"{outdir}/scene_{s['id']}.wav"
-        subprocess.run(["ffmpeg", "-y", "-i", rawp, "-af", f"atempo={TEMPO},{EQ}",
-                        "-ar", str(SR), "-ac", "1", final], check=True, capture_output=True)
+        _loudnorm_two_pass(rawp, final, f"atempo={TEMPO},{EQ}," if TEMPO != 1.0 else f"{EQ},")
         fd = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries",
             "format=duration", "-of", "csv=p=0", final], capture_output=True, text=True).stdout)
         os.remove(rawp)
-        # scale offsets to the tempo-adjusted timeline so visuals match the audio
         scaled = [round(o / TEMPO, 3) for o in para_offsets]
         meta["scenes"].append({"id": s["id"], "wav": final, "duration": fd,
                                "para_offsets": scaled, "n_paras": len(s["paras"])})
@@ -297,6 +449,7 @@ def main():
     with open(f"{outdir}/narration_meta.json", "w") as f:
         json.dump(meta, f, indent=1, ensure_ascii=False)
     print(f"TOTAL {TAG}: {total:.1f}s = {total/60:.1f} min")
+
 
 if __name__ == "__main__":
     main()
