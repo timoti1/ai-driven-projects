@@ -52,8 +52,16 @@ TEMPO = float(os.environ.get("TEMPO", "1.25"))
 # «E T L: extract, transform, load.» → 3.0с, ASR «ETL, Extract, Transform, Load».
 # higgs: латинские буквы через пробел (русская фонетика давала другой тембр).
 # supertonic: это русская TTS — ей нужна русская фонетика (иначе «Oziropurtifukiana»).
-SPOKEN_MAP_HIGGS = [(re.compile(r"\bETL\b"), "E T L"),
-                    (re.compile(r"\bELT\b"), "E L T")]
+# higgs читает латинскую аббревиатуру русскими названиями букв («Э-Т-Л», «А-ПИ»),
+# поэтому для него — кириллическая фонетика английских названий букв:
+# ETL -> «и-ти-эл», ELT -> «и-эл-ти», API -> «эй-пи-ай». Латинские СЛОВА
+# (Data Lake, JSON, scraping) higgs читает по-английски верно — их не трогаем.
+SPOKEN_MAP_HIGGS = [(re.compile(r"\bETL\b"), "и-ти-эл"),
+                    (re.compile(r"\bELT\b"), "и-эл-ти"),
+                    (re.compile(r"\bAPI\b"), "эй-пи-ай"),
+                    (re.compile(r"\bXML\b"), "экс-эм-эль"),
+                    (re.compile(r"\bSQL\b"), "эс-кью-эл"),
+                    (re.compile(r"\bCRM\b"), "си-ар-эм")]
 SPOKEN_MAP_Supertonic = [(re.compile(r"\bETL\b"), "И-ти-эль"),
                          (re.compile(r"\bELT\b"), "И-эл-ти"),
                          (re.compile(r"Data\s+Lake", re.I), "Дейта-лейк")]
