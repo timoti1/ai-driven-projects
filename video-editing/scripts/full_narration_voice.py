@@ -12,6 +12,10 @@ C = os.path.abspath(os.environ.get(
     "CONDENSED_DIR",
     "/media/timoti/Storage/Work/vidproj/episodes/01-etl/work/condensed"))
 VOICE = os.environ.get("VOICE", "higgs_lecteur2")
+# ENGINE: higgs (клон, нужен F0-гейт) | supertonic (готовые голоса M1-M5/F1-F5,
+# без дрейфа; RTF ~0.05). supertonic включает ENG_MODEL в теле запроса.
+ENGINE = os.environ.get("ENGINE", "higgs")
+ENG_MODEL = "supertonic" if ENGINE == "supertonic" else "higgs"
 TAG = os.environ.get("TAG", "lecteur2")
 # «строгий офисный» режим: higgs по умолчанию temp=0.7 (живая подача).
 # Для спокойной деловой начитки задаём TTS_TEMP=0.45..0.55, TTS_TOP_P=0.8..0.9.
@@ -34,8 +38,14 @@ TEMPO = float(os.environ.get("TEMPO", "1.25"))
 # пробел читаются как английские буквы, ровно и в одном стиле с остальными
 # английскими терминами (extract, transform, load, API, JSON):
 # «E T L: extract, transform, load.» → 3.0с, ASR «ETL, Extract, Transform, Load».
-SPOKEN_MAP = [(re.compile(r"\bETL\b"), "E T L"),
-              (re.compile(r"\bELT\b"), "E L T")]
+# higgs: латинские буквы через пробел (русская фонетика давала другой тембр).
+# supertonic: это русская TTS — ей нужна русская фонетика (иначе «Oziropurtifukiana»).
+SPOKEN_MAP_HIGGS = [(re.compile(r"\bETL\b"), "E T L"),
+                    (re.compile(r"\bELT\b"), "E L T")]
+SPOKEN_MAP_Supertonic = [(re.compile(r"\bETL\b"), "И-ти-эль"),
+                         (re.compile(r"\bELT\b"), "И-эл-ти"),
+                         (re.compile(r"Data\s+Lake", re.I), "Дейта-лейк")]
+SPOKEN_MAP = SPOKEN_MAP_Supertonic if ENGINE == "supertonic" else SPOKEN_MAP_HIGGS
 
 
 def spoken(text):
@@ -107,9 +117,41 @@ def pitch_ok(pcm):
 _ASR_WARNED = False
 
 
+def gate_pitch():
+    """preset-голоса (supertonic) не дрейфуют — F0-гейт нужен только клонам."""
+    return ENGINE != "supertonic"
+
+
+_LAT2CYR = [
+    ("shch", "щ"), ("sch", "щ"), ("sh", "ш"), ("ch", "ч"), ("zh", "ж"),
+    ("kh", "х"), ("ts", "ц"), ("ya", "я"), ("yu", "ю"), ("yo", "ё"),
+    ("ye", "е"), ("ja", "я"), ("jo", "ё"), ("je", "е"), ("ju", "ю"),
+    ("a", "а"), ("b", "б"), ("c", "ц"), ("d", "д"), ("e", "е"), ("f", "ф"),
+    ("g", "г"), ("h", "х"), ("i", "и"), ("j", "й"), ("k", "к"), ("l", "л"),
+    ("m", "м"), ("n", "н"), ("o", "о"), ("p", "п"), ("q", "к"), ("r", "р"),
+    ("s", "с"), ("t", "т"), ("u", "у"), ("v", "в"), ("w", "в"), ("x", "кс"),
+    ("y", "ы"), ("z", "з"),
+]
+
+
+def _lat2cyr(t):
+    """ASR иногда отдаёт русскую речь латиницей («Agregacja») — транслит нужен,
+    чтобы пословная сверка не падала в ноль на верных теках."""
+    out = []
+    i = 0
+    while i < len(t):
+        for src, dst in _LAT2CYR:
+            if t.startswith(src, i):
+                out.append(dst); i += len(src); break
+        else:
+            out.append(t[i]); i += 1
+    return "".join(out)
+
+
 def _norm(t):
     t = t.lower().replace("ё", "е")
     t = re.sub(r"[^а-яa-z0-9 ]", " ", t)
+    t = _lat2cyr(t)  # латиницу всегда в кириллицу (кириллица проходит как есть)
     t = " ".join(t.split())
     # «e t l» -> «etl»: ASR пишет аббревиатуру слитно («elt», «ilt»),
     # иначе пословное покрытие ложно падает
@@ -184,13 +226,15 @@ def synth(text, cache_dir):
             pcm = np.clip(pcm[lo] * (1 - frac) + pcm[hi] * frac,
                           -32768, 32767).astype(np.int16)
         ok, m = pitch_ok(pcm)
+        if not gate_pitch():
+            ok = True
         ratio, cov = asr_ratio(pcm, text) if ok else (0.0, 0.0)
         if ok and ratio >= RATIO_MIN and cov >= COV_MIN:
             return pcm
         # плохой тек в кэше (дрейф тембра или битый текст) — пересинтез
         print(f"  cache reject: {m:.0f} Hz ratio {ratio:.2f}, re-synth", flush=True)
         os.remove(cache)
-    req_body = {"model": "higgs", "voice": VOICE, "input": text,
+    req_body = {"model": ENG_MODEL, "voice": VOICE, "input": text,
                 "response_format": "wav"}
     if TTS_TEMP:
         req_body["temperature"] = float(TTS_TEMP)
@@ -227,6 +271,8 @@ def synth(text, cache_dir):
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
                 w.writeframes(pcm.tobytes())
             ok, m = pitch_ok(pcm)
+            if not gate_pitch():
+                ok = True
             ratio, cov = asr_ratio(pcm, text)
             score = (1 if ok else 0) * 10 + cov + ratio / 10
             if score > best_score or best_pcm is None:
