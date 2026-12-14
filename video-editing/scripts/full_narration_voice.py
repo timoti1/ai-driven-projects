@@ -15,7 +15,7 @@ VOICE = os.environ.get("VOICE", "higgs_lecteur2")
 # ENGINE: higgs (клон, нужен F0-гейт) | supertonic (готовые голоса M1-M5/F1-F5,
 # без дрейфа; RTF ~0.05). supertonic включает ENG_MODEL в теле запроса.
 ENGINE = os.environ.get("ENGINE", "higgs")
-ENG_MODEL = "supertonic" if ENGINE == "supertonic" else "higgs"
+ENG_MODEL = {"supertonic": "supertonic", "silero": "silero"}.get(ENGINE, "higgs")
 TAG = os.environ.get("TAG", "lecteur2")
 # «строгий офисный» режим: higgs по умолчанию temp=0.7 (живая подача).
 # Для спокойной деловой начитки задаём TTS_TEMP=0.45..0.55, TTS_TOP_P=0.8..0.9.
@@ -45,7 +45,29 @@ SPOKEN_MAP_HIGGS = [(re.compile(r"\bETL\b"), "E T L"),
 SPOKEN_MAP_Supertonic = [(re.compile(r"\bETL\b"), "И-ти-эль"),
                          (re.compile(r"\bELT\b"), "И-эл-ти"),
                          (re.compile(r"Data\s+Lake", re.I), "Дейта-лейк")]
-SPOKEN_MAP = SPOKEN_MAP_Supertonic if ENGINE == "supertonic" else SPOKEN_MAP_HIGGS
+# silero v5 (русский) вообще не принимает латиницу (ValueError / выпадает слово) —
+# полная кириллизация терминов принятым в отрасли произношением.
+_CYR_TERMS = [
+    (r"Data\s+Lake", "дейта-лейк"), (r"PRIMARY\s+KEY", "праймари кей"),
+    (r"NOT\s+NULL", "нот нал"), (r"\bETL\b", "и-ти-эль"), (r"\bELT\b", "и-эл-ти"),
+    (r"\bAPI\b", "а-пи"), (r"\bJSON\b", "джейсон"), (r"\bXML\b", "экс-эм-эль"),
+    (r"\bID\b", "ай-ди"), (r"\bSQL\b", "эс-кью-эл"), (r"\bCRM\b", "си-ар-эм"),
+    (r"\bDAG\b", "даг"), (r"\bUNIQUE\b", "юник"),
+    (r"\bExtract\b|\bextract\b", "экстракт"),
+    (r"\bTransform\b|\btransform\b", "трансформ"),
+    (r"\bLoad\b|\bload\b", "лоуд"),
+    (r"\bscraping\b", "скрейпинг"), (r"\bmapping\b", "маппинг"),
+    (r"presentation-?layer", "презентация-слой"),
+    (r"staging-?(layer|этапе|слой)?", "стейджинг"),
+    (r"landing-?(этапе|слой|зоне)?", "лендинг"),
+    (r"\bjoin\b", "джойн"), (r"\bPython\b", "пайтон"),
+    (r"\bAirflow-?(даги|даг|е|а)?", "эйрфлоу"),
+    (r"\bPrefect\b", "прифект"), (r"\bdata\b", "дейта"),
+]
+SPOKEN_MAP_SILERO = [(re.compile(p_, re.I), r_) for p_, r_ in _CYR_TERMS]
+SPOKEN_MAP = (SPOKEN_MAP_SILERO if ENGINE == "silero"
+              else SPOKEN_MAP_Supertonic if ENGINE == "supertonic"
+              else SPOKEN_MAP_HIGGS)
 
 
 def spoken(text):
@@ -117,9 +139,25 @@ def pitch_ok(pcm):
 _ASR_WARNED = False
 
 
+_SILERO = None
+
+
+def _silero_tts(text):
+    global _SILERO
+    if _SILERO is None:
+        import torch
+        torch.set_num_threads(int(os.environ.get("SILERO_THREADS", "8")))
+        mdl, _ = torch.hub.load("snakers4/silero-models", "silero_tts",
+                                language="ru", speaker=os.environ.get("SILERO_MODEL", "v5_ru"),
+                                trust_repo=True)
+        _SILERO = mdl
+        print("silero загружен", flush=True)
+    return _SILERO.apply_tts(text=text, speaker=VOICE, sample_rate=SR).numpy()
+
+
 def gate_pitch():
-    """preset-голоса (supertonic) не дрейфуют — F0-гейт нужен только клонам."""
-    return ENGINE != "supertonic"
+    """preset-голоса (supertonic/silero) не дрейфуют — F0-гейт нужен только клонам."""
+    return ENGINE not in ("supertonic", "silero")
 
 
 _LAT2CYR = [
@@ -234,6 +272,20 @@ def synth(text, cache_dir):
         # плохой тек в кэше (дрейф тембра или битый текст) — пересинтез
         print(f"  cache reject: {m:.0f} Hz ratio {ratio:.2f}, re-synth", flush=True)
         os.remove(cache)
+    if ENGINE == "silero":
+        a = _silero_tts(text)
+        pcm = np.clip(a * 32767, -32768, 32767).astype(np.int16)
+        with wave.open(cache, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes(pcm.tobytes())
+        ok = True  # preset-голос: дрейфа нет
+        ratio, cov = asr_ratio(pcm, text)
+        if ratio < RATIO_MIN or cov < COV_MIN:
+            os.remove(cache)
+            print(f"  gate text: ratio {ratio:.2f} cov {cov:.2f} {text[:40]}", flush=True)
+            raise RuntimeError(f"silero text gate r{ratio:.2f} c{cov:.2f}")
+        print(f"  0s {len(pcm)/SR:.1f}s r{ratio:.2f} c{cov:.2f} {text[:45]}", flush=True)
+        return pcm
     req_body = {"model": ENG_MODEL, "voice": VOICE, "input": text,
                 "response_format": "wav"}
     if TTS_TEMP:
