@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Per-category benchmark runner: one fresh Docker container per bench (10 launches).
+# Per-category benchmark runner: one fresh Docker container per bench (10 by default).
 # Each launch mounts only its own questions (+ clean task sandboxes) and the shared
 # results dir; every pi session starts with a clean context, so no compaction mid-run.
 set -euo pipefail
@@ -45,6 +45,12 @@ fi
 RUN_NAME="${SAFE_MODEL}_${RUN_ID}"                     # one run = runs/<RUN_NAME>/ + .stage/<RUN_NAME>/
 STAGE="$BENCH_DIR/.stage/$RUN_NAME"                    # per-launch stage (question/task copies); deleted on full success
 RUNDIR="$BENCH_DIR/runs/$RUN_NAME"                     # persistent results; mounted as /work in every launch
+# keep the console output as history: runs/<RUN_NAME>/run.log (temp file moved in
+# once the run dir exists, so a failed preflight leaves no run directory behind)
+LOG_TMP="$(mktemp -t qb-run-XXXXXX.log)"
+exec > >(tee -a "$LOG_TMP") 2>&1
+cleanup_log() { [[ -n "${LOG_TMP:-}" && -f "$LOG_TMP" ]] && rm -f "$LOG_TMP" || true; }
+trap cleanup_log EXIT
 
 # Inference endpoint. Override via env vars (LMSTUDIO_* kept as aliases):
 BENCH_HOST="${BENCH_HOST:-${BENCH_LMSTUDIO_HOST:-192.168.1.104}}"      # inference server host
@@ -76,7 +82,12 @@ MID="$MODEL"
 # Full model id stays as given (e.g. "nvidia/nemotron-3.5-lightning:free" for OpenRouter).
 # Bare name keeps PROV as auto-detected; no provider splitting is done automatically.
 
-ORDER=(mmlu gsm8k arc hellaswag math winogrande bbh humaneval terminal terminal_hard)  # INSTRUCTIONS.md order, one container per entry
+# BENCH_ORDER="terminal,gsm8k" runs only those benches; unset = the full order below
+if [[ -n "${BENCH_ORDER:-}" ]]; then
+    IFS=',' read -r -a ORDER <<< "$BENCH_ORDER"
+else
+    ORDER=(mmlu gsm8k arc hellaswag math winogrande bbh humaneval terminal terminal_hard)  # INSTRUCTIONS.md order, one container per entry
+fi
 
 # --- preflight --------------------------------------------------------------------------
 BASE_URL="${BENCH_SCHEME}://${BENCH_HOST}:${BENCH_PORT}${BENCH_PATH_PREFIX}/v1"
@@ -109,6 +120,7 @@ fi
 # resolve the GGUF file this model id actually loads: server config.yml is the only
 # place with paths (/v1/models hides them; engine-wrapper models resolve via their engine JSON).
 MODEL_FILE=""
+PARAMS_JSON=""
 # GGUF lookup only applies to local llama-swap endpoints; skip for remote (OpenRouter etc.)
 if [[ "${BENCH_SKIP_FILE_LOOKUP:-0}" != "1" ]] && command -v sshpass >/dev/null \
     && [[ "$BENCH_SCHEME" == "http" && -z "$BENCH_PATH_PREFIX" ]]; then
@@ -117,6 +129,9 @@ if [[ "${BENCH_SKIP_FILE_LOOKUP:-0}" != "1" ]] && command -v sshpass >/dev/null 
     CFG_RMT="${BENCH_SWAP_CONFIG:-\$HOME/llama-swap/config.yml}"
     MODEL_FILE="$(sshpass -p "$SSH_PASS" ssh -T -o StrictHostKeyChecking=no -o ConnectTimeout=8 \
         "$SSH_TARGET" "python3 - '$MID' \"$CFG_RMT\"" < "$BENCH_DIR/bin/_model_file.py" 2>/dev/null | tr -d '\r' | tail -n1 || true)"
+    # launch parameters of this model (kv cache, draft/MTP, reasoning, sampling)
+    PARAMS_JSON="$(sshpass -p "$SSH_PASS" ssh -T -o StrictHostKeyChecking=no -o ConnectTimeout=8 \
+        "$SSH_TARGET" "python3 - '$MID' \"$CFG_RMT\"" < "$BENCH_DIR/bin/_model_params.py" 2>/dev/null | tr -d '\r' | tail -n1 || true)"
 fi
 if [[ -n "$MODEL_FILE" ]]; then
     echo "=== model file: $MODEL_FILE (auto-resolved from llama-swap config) ===" >&2
@@ -126,6 +141,7 @@ fi
 
 # --- per-run scaffolding ------------------------------------------------------------------
 mkdir -p "$RUNDIR"
+mv -f "$LOG_TMP" "$RUNDIR/run.log" && LOG_TMP=""
 
 # --- run identity guard -------------------------------------------------------------------
 # runs/<RUN_NAME>/answers.json is bind-mounted as /work/answers.json and every container is told
@@ -187,11 +203,12 @@ EOF
     fi
     echo "=== RESUME: $N_ANS answers already in runs/$RUN_NAME, target matches (${MODEL_FILE:-$MODEL}, ctx ${CTX:-auto}, seed ${SEED:-none}) ===" >&2
 else
-    python3 - "$RUN_MANIFEST" "$SAFE_MODEL" "${MODEL_FILE:-}" "${CTX:-}" "${SEED:-}" "$BENCH_HOST:$BENCH_PORT" <<'PY'
+    python3 - "$RUN_MANIFEST" "$SAFE_MODEL" "${MODEL_FILE:-}" "${CTX:-}" "${SEED:-}" "$BENCH_HOST:$BENCH_PORT" "${BENCH_ORDER:-}" <<'PY'
 import datetime, json, sys
-path, model, mfile, ctx, seed, endpoint = sys.argv[1:7]
+path, model, mfile, ctx, seed, endpoint, order = sys.argv[1:8]
 json.dump({"model": model, "model_file": mfile, "context_size": ctx, "seed": seed,
-           "endpoint": endpoint, "created": datetime.datetime.now().isoformat(timespec="seconds")},
+           "endpoint": endpoint, "benches": order,
+           "created": datetime.datetime.now().isoformat(timespec="seconds")},
           open(path, "w"), indent=1)
 print(f"=== run target: {model} | {mfile or '-'} | ctx {ctx or 'auto'} | seed {seed or 'none'} | {endpoint} ===", file=sys.stderr)
 PY
@@ -256,6 +273,31 @@ fi
 if [[ -n "$SEED" ]]; then python3 "$BENCH_DIR/bin/_meta.py" "$BENCH_DIR/meta/meta_$RUN_NAME.json" "seed=$SEED"; fi
 if [[ -n "$BENCH_TEMPERATURE" ]]; then python3 "$BENCH_DIR/bin/_meta.py" "$BENCH_DIR/meta/meta_$RUN_NAME.json" "temperature=$BENCH_TEMPERATURE"; fi
 if [[ -n "$MODEL_FILE" ]]; then python3 "$BENCH_DIR/bin/_meta.py" "$BENCH_DIR/meta/meta_$RUN_NAME.json" "model_file=$MODEL_FILE"; fi
+if [[ -n "$PARAMS_JSON" ]]; then
+    python3 - "$BENCH_DIR/meta/meta_$RUN_NAME.json" "$PARAMS_JSON" <<'PY'
+import json, sys
+path, raw = sys.argv[1], sys.argv[2]
+try:
+    params = json.loads(raw)
+except ValueError:
+    raise SystemExit(0)
+if not isinstance(params, dict) or not params:
+    raise SystemExit(0)
+try:
+    meta = json.load(open(path))
+except Exception:
+    meta = {}
+meta["params"] = params
+json.dump(meta, open(path, "w"), indent=1)
+bits = [("engine", params.get("engine")), ("ctx", params.get("ctx")),
+        ("kv", params.get("kv")), ("draft_kv", params.get("draft_kv")),
+        ("spec", params.get("spec")), ("draft_tokens", params.get("draft_tokens")),
+        ("mtp", params.get("mtp")), ("effort", params.get("reasoning_effort")),
+        ("budget", params.get("reasoning_budget"))]
+print("=== model params: " + " ".join(f"{k}={v}" for k, v in bits if v not in (None, "")),
+      file=sys.stderr)
+PY
+fi
 
 # --- helpers ------------------------------------------------------------------------------
 qcount() { python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$BENCH_DIR/questions/questions_$1.json"; }
@@ -349,7 +391,7 @@ for b in "${ORDER[@]}"; do
     fi
 
     if [[ "${RESUME:-0}" == "1" ]] && [ "$(done_count "$b")" -ge "$N" ]; then
-        echo "=== [$i/10] $b already complete ($N/$N) — skipped (RESUME)" >&2
+        echo "=== [$i/${#ORDER[@]}] $b already complete ($N/$N) — skipped (RESUME)" >&2
         continue
     fi
 
@@ -368,7 +410,7 @@ for b in "${ORDER[@]}"; do
     esac
 
     echo "" >&2
-    echo "=== [$i/10] bench=$b ($N questions) — fresh container, clean context ===" >&2
+    echo "=== [$i/${#ORDER[@]}] bench=$b ($N questions) — fresh container, clean context ===" >&2
     # keep the log of a previous attempt of this bench (retries must not truncate it)
     [ -f "$RUNDIR/pi_stream_$b.jsonl" ] && mv "$RUNDIR/pi_stream_$b.jsonl" "$RUNDIR/pi_stream_$b.attempt$(( $(ls "$RUNDIR"/pi_stream_$b.attempt*.jsonl 2>/dev/null | wc -l) + 1 )).jsonl"
     # A model that stops early (a turn of prose instead of a tool call) ends the session, not the
@@ -397,7 +439,8 @@ done
 # --- summary -------------------------------------------------------------------------------
 echo "=== run $RUN_NAME finished ===" >&2
 # auto-count context compactions from this run's event logs (all attempts)
-COMPACT=$(cat "$RUNDIR"/pi_stream_*.jsonl 2>/dev/null | grep -cE '"type":"compaction_start"')
+# grep -c exits 1 when it finds nothing; without || true the run would end as failed
+COMPACT=$(cat "$RUNDIR"/pi_stream_*.jsonl 2>/dev/null | grep -cE '"type":"compaction_start"' || true)
 python3 "$BENCH_DIR/bin/_meta.py" "$BENCH_DIR/meta/meta_$RUN_NAME.json" "compactions=$COMPACT"
 MISSING=()
 for b in "${ORDER[@]}"; do

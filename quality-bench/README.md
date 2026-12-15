@@ -5,6 +5,18 @@ LLM quality benchmark: runs a fixed, seeded sample of well-known benchmarks
 TerminalHard) against a local model served by LM Studio, in fresh Docker
 containers, and scores the results deterministically.
 
+## Clients
+
+| Client | Entry point | What it does |
+|---|---|---|
+| Command line | `run.sh`, `score.py`, `verify.py`, `compare.py`, `report.py`, `clean.py`, `prepare*.py` | Scriptable, operator runbook |
+| Web UI and backend | `web.py` | The same actions in the browser: run, watch, score, compare, report, clean |
+
+The web client is stdlib-only (no npm, no database) and calls the same scripts over
+the same files, so both clients produce identical artifacts. The plan, the API
+contract, the interface specification and the parity matrix are in
+[docs/](docs/README.md).
+
 ## Layout
 
 | Path | Contents |
@@ -24,6 +36,9 @@ containers, and scores the results deterministically.
 
 - `prepare.py`, `download.py` — Phase 1: build the fixed question/truth samples (seed=1234)
 - `prepare_terminal.py`, `prepare_terminal_hard.py` — Phase 1: generate terminal task sandboxes
+- `bin/_model_params.py` — Phase 2 helper (runs on the llama-swap host): parses the
+  model's launch parameters (KV cache, draft/MTP, reasoning effort/budget, sampling,
+  batch, engine) from `config.yml`; `run.sh` stores them in `meta_<RUN>.json` (`params`)
 - `run.sh` — Phase 2: launch a fresh Docker container per benchmark against LM Studio
 - `score.py` — Phase 3: score a run against the truth, write `results/`
 - `verify.py` — host-side quick check of answer completeness
@@ -31,6 +46,9 @@ containers, and scores the results deterministically.
 - `clean.py` — wipe runs (archive or purge) to start the table from scratch
 - `Dockerfile`, `INSTRUCTIONS.md` — container image + the model's task brief
 - `SCORING.md` — operator runbook (phases, steps, scoring rules)
+- `webapp/`, `web.py` — web backend (store, jobs, HTTP server) and its static frontend
+- `docs/` — architecture, web API, web UI, CLI/web parity
+- `quality-bench.example.json` — template for the endpoint defaults
 
 ## Quick start
 
@@ -70,7 +88,17 @@ BENCH_HOST=openrouter.ai BENCH_PORT=443 BENCH_SCHEME=https BENCH_PATH_PREFIX=/ap
 ./.benchenv/bin/python score.py <RUN_NAME>
 ./.benchenv/bin/python compare.py
 python3 report.py
+
+# 4. or do all of it in the browser (same files, same numbers)
+python3 web.py                 # web UI and API on 127.0.0.1:8766
+python3 web.py --no-browser --port 8766 --bench-host 192.168.1.104
+make test                      # web backend tests
 ```
 
+Endpoint defaults for the web form live in `quality-bench.json` (copy
+`quality-bench.example.json`): CLI flags > config file > built-in defaults, the same
+resolution order as `perf-bench`.
+
 See `SCORING.md` for the full operator workflow and `INSTRUCTIONS.md` for what
-the model is told inside the container.
+the model is told inside the container, and [docs/parity.md](docs/parity.md) for the
+command-line ⇄ web mapping of every action.

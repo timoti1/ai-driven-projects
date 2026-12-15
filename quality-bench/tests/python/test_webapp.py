@@ -1,0 +1,472 @@
+"""Web backend tests: store, jobs plumbing and the HTTP API."""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)
+
+from webapp import config, jobs, store  # noqa: E402
+from webapp.server import App, Handler, Server  # noqa: E402
+
+
+class StoreTests(unittest.TestCase):
+    def test_benches_match_the_fixed_sample(self):
+        rows = store.benches()
+        self.assertEqual([b["key"] for b in rows], store.BENCH_KEYS)
+        for row in rows:
+            self.assertEqual(row["questions"], row["truth"])
+            self.assertGreater(row["questions"], 0)
+
+    def test_safe_model_matches_run_sh(self):
+        self.assertEqual(store.safe_model("nvidia/nemotron:free"),
+                         "nvidia-nemotron-free")
+
+    def test_resolve_run_id(self):
+        name, run_id = store.resolve_run("a/b", "")
+        self.assertEqual(name, f"a-b_{run_id}")
+        self.assertRegex(run_id, r"^\d{8}-\d{6}$")
+
+    def test_progress_status(self):
+        entry = store.run_progress(store.known_runs()[0])
+        self.assertEqual(entry["total"], sum(b["questions"] for b in store.benches()))
+        self.assertIn(entry["status"], {"raw", "partial", "complete"})
+
+    def test_question_rows_are_limited(self):
+        rows, total = store.question_rows(store.known_runs()[0], "mmlu", limit=5)
+        self.assertLessEqual(len(rows), 5)
+        self.assertEqual(total, 200)
+
+    def test_progress_snapshot_reads_the_run_dir(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_run1"
+        rd = os.path.join(store.RUNS, run)
+        os.makedirs(rd)
+        try:
+            with open(os.path.join(rd, "answers.json"), "w") as f:
+                json.dump({"mmlu": {"1": "A", "2": "B", "3": "C"}}, f)
+            with open(os.path.join(rd, "pi_stream_mmlu.jsonl"), "w") as f:
+                f.write("")
+            snap = store.progress_snapshot(run, ["mmlu", "gsm8k"], active=True)
+            self.assertEqual(snap["overall"], {"answered": 3, "total": 300,
+                                              "percent": 1.0})
+            self.assertEqual(snap["current"]["bench"], "mmlu")
+            self.assertEqual(snap["current"]["answered"], 3)
+            self.assertEqual(snap["current"]["total"], 200)
+            self.assertEqual((snap["index"], snap["of"]), (1, 2))
+            # a finished bench hands over to the next incomplete one
+            with open(os.path.join(rd, "answers.json"), "w") as f:
+                json.dump({"mmlu": {str(i): "A" for i in range(200)}}, f)
+            snap = store.progress_snapshot(run, ["mmlu", "gsm8k"], active=True)
+            self.assertEqual(snap["overall"]["answered"], 200)
+            self.assertEqual(snap["current"]["bench"], "gsm8k")
+            self.assertEqual(snap["current"]["answered"], 0)
+            self.assertEqual(snap["index"], 2)
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_log_tail_prefers_run_log_then_the_event_stream(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_run1"
+        rd = os.path.join(store.RUNS, run)
+        os.makedirs(rd)
+        try:
+            with open(os.path.join(rd, "pi_stream_mmlu.jsonl"), "w") as f:
+                f.write(json.dumps({"type": "tool_execution_start", "toolName": "bash",
+                                    "args": {"command": "ls -la"}}) + "\n")
+                f.write(json.dumps({"type": "message_end", "message": {
+                    "role": "assistant",
+                    "content": [{"type": "text", "text": "reading batch"}]}}) + "\n")
+                f.write("not json\n")
+            log = store.log_tail(run)
+            self.assertEqual(log["source"], "pi_stream_mmlu.jsonl")
+            self.assertEqual(log["lines"], ["-> bash: ls -la", "reading batch"])
+            with open(os.path.join(rd, "run.log"), "w") as f:
+                f.write("line one\nline two\nline three\n")
+            log = store.log_tail(run, limit=2)
+            self.assertEqual(log["source"], "run.log")
+            self.assertEqual(log["lines"], ["line two", "line three"])
+            empty = store.log_tail("no_such_run")
+            self.assertEqual(empty, {"run_name": "no_such_run", "source": "none",
+                                     "lines": []})
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_parked_partial_run_offers_resume(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "my-model_20261215-120000"
+        rd = os.path.join(store.RUNS, run)
+        os.makedirs(rd)
+        try:
+            with open(os.path.join(rd, "answers.json"), "w") as f:
+                json.dump({"mmlu": {"1": "A"}}, f)
+            with open(os.path.join(rd, "run_meta.json"), "w") as f:
+                json.dump({"model": "my-model", "seed": "1234",
+                           "benches": "mmlu,gsm8k"}, f)
+            snap = store.recent_partial_run()
+            self.assertIsNotNone(snap)
+            self.assertEqual(snap["run_name"], run)
+            self.assertEqual(snap["status"], "partial")
+            self.assertIsNone(snap["current"])       # not running: no current bench
+            self.assertEqual(snap["overall"], {"answered": 1, "total": 300,
+                                              "percent": 0.3})
+            self.assertEqual((snap["model"], snap["run_id"]),
+                             ("my-model", "20261215-120000"))
+            self.assertTrue(snap["resume"])
+            self.assertEqual(snap["benches"], ["mmlu", "gsm8k"])
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_curve_and_dashboard_read_the_answers(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_curve"
+        rd = os.path.join(store.RUNS, run)
+        os.makedirs(rd)
+        try:
+            truth = {str(t["id"]): str(t["answer"]) for t in store._load_bench_file("truth", "mmlu")}
+            ids = [str(q["id"]) for q in store._load_bench_file("questions", "mmlu")][:2]
+            with open(os.path.join(rd, "answers.json"), "w") as f:
+                json.dump({"mmlu": {ids[0]: truth[ids[0]], ids[1]: "__wrong__"}}, f)
+            curve = store.curve_data(run)
+            self.assertEqual(curve["answered"], 2)
+            self.assertEqual(curve["correct"], 1)
+            self.assertEqual(curve["points"], [[1, 100.0], [2, 50.0]])
+            self.assertEqual(curve["benches"][0]["bench"], "mmlu")
+            self.assertEqual((curve["benches"][0]["start"], curve["benches"][0]["end"]),
+                             (1, 2))
+            self.assertEqual(curve["benches"][0]["acc"], 50.0)
+            self.assertNotIn("humaneval", [b["bench"] for b in curve["benches"]])
+            runs = store.dashboard_runs([run])
+            self.assertEqual(len(runs), 1)
+            self.assertEqual(runs[0]["benches"]["mmlu"]["acc"], 50.0)
+            self.assertEqual(runs[0]["overall_acc"], 50.0)
+            self.assertEqual(store.dashboard_runs(["no-such-run"]), [])
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_launch_params_are_read_from_llama_swap_config(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "model_params", os.path.join(os.path.dirname(HERE), "bin",
+                                         "_model_params.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        cfg = '''macros:
+  rdna-boosts: /opt/llama.cpp/build/bin/llama-server
+
+models:
+  llama-model:
+    cmd: >-
+      ${rdna-boosts}
+      --model /models/M.gguf
+      --ctx-size 90000
+      --spec-type draft-dflash
+      --spec-draft-model /models/DFlash2-Q4_K_M.gguf
+      --spec-draft-n-max 5
+      -ctk q4_0
+      -ctv q4_0
+      -ctkd q4_0
+      -ctvd q4_0
+      -c? 1
+      --temp 0.6
+      --top_k 20
+      --reasoning-effort low
+      --reasoning-budget 4096
+      --no-reasoning-preserve
+      --jinja
+    env:
+    - HIP_VISIBLE_DEVICES=0
+  mtp-model:
+    cmd: ${rdna-boosts} -m /m/M.gguf -c 200000 -ctk q8_0 -ctv q4_0 -md /m/mtp-draft.gguf --spec-type draft-mtp --spec-draft-n-max 3 --reasoning-effort low --reasoning-budget 4092
+'''
+        p = mod.extract("llama-model", cfg)
+        self.assertEqual(p["engine"], "llama-server")
+        self.assertEqual(p["ctx"], 90000)
+        self.assertEqual(p["kv"], "q4_0/q4_0")
+        self.assertEqual(p["draft_kv"], "q4_0/q4_0")
+        self.assertEqual(p["spec"], "draft-dflash")
+        self.assertEqual(p["draft_tokens"], 5)
+        self.assertEqual(p["draft_model"], "DFlash2-Q4_K_M")
+        self.assertEqual(p["reasoning_effort"], "low")
+        self.assertEqual(p["reasoning_budget"], 4096)
+        self.assertFalse(p["reasoning_preserve"])
+        self.assertTrue(p["jinja"])
+        self.assertEqual((p["temp"], p["top_k"]), (0.6, 20))
+        self.assertNotIn("mtp", p)
+        m = mod.extract("mtp-model", cfg)
+        self.assertTrue(m["mtp"])
+        self.assertEqual(m["spec"], "draft-mtp")
+        self.assertEqual(m["draft_tokens"], 3)
+        self.assertEqual(m["kv"], "q8_0/q4_0")
+        # engine-wrapper entry resolves through the engine JSON
+        engine_json = os.path.join(tempfile.mkdtemp(), "engine.json")
+        with open(engine_json, "w") as f:
+            json.dump({"exe": "/opt/engine/bin/strata",
+                       "args": ["--max-context", "200000", "--kv", "int8",
+                                "--spec", "4", "--mtp", "/m/mtp-rt",
+                                "--kv-resident", "20480"]}, f)
+        wrapped = cfg + ("  strata-model:\n    cmd: >-\n      /usr/bin/python server.py"
+                         f" --config {engine_json}\n")
+        w = mod.extract("strata-model", wrapped)
+        self.assertEqual((w["engine"], w["ctx"], w["kv"]), ("strata", 200000, "int8"))
+        self.assertEqual((w["spec"], w["draft_tokens"], w["mtp"]), ("mtp", 4, True))
+        self.assertEqual(w["kv_resident"], 20480)
+
+    def test_run_entry_exposes_recorded_params(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "p_run1"
+        os.makedirs(os.path.join(store.RUNS, run))
+        os.makedirs(store.META)
+        params = {"engine": "llama-server", "kv": "q4_0/q4_0", "spec": "draft-dflash",
+                  "draft_tokens": 5, "reasoning_effort": "low", "reasoning_budget": 4096}
+        with open(os.path.join(store.META, f"meta_{run}.json"), "w") as f:
+            json.dump({"context_size": "90000", "params": params}, f)
+        try:
+            entry = store.run_entry(run)
+            self.assertEqual(entry["params"], params)
+            self.assertEqual(store.run_detail(run)["params"], params)
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_math_equivalence_is_reused(self):
+        self.assertTrue(store._equal(bench="math", mine="1/4", expected="\\frac{1}{4}"))
+        self.assertFalse(store._equal(bench="mmlu", mine="A", expected="B"))
+
+    def test_compare_and_report_shape(self):
+        for row in store.compare_rows():
+            self.assertIn("MMLU", row["scores"])
+        for item in store.report_data():
+            self.assertIn("overall", item)
+
+
+class ConfigTests(unittest.TestCase):
+    def test_defaults_and_ui_settings_roundtrip(self):
+        path = os.path.join(tempfile.mkdtemp(), "ui.json")
+        data = {"version": 1, "tables": {"x": {"columns": ["a"], "pageSize": 30}},
+                "run_form": {"host": "h", "api_key": "secret"}}
+        saved = config.save_ui_settings(data, path)
+        self.assertEqual(saved["run_form"], {"host": "h"})
+        self.assertEqual(config.load_ui_settings(path), saved)
+        with self.assertRaises(ValueError):
+            config.normalize_ui([])
+
+
+class JobTests(unittest.TestCase):
+    def test_subprocess_job_streams_logs(self):
+        manager = jobs.JobManager()
+        job = manager.start("test", "run-x", [sys.executable, "-c",
+                                              "print('hello')"], dict(os.environ))
+        job.thread.join(20)
+        self.assertEqual(job.status, "completed")
+        self.assertTrue(any(e["type"] == "log" for e in job.events))
+
+    def test_busy_job_is_rejected(self):
+        manager = jobs.JobManager()
+        manager.start("test", "r1", [sys.executable, "-c",
+                                     "import time; time.sleep(1)"], dict(os.environ))
+        with self.assertRaises(jobs.JobBusy):
+            manager.start("test", "r2", [sys.executable, "-c", "pass"], dict(os.environ))
+
+    def test_bench_progress_is_parsed(self):
+        manager = jobs.JobManager()
+        job = manager.start("test", "r", [sys.executable, "-c",
+                                          "print('=== [2/10] bench=gsm8k (100 questions)')"],
+                            dict(os.environ))
+        job.thread.join(20)
+        self.assertEqual(job.progress["bench"], "gsm8k")
+        self.assertEqual(job.progress["index"], 2)
+
+    def test_question_progress_polls_the_run_dir(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_run1"
+        rd = os.path.join(store.RUNS, run)
+        os.makedirs(rd)
+        with open(os.path.join(rd, "answers.json"), "w") as f:
+            json.dump({"mmlu": {"1": "A", "2": "B"}}, f)
+        with open(os.path.join(rd, "pi_stream_mmlu.jsonl"), "w") as f:
+            f.write("")
+        try:
+            manager = jobs.JobManager(poll_interval=0.05)
+            job = manager.start("run", run, [sys.executable, "-c",
+                                             "import time; time.sleep(0.6)"],
+                                dict(os.environ), benches=["mmlu", "gsm8k"])
+            manager._track(job, "=== [1/2] bench=mmlu (200 questions) — fresh container")
+            job.thread.join(20)
+            q = job.questions
+            self.assertEqual(q["overall"]["total"], 300)
+            self.assertEqual(q["overall"]["answered"], 2)
+            self.assertEqual(q["overall"]["percent"], 0.7)
+            self.assertEqual(q["current"]["bench"], "mmlu")
+            self.assertEqual(q["current"]["answered"], 2)
+            self.assertEqual(q["current"]["total"], 200)
+            self.assertTrue(any(e["type"] == "questions" for e in job.events))
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_lock_is_exclusive(self):
+        tmp = tempfile.mkdtemp()
+        saved = os.environ.get("QUALITY_BENCH_LOCK")
+        os.environ["QUALITY_BENCH_LOCK"] = os.path.join(tmp, ".quality-bench.lock")
+        path = jobs.lock_path()
+        try:
+            self._lock_test(path)
+        finally:
+            if saved is None:
+                os.environ.pop("QUALITY_BENCH_LOCK", None)
+            else:
+                os.environ["QUALITY_BENCH_LOCK"] = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def _lock_test(self, path):
+        owner = jobs.acquire_lock("run-a", "test")
+        self.assertEqual(owner["run_name"], "run-a")
+        with self.assertRaises(jobs.JobBusy):
+            jobs.acquire_lock("run-b", "test")
+        jobs.release_lock(path)
+        self.assertFalse(os.path.exists(path))
+
+
+class HttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # a real run on the host holds the shared lock: keep the test locks apart
+        cls.tmp = tempfile.mkdtemp()
+        cls._saved_lock = os.environ.get("QUALITY_BENCH_LOCK")
+        os.environ["QUALITY_BENCH_LOCK"] = os.path.join(cls.tmp, ".lock")
+        cls.app = App(port=0, swap_config=os.path.join(HERE, "nonexistent.yml"))
+        cls.server = Server(("127.0.0.1", 0), Handler)
+        cls.server.app = cls.app
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        if cls._saved_lock is None:
+            os.environ.pop("QUALITY_BENCH_LOCK", None)
+        else:
+            os.environ["QUALITY_BENCH_LOCK"] = cls._saved_lock
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def get(self, path):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}{path}", timeout=20) as r:
+            return r.status, json.loads(r.read() or b"{}")
+
+    def post(self, path, body):
+        req = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}{path}", data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json",
+                     "X-Quality-Bench-Token": self.app.token})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, json.loads(r.read() or b"{}")
+
+    def test_health_and_static(self):
+        status, data = self.get("/api/health")
+        self.assertEqual(status, 200)
+        self.assertEqual(data["status"], "ok")
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/", timeout=20) as r:
+            html = r.read().decode()
+        self.assertIn(self.app.token, html)
+
+    def test_reads(self):
+        _, benches = self.get("/api/benches")
+        self.assertEqual(len(benches["benches"]), len(store.BENCH_KEYS))
+        _, runs = self.get("/api/runs")
+        self.assertIn("runs", runs)
+        _, compare = self.get("/api/compare")
+        self.assertIn("rows", compare)
+        _, report = self.get("/api/report")
+        self.assertIn("reports", report)
+        _, archive = self.get("/api/archive")
+        self.assertIn("runs", archive)
+
+    def test_plan_and_run_start(self):
+        _, plan = self.post("/api/plan", {"model": "m", "benches": ["gsm8k"],
+                                          "seed": "", "note": "n"})
+        self.assertEqual(plan["env"]["BENCH_ORDER"], "gsm8k")
+        self.assertEqual(plan["command"][2], "m")
+        self.assertEqual(plan["env"]["BENCH_SEED"], "")
+        _, job = self.post("/api/runs", {"model": "__no_such_model__"})
+        self.assertIn(job["job_id"], self.app.jobs.jobs)
+        self.assertEqual(job["questions"]["overall"]["total"],
+                         sum(b["questions"] for b in store.benches()))
+        self.app.jobs.jobs[job["job_id"]].thread.join(60)
+        _, subset = self.post("/api/runs", {"model": "__no_such_model__",
+                                            "benches": ["gsm8k", "mmlu"]})
+        self.assertEqual(subset["questions"]["overall"]["total"], 300)
+        self.app.jobs.jobs[subset["job_id"]].thread.join(60)
+
+    def test_progress_and_active_endpoints(self):
+        status, active = self.get("/api/active")
+        self.assertEqual(status, 200)
+        self.assertIn("run", active)
+        self.assertIn("recent", active)
+        run_name = store.known_runs()[0]
+        if os.path.isdir(os.path.join(store.RUNS, run_name)):
+            _, snap = self.get(f"/api/runs/{run_name}/progress")
+            self.assertEqual(snap["run_name"], run_name)
+            self.assertIn("overall", snap)
+            self.assertIn("current", snap)
+            self.assertEqual(snap["overall"]["total"],
+                             sum(b["questions"] for b in store.benches()))
+            _, log = self.get(f"/api/runs/{run_name}/log?limit=50")
+            self.assertEqual(log["run_name"], run_name)
+            self.assertIn("source", log)
+            self.assertIsInstance(log["lines"], list)
+            _, curve = self.get(f"/api/runs/{run_name}/curve")
+            self.assertEqual(curve["run_name"], run_name)
+            self.assertIn("points", curve)
+            self.assertIn("benches", curve)
+        _, dash = self.get("/api/dashboard")
+        self.assertIn("candidates", dash)
+        self.assertEqual(dash["runs"], [])
+
+    def test_validation_errors(self):
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.post("/api/runs", {})
+        self.assertEqual(ctx.exception.code, 400)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.post("/api/unknown", {})
+        self.assertEqual(ctx.exception.code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()
