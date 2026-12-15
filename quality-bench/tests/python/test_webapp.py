@@ -273,9 +273,11 @@ models:
 class ConfigTests(unittest.TestCase):
     def test_defaults_and_ui_settings_roundtrip(self):
         path = os.path.join(tempfile.mkdtemp(), "ui.json")
-        data = {"version": 1, "tables": {"x": {"columns": ["a"], "pageSize": 30}},
+        data = {"version": 1, "tables": {"x": {"columns": ["a"], "pageSize": 30,
+                                                "columnOrder": ["b", "a", 5]}},
                 "run_form": {"host": "h", "api_key": "secret"}}
         saved = config.save_ui_settings(data, path)
+        self.assertEqual(saved["tables"]["x"]["columnOrder"], ["b", "a"])
         self.assertEqual(saved["run_form"], {"host": "h"})
         self.assertEqual(config.load_ui_settings(path), saved)
         with self.assertRaises(ValueError):

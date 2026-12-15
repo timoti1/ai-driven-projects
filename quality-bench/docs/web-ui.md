@@ -107,8 +107,15 @@ answered subset for bars. Colours: 8-colour palette (`#2563eb, #dc2626, #059669,
 
 Every list uses the shared `DataTable` (perf-bench `js/table.js`): sortable headers,
 per-column value filters, column visibility, drag-resized columns, page size and
-pagination. Preferences (columns, widths, sort, page size, last run form) are stored
-in localStorage and mirrored to `POST /api/ui-settings`, so they follow the user.
+pagination. Preferences (columns, widths, column order, sort, page size, last run
+form) are stored in localStorage and mirrored to `POST /api/ui-settings`, so they
+follow the user across every table of the app.
+
+**Column order** is free: grab any header cell (the cursor turns into a grab hand)
+and drag it left or right — a blue line marks the insertion side before you drop, and
+dropping moves that column to the new place for every row (cells, widths and the
+Columns menu follow). The chosen order is saved per table as `columnOrder` and
+re-applied on reload; columns the table defines later are appended after the saved ones.
 
 Status rendering: `complete` (green), `partial` (amber), `raw` (grey), plus a
 `scored` badge. Accuracy, time and context cells are right-aligned monospace with

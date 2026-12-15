@@ -51,6 +51,12 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(marker, self.js)
         for marker in ("dt-filter", "dt-footer", "dt-pages", "defaultColumns"):
             self.assertIn(marker, self.table)
+        # every table shares the drag-to-reorder headers
+        for marker in ("orderColumns", "bindColumnDrag", "moveColumn",
+                       "dragover", "drop", "dt-dragging", "dt-drop-before",
+                       "columnOrder", "draggable=\"true\""):
+            self.assertIn(marker, self.table)
+        self.assertIn("columnOrder", self.js)
 
     def test_table_columns_map_nested_fields_for_filters(self):
         # the filter popup lists unique value() results, so every chart/compare
@@ -73,6 +79,21 @@ class FrontendContractTests(unittest.TestCase):
                            text=True, timeout=120)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertEqual(p.stdout.strip(), "OK")
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_column_order_helper(self):
+        script = (
+            "import {orderColumns} from './webapp/static/js/table.js';"
+            "const cols = [{key:'a'},{key:'b'},{key:'c'},{key:'d'}];"
+            "console.log(orderColumns(cols, ['c','a']).map(c=>c.key).join(','));"
+            "console.log(orderColumns(cols, []).map(c=>c.key).join(','));"
+            "console.log(orderColumns(cols, ['x','d','b','a','c']).map(c=>c.key).join(','));"
+        )
+        p = subprocess.run(["node", "--input-type=module", "-e", script],
+                           cwd=ROOT, capture_output=True, text=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout.strip().splitlines(),
+                         ["c,a,b,d", "a,b,c,d", "d,b,a,c"])
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_chart_builders(self):

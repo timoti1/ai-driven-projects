@@ -105,6 +105,9 @@ def normalize_ui(data):
         if isinstance(value.get("columns"), list):
             entry["columns"] = [c for c in value["columns"]
                                 if isinstance(c, str) and 0 < len(c) <= 80][:100]
+        if isinstance(value.get("columnOrder"), list):
+            entry["columnOrder"] = [c for c in value["columnOrder"]
+                                    if isinstance(c, str) and 0 < len(c) <= 80][:100]
         if isinstance(value.get("widths"), dict):
             widths = {}
             for key, width in list(value["widths"].items())[:100]:

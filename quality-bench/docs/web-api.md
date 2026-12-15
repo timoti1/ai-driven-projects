@@ -34,7 +34,7 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `GET /api/archive` | runs currently in `.prev_runs/` |
 | `GET /api/jobs`, `GET /api/jobs/<ID>` | job list / one job (status, command, progress, returncode, result) |
 | `GET /api/jobs/<ID>/events` | server-sent events (see below) |
-| `GET /api/ui-settings`, `POST /api/ui-settings` | column visibility, widths, sort, page size, last run form (secrets excluded) |
+| `GET /api/ui-settings`, `POST /api/ui-settings` | column visibility, widths, user column order (`columnOrder`), sort, page size, last run form (secrets excluded) |
 | `GET /api/diagnostics` | recent errors, jobs, interpreter, root |
 
 ## Writes

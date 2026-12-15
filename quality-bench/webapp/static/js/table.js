@@ -59,6 +59,16 @@ export function pageWindow(page, totalPages) {
   return out;
 }
 
+export function orderColumns(columns, savedOrder) {
+  if (!Array.isArray(savedOrder) || !savedOrder.length) return columns;
+  const rank = new Map(savedOrder.map((key, i) => [key, i]));
+  return [...columns].sort((a, b) => {
+    const ra = rank.has(a.key) ? rank.get(a.key) : Number.MAX_SAFE_INTEGER;
+    const rb = rank.has(b.key) ? rank.get(b.key) : Number.MAX_SAFE_INTEGER;
+    return ra - rb;
+  });
+}
+
 export class DataTable {
   constructor(options) {
     this.key = options.key;
@@ -71,6 +81,8 @@ export class DataTable {
     this.savePrefs = options.savePrefs || (() => {});
     this.defaultColumns = Array.isArray(options.defaultColumns) ? options.defaultColumns : null;
     this.prefs = this.getPrefs(this.key, this.columns.map(c => c.key));
+    // a user-chosen column order wins over the definition order
+    this.columns = orderColumns(this.columns, this.prefs.columnOrder);
     const stored = Array.isArray(this.prefs.columns) && this.prefs.columns.length
       ? this.prefs.columns
       : (this.defaultColumns
@@ -158,7 +170,7 @@ export class DataTable {
       const ind = sortable
         ? `<span class="dt-sort-ind${active ? ` active ${this.order}` : ''}" aria-hidden="true">${active ? (this.order === 'asc' ? '▲' : '▼') : '⇅'}</span>`
         : '';
-      return `<th data-col="${escapeHtml(col.key)}" class="${col.numeric ? 'num' : ''}${sortable ? ' sortable' : ''}"${sortable ? ` data-dt-sort="${escapeHtml(col.key)}"` : ''} aria-sort="${ariaSort}"${style}${headTitle}>
+      return `<th data-col="${escapeHtml(col.key)}" draggable="true" class="${col.numeric ? 'num' : ''}${sortable ? ' sortable' : ''}"${sortable ? ` data-dt-sort="${escapeHtml(col.key)}"` : ''} aria-sort="${ariaSort}"${style}${headTitle}>
         <span class="dt-head-label">${escapeHtml(col.label)}</span>
         ${col.filter === false ? '' : `<button class="dt-filter-btn ${this.filters[col.key]?.size ? 'active' : ''}" type="button" data-dt-filter="${escapeHtml(col.key)}" aria-label="Filter ${escapeHtml(col.label)}" title="Filter ${escapeHtml(col.label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg></button>`}
         ${ind}
@@ -166,6 +178,7 @@ export class DataTable {
       </th>`;
     }).join('');
     head.querySelectorAll('th[data-dt-sort]').forEach(th => th.onclick = (e) => {
+      if (this.dragged) return;
       if (e.target.closest('[data-dt-filter]') || e.target.closest('.col-resize')) return;
       const key = th.dataset.dtSort;
       if (this.sortKey === key) this.order = this.order === 'asc' ? 'desc' : 'asc';
@@ -180,6 +193,64 @@ export class DataTable {
       this.openFilter(btn.dataset.dtFilter, btn);
     });
     head.querySelectorAll('[data-dt-resize]').forEach(handle => this.bindResize(handle));
+    head.querySelectorAll('th[data-col]').forEach(th => this.bindColumnDrag(th));
+  }
+
+  // drag a header sideways to move that column anywhere in the table
+  bindColumnDrag(th) {
+    th.addEventListener('pointerdown', (e) => {
+      // buttons inside the header (filter, resize handle) keep their own pointer work
+      th.draggable = !e.target.closest('[data-dt-filter], .col-resize');
+    });
+    th.addEventListener('dragstart', (e) => {
+      this.dragKey = th.dataset.col;
+      this.dragged = true;
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', this.dragKey);
+      }
+      th.classList.add('dt-dragging');
+    });
+    th.addEventListener('dragover', (e) => {
+      if (!this.dragKey || this.dragKey === th.dataset.col) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      const rect = th.getBoundingClientRect();
+      const after = e.clientX > rect.left + rect.width / 2;
+      this.dropTarget = { key: th.dataset.col, after };
+      this.el.querySelectorAll('.dt-drop-before, .dt-drop-after').forEach(x => {
+        x.classList.remove('dt-drop-before', 'dt-drop-after');
+      });
+      th.classList.add(after ? 'dt-drop-after' : 'dt-drop-before');
+    });
+    th.addEventListener('drop', (e) => {
+      if (!this.dragKey || this.dragKey === th.dataset.col) return;
+      e.preventDefault();
+      const target = this.dropTarget || { key: th.dataset.col, after: false };
+      this.moveColumn(this.dragKey, target.key, target.after);
+    });
+    th.addEventListener('dragend', () => {
+      th.classList.remove('dt-dragging');
+      this.el.querySelectorAll('.dt-drop-before, .dt-drop-after').forEach(x => {
+        x.classList.remove('dt-drop-before', 'dt-drop-after');
+      });
+      this.dragKey = null;
+      this.dropTarget = null;
+      setTimeout(() => { this.dragged = false; }, 0);
+    });
+  }
+
+  moveColumn(key, targetKey, after) {
+    if (!key || !targetKey || key === targetKey) return;
+    const moving = this.columns.find(c => c.key === key);
+    if (!moving) return;
+    const rest = this.columns.filter(c => c.key !== key);
+    const at = rest.findIndex(c => c.key === targetKey);
+    if (at < 0) return;
+    rest.splice(after ? at + 1 : at, 0, moving);
+    this.columns = rest;
+    this.savePrefs(this.key, { columnOrder: this.columns.map(c => c.key) });
+    this.renderAll();
   }
 
   bindResize(handle) {

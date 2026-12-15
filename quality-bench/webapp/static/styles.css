@@ -260,3 +260,10 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .chart-tip-row { display: flex; align-items: center; gap: 6px; }
 .chart-tip-row b { margin-left: auto; font-variant-numeric: tabular-nums; }
 .chart-tip-row .muted { font-variant-numeric: tabular-nums; }
+
+/* drag a header to reorder columns */
+.data-table th { cursor: grab; }
+.data-table th:active { cursor: grabbing; }
+.data-table th.dt-dragging { opacity: .45; }
+.data-table th.dt-drop-before { box-shadow: inset 3px 0 0 var(--primary); }
+.data-table th.dt-drop-after { box-shadow: inset -3px 0 0 var(--primary); }

@@ -12,6 +12,7 @@ function tablePrefs(key, defaults) {
   const entry = state.uiSettings?.tables?.[key] || {};
   return {
     columns: Array.isArray(entry.columns) ? entry.columns : defaults,
+    columnOrder: Array.isArray(entry.columnOrder) ? entry.columnOrder : [],
     widths: entry.widths && typeof entry.widths === 'object' ? entry.widths : {},
     sort: typeof entry.sort === 'string' ? entry.sort : '',
     order: entry.order === 'asc' ? 'asc' : entry.order === 'desc' ? 'desc' : '',
