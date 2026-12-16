@@ -204,6 +204,13 @@ class WebTests(unittest.TestCase):
             self.assertEqual(cfg2["defaults"]["host"], "192.168.1.104")
             self.assertEqual(cfg2["defaults"]["model"], "cfg-model")
 
+    def test_health_and_index_carry_the_assets_fingerprint(self):
+        _, body, _ = self._req("/api/health")
+        health = json.loads(body)
+        self.assertTrue(health.get("assets"))
+        _, html, _ = self._req("/")
+        self.assertIn(f'name="pb-assets" content="{health["assets"]}"', html)
+
     def test_ui_settings_roundtrip(self):
         code, body, _ = self._req("/api/ui-settings")
         self.assertEqual(code, 200)

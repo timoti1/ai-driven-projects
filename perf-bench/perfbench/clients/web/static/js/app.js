@@ -2,6 +2,7 @@ import { formatWhen, shortLabel, shortModel } from './format.js';
 import { DataTable, escapeHtml as esc, formatNumber as num } from './table.js';
 
 const TOKEN = document.querySelector('meta[name="pb-token"]')?.content || '';
+const ASSETS = document.querySelector('meta[name="pb-assets"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
 const state = { options: null, config: null, targets: [], suites: [], job: null, es: null,
   uiSettings: { version: 1, tables: {} }, defaults: {} };
@@ -10,6 +11,7 @@ function tablePrefs(key, defaults) {
   const entry = state.uiSettings?.tables?.[key] || {};
   return {
     columns: Array.isArray(entry.columns) ? entry.columns : defaults,
+    columnOrder: Array.isArray(entry.columnOrder) ? entry.columnOrder : [],
     widths: entry.widths && typeof entry.widths === 'object' ? entry.widths : {},
     sort: typeof entry.sort === 'string' ? entry.sort : '',
     order: entry.order === 'asc' ? 'asc' : entry.order === 'desc' ? 'desc' : '',
@@ -153,7 +155,31 @@ async function boot() {
     if (state.config.profiles?.length) state.profiles = state.config.profiles;
     window.addEventListener('hashchange', route);
     route();
+    checkAssetsVersion();
+    setInterval(checkAssetsVersion, 4000);
   } catch (e) { toast(`Failed to load options: ${e.message}`, true); }
+}
+
+// hash navigation loads no files, so after the static files change an open tab
+// would keep the old JS/CSS: compare the page fingerprint with the server's and
+// offer a reload
+async function checkAssetsVersion() {
+  if (!ASSETS) return;
+  try {
+    const health = await api('/api/health');
+    if (!health?.assets || health.assets === ASSETS) return;
+    if (document.querySelector('.topbar-actions #assets-hint')) return;
+    const host = document.querySelector('.topbar-actions');
+    if (!host) return;
+    const btn = document.createElement('button');
+    btn.id = 'assets-hint';
+    btn.className = 'btn btn-sm';
+    btn.type = 'button';
+    btn.textContent = 'UI updated — reload';
+    btn.title = 'The web files changed since this page was loaded';
+    btn.onclick = () => location.reload();
+    host.appendChild(btn);
+  } catch { /* health unavailable */ }
 }
 
 function setNav(name) {
@@ -637,6 +663,64 @@ const AB_ARM_PARAMS = [
   ['threads', 'Threads'],
 ];
 
+const AB_CHART_COLORS = ['#2563eb', '#dc2626', '#059666', '#d97706'];
+
+function abPhase(line) {
+  if (/round \d+: arm \S+/.test(line)) return 'measuring arm…';
+  if (line.includes('waiting for arm to come up')) return 'waiting for server to be ready…';
+  if (line.includes('ready after')) return 'server ready, calibrating…';
+  if (line.includes('prompt calibrated')) return 'running reps…';
+  if (line.includes('gpu during measurement')) return 'sampling GPU…';
+  if (/prefill=.*decode=/.test(line)) return 'rep done, next…';
+  return null;
+}
+
+function drawAbChart() {
+  const el = $('#ab-chart');
+  if (!el) return;
+  const pts = state.abChartPts || [];
+  const arms = [...new Set(pts.map(p => p.arm))];
+  if (!arms.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+  el.classList.remove('hidden');
+  const W = 760, H = 280, padL = 56, padR = 18, padT = 14, padB = 34;
+  const rounds = [...new Set(pts.map(p => p.round))].sort((a, b) => a - b);
+  const lastRound = rounds.length ? rounds[rounds.length - 1] : 0;
+  const span = Math.max(1, lastRound);
+  const vals = pts.flatMap(p => [p.prefill, p.decode]).filter(v => v != null);
+  const maxV = Math.max(1, ...vals) * 1.15;
+  const x = (r) => padL + (span ? (r / span) * (W - padL - padR) : (W - padL - padR) / 2);
+  const y = (v) => padT + (1 - v / maxV) * (H - padT - padB);
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = (maxV / 4) * i;
+    grid += `<line x1="${padL}" y1="${y(v).toFixed(1)}" x2="${W - padR}" y2="${y(v).toFixed(1)}" stroke="var(--border)"/>
+      <text x="${padL - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(v)}</text>`;
+  }
+  let xlabels = rounds.map(r =>
+    `<text x="${x(r).toFixed(1)}" y="${H - padB + 18}" text-anchor="middle" font-size="11" fill="var(--muted)">round ${r + 1}</text>`).join('');
+  let lines = '', dots = '';
+  arms.forEach((arm, ai) => {
+    const color = AB_CHART_COLORS[ai % AB_CHART_COLORS.length];
+    for (const [metric, dash] of [['prefill', ''], ['decode', '6 4']]) {
+      const series = pts.filter(p => p.arm === arm && p[metric] != null)
+        .sort((a, b) => a.round - b.round);
+      if (!series.length) continue;
+      const d = series.map((p, i) => `${i ? 'L' : 'M'}${x(p.round).toFixed(1)},${y(p[metric]).toFixed(1)}`).join(' ');
+      lines += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
+      for (const p of series)
+        dots += `<circle cx="${x(p.round).toFixed(1)}" cy="${y(p[metric]).toFixed(1)}" r="3.5" fill="${color}"/>`;
+    }
+  });
+  const legend = arms.map((arm, ai) => {
+    const color = AB_CHART_COLORS[ai % AB_CHART_COLORS.length];
+    return `<span class="ab-legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="${color}" stroke-width="2"/></svg>${esc(arm)} · prefill</span>
+      <span class="ab-legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="${color}" stroke-width="2" stroke-dasharray="6 4"/></svg>${esc(arm)} · decode</span>`;
+  }).join('');
+  el.innerHTML = `<h3 style="margin:14px 0 4px">Prefill vs decode, tok/s by round</h3>
+    <svg viewBox="0 0 ${W} ${H}" class="ab-chart-svg" role="img" aria-label="A/B prefill and decode tok/s per round">${grid}${xlabels}${lines}${dots}</svg>
+    <div class="ab-legend">${legend}</div>`;
+}
+
 const AB_ROW_COLS = [
   { key: 'round', label: 'Round', numeric: true, value: r => r.round },
   { key: 'arm', label: 'Arm', value: r => r.arm },
@@ -737,6 +821,7 @@ async function abView() {
       <div id="ab-table"></div>
       <h3 style="margin:14px 0 4px">Log</h3>
       <div class="log" id="ab-log" aria-live="polite"></div>
+      <div id="ab-chart" class="hidden"></div>
     </div>`;
   $('#ab-form').addEventListener('input', queueAbFormSave);
   $('#ab-form').addEventListener('change', queueAbFormSave);
@@ -812,7 +897,13 @@ function mountAbLive(res) {
   $('#ab-title').textContent = `Running ${res.mode} · ${specPath.split('/').pop() || res.job_id}`;
   $('#ab-log').textContent = '';
   $('#ab-progress').style.width = '0%';
+  $('#ab-meta').textContent = '';
   state.abTotal = 0;
+  state.abChartPts = [];
+  const cancelBtn = $('#ab-cancel');
+  cancelBtn.classList.remove('hidden');
+  cancelBtn.disabled = false;
+  cancelBtn.textContent = 'Cancel';
   if (!state.abTable) {
     state.abTable = new DataTable({
       key: 'ab-rows', columns: AB_ROW_COLS, rows: [],
@@ -822,14 +913,21 @@ function mountAbLive(res) {
     });
     state.abTable.mount($('#ab-table'));
   } else { state.abTable.rows = []; state.abTable.renderBody(); }
-  $('#ab-cancel').onclick = async () => {
+  cancelBtn.onclick = async () => {
+    cancelBtn.disabled = true;
+    cancelBtn.textContent = 'Cancelling…';
     try { await api(`/api/jobs/${res.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
-    catch (e) { toast(e.message, true); }
+    catch (e) { toast(e.message, true); cancelBtn.disabled = false; cancelBtn.textContent = 'Cancel'; }
   };
   if (state.abEs) state.abEs.close();
   const es = new EventSource(`/api/jobs/${res.job_id}/events`);
   state.abEs = es;
-  es.addEventListener('log', ev => { const l = $('#ab-log'); l.textContent += JSON.parse(ev.data).message + '\n'; l.scrollTop = l.scrollHeight; });
+  es.addEventListener('log', ev => {
+    const msg = JSON.parse(ev.data).message;
+    const l = $('#ab-log'); l.textContent += msg + '\n'; l.scrollTop = l.scrollHeight;
+    const phase = abPhase(msg);
+    if (phase) $('#ab-meta').textContent = phase;
+  });
   es.addEventListener('progress', ev => {
     const d = JSON.parse(ev.data);
     state.abTotal = d.total || state.abTotal;
@@ -839,12 +937,16 @@ function mountAbLive(res) {
       + (d.arm ? ` | current: ${d.arm}` : '');
   });
   es.addEventListener('row', ev => {
-    state.abTable.rows.push(JSON.parse(ev.data).row);
+    const r = JSON.parse(ev.data).row;
+    state.abTable.rows.push(r);
     state.abTable.renderBody();
+    state.abChartPts.push(r);
+    drawAbChart();
   });
   es.addEventListener('done', ev => {
     $('#ab-progress').style.width = '100%';
     $('#ab-title').textContent = `Done: ${JSON.parse(ev.data).status}`;
+    $('#ab-cancel').classList.add('hidden');
     state.abJobId = null;
     es.close();
   });

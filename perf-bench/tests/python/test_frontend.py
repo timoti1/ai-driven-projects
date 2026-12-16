@@ -36,6 +36,12 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(marker, self.js if marker != "Settings" else self.html + self.js)
         for marker in ("dt-filter", "dt-footer", "dt-pages"):
             self.assertIn(marker, self.table)
+        # every DataTable header can be dragged to reorder columns (persisted)
+        for marker in ("orderColumns", "bindColumnDrag", "moveColumn",
+                       "dragover", "drop", "dt-dragging", "dt-drop-before",
+                       "columnOrder", 'draggable="true"'):
+            self.assertIn(marker, self.table)
+        self.assertIn("columnOrder", self.js)
 
     def test_table_preferences_and_compare_controls_are_present(self):
         for marker in ("resetUiSettings", "DataTable", "label:",
@@ -60,7 +66,9 @@ class FrontendContractTests(unittest.TestCase):
                        "reattachAb", "AB_ROW_COLS", "mountAbLive",
                        "/api/ab/models", "/api/ab/defaults", "f-ab-model",
                        "fillArmDefaults", "abDefaultName",
-                       "abArmFields", "queueAbFormSave"):
+                       "drawAbChart", "ab-chart", "ab-legend", "abChartPts",
+                       "abArmFields", "queueAbFormSave",
+                       "checkAssetsVersion", "assets-hint", "pb-assets"):
             self.assertIn(marker, self.js)
 
     def test_run_form_persistence_and_reattach(self):
@@ -76,6 +84,9 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_filter_popover_is_scrollable(self):
         self.assertIn(".dt-filter-options", self.css)
+        for token in ("dt-drop-after", "dt-dragging", "cursor: grab",
+                      ".btn[disabled]"):
+            self.assertIn(token, self.css)
         self.assertIn("overflow-y: auto", self.css)
 
     def test_headers_are_sortable(self):
