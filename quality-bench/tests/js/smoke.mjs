@@ -122,6 +122,9 @@ const RESPONSES = {
       benches: ['gsm8k'], resumable: true } },
   '/api/runs/hy4_webtest/log': { run_name: 'hy4_webtest', source: 'run.log',
     lines: ['=== [1/10] bench=mmlu ===', '-> bash: date +%s'] },
+  '/api/queue': { active: false, items: [
+    { id: 'q1', model: 'm1', state: 'queued', run_id: '', note: '', benches: ['gsm8k'] },
+    { id: 'q2', model: 'm2', state: 'queued', run_id: '', note: '', benches: ['gsm8k'] }] },
   '/api/dashboard': { candidates: [{ run_name: 'hy4_webtest', config: 'cfg', status: 'complete',
     scored: true, answered: 100, overall_acc: 96, created: '' }],
     runs: [{ run_name: 'hy4_webtest', config: 'cfg', status: 'complete', scored: true,
@@ -141,16 +144,23 @@ let SESSION_TOKEN = 'fresh-token';
 let STALE_403_USED = false;
 let LAST_RUN_POST = null;
 let LAST_QUEUE_POST = null;
+let LAST_QUEUE_CALL = null;
 globalThis.fetch = async (path, opts = {}) => {
   const clean = String(path).split('?')[0];
-  if (clean === '/api/queue' && (opts.method || 'GET') === 'POST') {
+  if (clean === '/api/queue/start' && (opts.method || 'GET') === 'POST') {
     LAST_QUEUE_POST = JSON.parse(opts.body || '{}');
     const job = { job_id: 'j-queue', run_name: 'm1_ts', mode: 'run',
       status: 'running', created_at: new Date().toISOString(), started: true,
       questions: { overall: { answered: 0, total: 100, percent: 0 }, current: null },
-      queue: { total: (LAST_QUEUE_POST.runs || []).length, index: 1, done: [], pending: ['m2_ts'] } };
+      queue: { total: 2, index: 1, done: [], pending: ['m2_ts'] } };
     return { ok: true, status: 202, headers: { get: () => 'application/json' },
       json: async () => job, text: async () => JSON.stringify(job) };
+  }
+  if (clean.startsWith('/api/queue/') && (opts.method || 'GET') === 'POST') {
+    LAST_QUEUE_CALL = clean;
+    const ok = { active: false, items: [] };
+    return { ok: true, status: 200, headers: { get: () => 'application/json' },
+      json: async () => ok, text: async () => JSON.stringify(ok) };
   }
   if (clean === '/api/runs' && (opts.method || 'GET') === 'POST') {
     LAST_RUN_POST = JSON.parse(opts.body || '{}');
@@ -194,9 +204,6 @@ globalThis.fetch = async (path, opts = {}) => {
 const failures = [];
 function fail(msg) { failures.push(msg); }
 
-storage.set('qb.run.queue', JSON.stringify([
-  { model: 'm1', benches: ['gsm8k'] }, { model: 'm2', benches: ['gsm8k'] }]));
-
 await import('../../webapp/static/js/app.js');
 await new Promise(r => setTimeout(r, 50));
 
@@ -224,19 +231,23 @@ for (const route of ROUTES) {
   if (!main.innerHTML.length) fail(`${route}: rendered nothing`);
 }
 
-// the run queue: rendered from localStorage, Run starts the whole queue
+// the run queue lives on the server: loaded on page open (a refresh keeps it),
+// Run starts the queued items via /api/queue/start
+LAST_QUEUE_POST = null;
+LAST_QUEUE_CALL = null;
 globalThis.location.hash = '#/run';
 main.innerHTML = '';
 if (hashchange) await hashchange();
+await new Promise(r => setTimeout(r, 80));
+if (!node('#queue-list').innerHTML.includes('m1')) fail('server run queue is not rendered on the Run page');
+if (!node('#queue-list').innerHTML.includes('m2')) fail('second queue item missing');
+if (node('#run').textContent !== 'Run queue (2)') fail('Run button does not show the queued count');
+node('#clear-queue').onclick();
 await new Promise(r => setTimeout(r, 60));
-if (!node('#queue-list').innerHTML.includes('m1')) fail('run queue is not rendered on the Run page');
-if (!node('#queue-list').innerHTML.includes('m2')) fail('second queue entry missing');
+if (LAST_QUEUE_CALL !== '/api/queue/clear') fail('Clear queue did not call /api/queue/clear');
 node('#run').onclick();
 await new Promise(r => setTimeout(r, 80));
-if (!LAST_QUEUE_POST || (LAST_QUEUE_POST.runs || []).length !== 2) {
-  fail('Run with a non-empty queue did not post /api/queue: ' + JSON.stringify(LAST_QUEUE_POST));
-}
-if (storage.get('qb.run.queue') !== undefined) fail('local queue was not cleared after starting');
+if (LAST_QUEUE_POST === null) fail('Run with a non-empty queue did not call /api/queue/start');
 if (!node('#live-title').textContent.includes('m1_ts')) fail('queued job was not mounted in the live panel');
 ACTIVE_JOBS = [];
 

@@ -47,9 +47,10 @@ browser form -> POST /api/runs -> App.run_command/run_env -> jobs.JobManager.sta
       rendered pi event stream
    -> run.sh also parses the model's llama-swap entry (bin/_model_params.py) into
       meta_<RUN>.json `params`: kv cache, draft/MTP, reasoning effort/budget, sampling
-   -> a run queue is a list of steps inside one Job: steps run consecutively (each
-      followed by score.py), pending steps enqueued while it runs are appended to the
-      same job; a pending batch left after a non-run job starts on its own
+   -> the run queue persists in .run-queue.json (webapp/runqueue.py): items keep
+      their state (queued/running/done/failed); POST /api/queue/start arms it and a
+      2 s worker thread (start_queue_worker in web.py) starts queued items as one job
+      (each step followed by score.py) whenever no job or CLI run.sh is executing
         status     : running
         done       : completed | failed | cancelled (+ returncode, error)
 ```

@@ -151,15 +151,17 @@ fi
 
 # --- per-run scaffolding ------------------------------------------------------------------
 mkdir -p "$RUNDIR"
+# copy, never rename, the preflight temp: on a 9p mount (WSL /mnt/d) renaming a
+# file the mirror tail still holds open leaves a broken entry behind
 if [[ -f "$RUNDIR/run.log" ]]; then          # resume: keep the earlier log, append
     cat "$LOG_TMP" >> "$RUNDIR/run.log"
-    rm -f "$LOG_TMP"
 else
-    mv -f "$LOG_TMP" "$RUNDIR/run.log"
+    cat "$LOG_TMP" > "$RUNDIR/run.log"
 fi
-LOG_TMP=""
 exec >> "$RUNDIR/run.log" 2>&1
 kill "$MIRROR_PID" 2>/dev/null || true
+rm -f "$LOG_TMP"
+LOG_TMP=""
 tail -n 0 -f -s 0.2 "$RUNDIR/run.log" >&3 2>/dev/null &
 MIRROR_PID=$!
 

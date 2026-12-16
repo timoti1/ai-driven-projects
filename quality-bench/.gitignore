@@ -15,8 +15,9 @@ __pycache__/
 # terminal outputs / time files, which are the actual results)
 runs/*/pi_stream_*.jsonl
 
-# web client: run lock and local endpoint defaults
+# web client: run lock, persistent run queue and local endpoint defaults
 .quality-bench.lock
+.run-queue.json
 quality-bench.json
 
 # runtime-generated git fixtures (created by prepare scripts at run time)

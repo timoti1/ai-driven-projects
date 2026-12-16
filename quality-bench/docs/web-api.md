@@ -19,7 +19,7 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `GET /api/benches` | the ten benches: key, label, short label, question/truth counts, kind |
 | `GET|POST /api/models` | endpoint fields (`scheme`, `host`, `port`, `path_prefix`, `api_key_env`, `api_key`) → `{target, models: [{id, context_length}]}` |
 | `GET /api/runs` | run list; filters `q`, `status` (complete/partial/raw), `model`, `scored`. Each entry carries `active` (a `run.sh` for this run is executing right now) and `params`: the model launch parameters recorded at run start (`engine`, `ctx`, `kv`, `draft_kv`, `spec`, `draft_tokens`, `draft_model`, `mtp`, `reasoning_effort`, `reasoning_budget`, `reasoning_preserve`, sampling, batch/parallel/flash-attn/device, …) |
-| `GET /api/active` | `{run, recent, job, pending, busy}`: the run executing on this host (`run.sh` in `/proc`, benches from its environment), the tracked job (`{job_id, mode, run_name, status, queue}`) if this server owns one, `pending` = queued steps not yet started, and `busy` = run or job present (drives the disabled state of job-starting buttons); when idle, `recent` is the newest partial run modified in the last 2 hours (`model`, `run_id`, `seed`, `resume: true`) |
+| `GET /api/active` | `{run, recent, job, pending, busy}`: the run executing on this host (`run.sh` in `/proc`, benches from its environment), the tracked job (`{job_id, mode, run_name, status, queue}`) if this server owns one, `pending` = persistent-queue items in state `queued`, and `busy` = run or job present (drives the disabled state of job-starting buttons); when idle, `recent` is the newest partial run modified in the last 2 hours (`model`, `run_id`, `seed`, `resume: true`) |
 | `GET /api/runs/<RUN>/progress` | question progress snapshot computed from the run directory: `{overall, current, index, of, status, active, benches}`; `current` is null when the run is not executing |
 | `GET /api/runs/<RUN>/log` | run output for the live pane and history: `{source, lines}`; `source` is `run.log` (written by `run.sh`), `pi_stream_<bench>.jsonl` (rendered with the same rules as `bin/_progress.py`) or `none`; `?bench=`, `?limit=` (≤5000) |
 | `GET /api/runs/<RUN>` | run detail: per-bench answered/total, results, meta, manifest, times, loops, files, `params`, `active` (a `run.sh` for this run is executing) and `resume` = `{model, run_id, seed, benches, resumable}` from `run_meta.json` — what the Resume buttons send back to `POST /api/runs` |
@@ -49,9 +49,11 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `POST /api/restore` | `{run_name}` | moves an archived run back to `runs/` (+ its results and meta) |
 | `POST /api/prepare/<script>` | `{}` | `202` + job for `prepare.py`, `prepare_terminal.py`, `prepare_terminal_hard.py`, `download.py` |
 | `POST /api/jobs/<ID>/cancel` | `{}` | `SIGTERM` to the job's process group; for a run job the pending queue is cleared too |
-| `POST /api/queue` | `{runs: [runForm, …]}` (up to 50) | `202`: starts a queued run batch when idle (`{started: true, ...job}`, one job whose steps run one after another, each run scored automatically with `score.py`) or appends to the pending queue when a job is already running (`{started: false, pending: [...]}`); the active run job picks pending steps up when its current run ends |
-| `GET /api/queue` | — | `{pending: [{run_name, model, note}], active: job\|null}` |
-| `POST /api/queue/remove` | `{run_name}` | removes a not-yet-started step from `pending` (or from the active job's unstarted steps) |
+| `GET /api/queue` | — | the persistent run queue (`quality-bench/.run-queue.json`): `{active, items: [{id, model, note, run_id, benches, seed, state, run_name, overall_acc, error, created, started, finished}]}`; the stored request (may carry an API key) is never returned |
+| `POST /api/queue/add` | `{run: runForm}` | appends a queued item (`state: queued`) and returns `{item, active, items}` |
+| `POST /api/queue/remove` | `{id}` | removes a queued/done/failed item (a `running` item is refused) |
+| `POST /api/queue/clear` | `{}` | drops all items except a running one and disarms the queue |
+| `POST /api/queue/start` | `{}` | arms the queue and, when idle, starts all `queued` items as one job (`started: true` + job, each run followed by `score.py`); while another job or a CLI `run.sh` is running returns `{started: false, armed: true, items}` and the worker starts the batch as soon as the bench is free |
 
 ## Run form fields
 

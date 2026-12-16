@@ -12,7 +12,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import compare
-from webapp import config, jobs, store
+from webapp import config, jobs, runqueue, store
 
 
 def assets_hash():
@@ -68,6 +68,99 @@ class App:
         self.lock = threading.Lock()
         compare.SWAP_CONFIG = self.cfg.get("swap_config", "").replace(
             "~", os.path.expanduser("~"))
+
+    def start_queue_worker(self, interval=2.0):
+        def loop():
+            while True:
+                time.sleep(interval)
+                try:
+                    self.queue_tick()
+                except Exception as exc:
+                    self.error(exc, "queue_worker")
+        threading.Thread(target=loop, daemon=True, name="run-queue").start()
+
+    def build_step(self, req, used):
+        """One run request -> a run.sh step with a unique run name inside a batch."""
+        cmd, run_name = self.run_command(req)
+        model = str(req.get("model") or "").strip()
+        run_id = cmd[3]
+        suffix = 2
+        while run_name in used:
+            run_id = f"{run_id}-{suffix}"
+            run_name, _ = store.resolve_run(model, run_id)
+            cmd = cmd[:3] + [run_id] + cmd[4:]
+            suffix += 1
+        used.add(run_name)
+        env = self.run_env(req)
+        order = env.get("BENCH_ORDER") or ""
+        benches = [b for b in order.split(",") if b in store.BENCH_KEYS] if order \
+            else list(store.BENCH_KEYS)
+        return {"run_name": run_name, "model": model, "command": cmd, "env": env,
+                "cwd": store.HERE, "benches": benches or list(store.BENCH_KEYS)}
+
+    def external_run(self):
+        """A run.sh started outside this server (CLI); tests isolate it away."""
+        if jobs.lock_path() != os.path.join(store.HERE, jobs.BENCH_LOCK):
+            return None
+        return store.active_run()
+
+    def queue_tick(self):
+        """Advance the persistent queue: reconcile dead items and start armed work."""
+        if self.jobs.active_job() is not None or self.external_run() is not None:
+            return None
+        for item in runqueue.running_items():
+            run_name = item.get("run_name") or ""
+            results = store.read_results(run_name) if run_name else None
+            if results:
+                runqueue.update(item["id"], state="done",
+                                overall_acc=(results.get("overall") or {}).get("acc"),
+                                finished=runqueue.now())
+            else:
+                runqueue.update(item["id"], state="failed", error="interrupted",
+                                finished=runqueue.now())
+        runqueue.finish_batch_if_done()
+        if runqueue.needs_start():
+            return self.start_queue_batch()
+        return None
+
+    def start_queue_batch(self):
+        """Build steps for every queued item and run them as one job."""
+        entries = runqueue.queued_requests()
+        if not entries:
+            return None
+        used = set()
+        steps = []
+        for item_id, req in entries:
+            step = self.build_step(req, used)
+            step["item_id"] = item_id
+            steps.append(step)
+        for step in steps:
+            runqueue.update(step["item_id"], run_name=step["run_name"])
+
+        def hook(phase, step, **info):
+            item_id = step.get("item_id")
+            if not item_id:
+                return
+            if phase == "start":
+                runqueue.update(item_id, state="running", started=runqueue.now())
+            elif phase == "done":
+                rc = info.get("returncode")
+                ok = rc == 0
+                runqueue.update(item_id, state="done" if ok else "failed",
+                                overall_acc=info.get("overall_acc"),
+                                error="" if ok else f"exit code {rc}",
+                                finished=runqueue.now())
+
+        def done(_job):
+            runqueue.finish_batch_if_done()
+
+        try:
+            return self.jobs.start_steps(steps, mode="run", kind="run", lock=True,
+                                         on_done=done, step_hook=hook, auto_score=True)
+        except jobs.JobBusy:
+            for step in steps:
+                runqueue.update(step["item_id"], run_name="")
+            raise
 
     # ---- helpers ---------------------------------------------------------
     def error(self, exc, where):
@@ -281,14 +374,17 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self._plan(self._body()))
         if method == "POST" and parts == ["api", "runs"]:
             return self._start_run(self._body())
-        if method == "POST" and parts == ["api", "queue"]:
-            return self._start_queue(self._body())
+
         if method == "GET" and parts == ["api", "queue"]:
-            return self._send(200, {"pending": self.app.jobs.pending_public(),
-                                    "active": self.app.jobs.active_job().public()
-                                    if self.app.jobs.active_job() else None})
+            return self._send(200, runqueue.state())
+        if method == "POST" and parts == ["api", "queue", "add"]:
+            return self._queue_add(self._body())
         if method == "POST" and parts == ["api", "queue", "remove"]:
-            return self._send(200, self._queue_remove(self._body()))
+            return self._queue_remove(self._body())
+        if method == "POST" and parts == ["api", "queue", "clear"]:
+            return self._send(200, runqueue.clear())
+        if method == "POST" and parts == ["api", "queue", "start"]:
+            return self._queue_start(self._body())
         if method == "GET" and parts == ["api", "jobs"]:
             return self._send(200, {"jobs": self.app.jobs.recent()})
         if method == "GET" and len(parts) == 4 and parts[:2] == ["api", "jobs"] \
@@ -312,11 +408,14 @@ class Handler(BaseHTTPRequestHandler):
                 "job_id": job.job_id, "mode": job.mode,
                 "run_name": job.run_name, "status": job.status,
                 "queue": job.queue_public()}
+            queued = [i for i in runqueue.state()["items"] if i["state"] == "queued"]
             return self._send(200, {"run": active,
                                     "recent": None if active
                                     else store.recent_partial_run(),
                                     "job": job_public,
-                                    "pending": self.app.jobs.pending_public(),
+                                    "pending": [{"id": i["id"], "run_name": i["run_name"],
+                                                 "model": i["model"], "note": i["note"]}
+                                                for i in queued],
                                     "busy": bool(active or job_public)})
         if method == "GET" and len(parts) == 4 and parts[:2] == ["api", "runs"] \
                 and parts[3] == "progress":
@@ -452,68 +551,41 @@ class Handler(BaseHTTPRequestHandler):
         return {**job.public(),
                 "events_url": f"/api/jobs/{job.job_id}/events"}
 
-    def _build_step(self, req, used):
-        """One run request -> a run.sh step with a unique run name inside a batch."""
-        cmd, run_name = self.app.run_command(req)
-        model = str(req.get("model") or "").strip()
-        run_id = cmd[3]
-        suffix = 2
-        while run_name in used:
-            run_id = f"{run_id}-{suffix}"
-            run_name, _ = store.resolve_run(model, run_id)
-            cmd = cmd[:3] + [run_id] + cmd[4:]
-            suffix += 1
-        used.add(run_name)
-        env = self.app.run_env(req)
-        order = env.get("BENCH_ORDER") or ""
-        benches = [b for b in order.split(",") if b in store.BENCH_KEYS] if order \
-            else list(store.BENCH_KEYS)
-        return {"run_name": run_name, "model": model, "command": cmd, "env": env,
-                "cwd": store.HERE, "benches": benches or list(store.BENCH_KEYS)}
-
     def _ensure_no_external_run(self):
         """A run.sh started outside the web server holds no lock file: refuse to start."""
         if self.app.jobs.active_job() is not None:
             return
-        if jobs.lock_path() != os.path.join(store.HERE, jobs.BENCH_LOCK):
-            return          # tests use their own lock directory
-        run = store.active_run()
+        run = self.app.external_run()
         if run:
             raise jobs.JobBusy({"client": "cli", "run_name": run["run_name"],
                                 "host": "local"})
 
     def _start_run(self, body):
-        step = self._build_step(body, set())
+        step = self.app.build_step(body, set())
         self._ensure_no_external_run()
         job = self.app.jobs.start_steps([step], mode="run", kind="run", lock=True)
         return self._send(202, {**job.public(),
                                 "events_url": f"/api/jobs/{job.job_id}/events"})
 
-    def _start_queue(self, body):
-        runs = body.get("runs")
-        if not isinstance(runs, list) or not runs:
-            raise ValueError("runs must be a non-empty list of run requests")
-        if len(runs) > 50:
-            raise ValueError("queue is limited to 50 runs")
-        for req in runs:
-            if not isinstance(req, dict):
-                raise ValueError("each queue entry must be an object")
-        used = set()
-        steps = [self._build_step(req, used) for req in runs]
-        self._ensure_no_external_run()
-        job = self.app.jobs.enqueue(steps)
-        if job is not None:
-            return self._send(202, {**job.public(), "started": True,
-                                    "events_url": f"/api/jobs/{job.job_id}/events"})
-        return self._send(202, {"started": False, "job": None,
-                                "pending": self.app.jobs.pending_public()})
+    def _queue_add(self, body):
+        item = runqueue.add(body.get("run"))
+        return self._send(200, {"item": item, **runqueue.state()})
 
     def _queue_remove(self, body):
-        run_name = str(body.get("run_name") or "").strip()
-        if not run_name:
-            raise ValueError("run_name is required")
-        removed = self.app.jobs.remove_pending(run_name)
-        return {"removed": removed, "pending": self.app.jobs.pending_public()}
+        removed = runqueue.remove(str(body.get("id") or ""))
+        return self._send(200, {"removed": removed, **runqueue.state()})
+
+    def _queue_start(self, body):
+        if not runqueue.queued_requests():
+            raise ValueError("queue is empty")
+        runqueue.arm(True)
+        job = None
+        if self.app.jobs.active_job() is None and self.app.external_run() is None:
+            job = self.app.start_queue_batch()
+        if job is None:
+            return self._send(202, {"started": False, "armed": True, **runqueue.state()})
+        return self._send(202, {**job.public(), "started": True,
+                                "events_url": f"/api/jobs/{job.job_id}/events"})
 
     def _score(self, body):
         run_name = str(body.get("run_name") or body.get("model") or "").strip()

@@ -7,7 +7,7 @@ const ASSETS = document.querySelector('meta[name="qb-assets"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
 const state = { config: null, benches: [], uiSettings: { version: 1, tables: {} },
   defaults: {}, models: [], job: null, es: null, routeSeq: 0, liveDash: false,
-  selectedBenches: null, queue: [], serverPending: [], queueRuns: [] };
+  selectedBenches: null, runQueue: { active: false, items: [] }, queueRuns: [] };
 
 // ---- preferences -----------------------------------------------------------
 function tablePrefs(key, defaults) {
@@ -95,27 +95,12 @@ function applyBusyState(info) {
   applyBusyButtons();
 }
 
-function pendingFromActive(act) {
-  const out = [];
-  const seen = new Set();
-  const add = (item) => {
-    const name = typeof item === 'string' ? item : item?.run_name;
-    if (!name || seen.has(name)) return;
-    seen.add(name);
-    out.push(typeof item === 'string' ? { run_name: name, model: '', note: '' } : item);
-  };
-  for (const item of (act?.job?.queue?.pending || [])) add(item);
-  for (const item of (act?.pending || [])) add(item);
-  return out;
-}
-
 async function refreshBusy() {
   try {
     const act = await api('/api/active');
     applyBusyState(act);
-    state.serverPending = pendingFromActive(act);
     if (currentPage() === 'run') {
-      renderRunQueue();
+      loadRunQueue();
       applyQueueInfo(act.job?.queue);
       if (act.job && act.job.mode === 'run'
           && (!state.job || state.job.job_id !== act.job.job_id)) {
@@ -282,7 +267,6 @@ function endpointFromForm() {
 
 // ---- boot and routing ------------------------------------------------------
 async function boot() {
-  state.queue = loadRunQueue();
   try {
     const stored = JSON.parse(localStorage.getItem('qb.live.dashRuns') || '[]');
     state.queueRuns = Array.isArray(stored) ? stored : [];
@@ -407,7 +391,7 @@ async function runView() {
       <div class="card-head"><h2 style="margin:0">Run queue <span class="muted" id="queue-count"></span></h2>
         <button class="btn btn-sm" id="clear-queue" type="button">Clear queue</button></div>
       <div id="queue-list"></div>
-      <p class="muted" id="queue-hint" style="margin:6px 0 0">Run starts the whole queue one model after another (each run is scored automatically); with an empty queue it starts the model from the form above.</p>
+      <p class="muted" id="queue-hint" style="margin:6px 0 0">Queue is stored on the server (survives a page refresh). Run starts every queued model one after another (each run is scored automatically); with no queued items Run starts the model from the form above.</p>
     </div>
     <div id="plan-panel" class="card hidden"><div class="card-head"><h2 style="margin:0">Resolved plan</h2></div><pre id="plan-out"></pre></div>
     <div id="live-panel" class="card hidden">
@@ -426,7 +410,10 @@ async function runView() {
   $('#preview').onclick = previewPlan;
   $('#run').onclick = startRun;
   $('#add-queue').onclick = addToQueue;
-  $('#clear-queue').onclick = () => { state.queue = []; saveRunQueue(); renderRunQueue(); };
+  $('#clear-queue').onclick = async () => {
+    try { await api('/api/queue/clear', { method: 'POST', body: '{}' }); await loadRunQueue(); renderRunQueue(); }
+    catch (e) { toast(e.message, true); }
+  };
   $('#live-cancel').onclick = async () => {
     if (!state.job) return;
     try { await api(`/api/jobs/${state.job.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
@@ -436,6 +423,7 @@ async function runView() {
   $('#live-resume').onclick = resumeDiskRun;
   $('#live-dashboard').onclick = toggleLiveDashboard;
   renderRunQueue();
+  await loadRunQueue();
   await refreshModels(endpointFromForm());
 }
 
@@ -469,86 +457,80 @@ function resetDashRuns() {
   saveDashRuns();
 }
 
-function queueKey(req) {
-  return JSON.stringify([req.model, req.run_id || '', req.note || '', req.seed || '',
-    (req.benches || []).join(',')]);
-}
-
-function addToQueue() {
+async function addToQueue() {
   const req = readForm($('#run-form'));
   if (!req.model) return formError('Pick a model first.');
   $('#form-error').classList.add('hidden');
-  if (state.queue.some(q => queueKey(q) === queueKey(req))) {
-    return toast('this entry is already in the queue', true);
-  }
-  state.queue.push(req);
-  saveRunQueue();
-  renderRunQueue();
-  status(`queued ${req.model} (${state.queue.length} in queue)`);
+  try {
+    await api('/api/queue/add', { method: 'POST', body: JSON.stringify({ run: req }) });
+    await loadRunQueue();
+    const count = (state.runQueue.items || []).length;
+    status(`queued ${req.model} (${count} in queue)`);
+  } catch (e) { toast(e.message, true); }
 }
 
 function renderRunQueue() {
   const host = $('#queue-list');
   if (!host) return;
-  const rows = state.queue.map((req, i) => ({ local: true, index: i, label: queueEntryLabel(req) }));
-  for (const p of state.serverPending || []) {
-    if (state.queue.some(q => q.run_id && p.run_name.endsWith(`_${q.run_id}`))) continue;
-    rows.push({ local: false, run_name: p.run_name,
-      label: `${p.model || p.run_name}${p.note ? ` · ${p.note}` : ''} (queued on server: ${p.run_name})` });
-  }
+  const items = state.runQueue?.items || [];
+  const queued = items.filter(i => i.state === 'queued').length;
+  const running = items.some(i => i.state === 'running');
   const count = $('#queue-count');
-  if (count) count.textContent = rows.length ? `· ${rows.length}` : '';
-  if (!rows.length) {
+  if (count) {
+    const bits = [];
+    if (items.length) bits.push(String(items.length));
+    if (state.runQueue?.active && (queued || running)) bits.push('armed');
+    count.textContent = bits.length ? `· ${bits.join(' · ')}` : '';
+  }
+  const runBtn = $('#run');
+  if (runBtn) runBtn.textContent = queued ? `Run queue (${queued})` : 'Run';
+  if (!items.length) {
     host.innerHTML = '<p class="muted" style="margin:0">Queue is empty.</p>';
     return;
   }
-  host.innerHTML = rows.map((row, i) => `
+  host.innerHTML = items.map((item, i) => `
     <div class="queue-row">
       <span class="muted">${i + 1}.</span>
-      <span class="queue-label" title="${esc(row.label)}">${esc(row.label)}</span>
-      ${row.local
-        ? `<button class="btn btn-sm" type="button" data-queue-remove="${row.index}" aria-label="Remove from queue">✕</button>`
-        : `<button class="btn btn-sm" type="button" data-queue-remove-server="${esc(row.run_name)}" aria-label="Remove from queue">✕</button>`}
+      <span class="queue-label" title="${esc(queueItemLabel(item))}">${esc(queueItemLabel(item))}</span>
+      <span class="badge ${item.state === 'failed' ? 'badge-danger' : item.state === 'running' ? 'badge-info' : item.state === 'done' ? 'badge-success' : ''}">${esc(queueItemState(item))}</span>
+      ${item.state === 'running' ? '' : `<button class="btn btn-sm" type="button" data-queue-remove="${esc(item.id)}" aria-label="Remove from queue">✕</button>`}
     </div>`).join('');
   host.querySelectorAll('[data-queue-remove]').forEach(btn => {
-    btn.onclick = () => {
-      state.queue.splice(Number(btn.dataset.queueRemove), 1);
-      saveRunQueue();
-      renderRunQueue();
-    };
-  });
-  host.querySelectorAll('[data-queue-remove-server]').forEach(btn => {
     btn.onclick = async () => {
       try {
         await api('/api/queue/remove', { method: 'POST',
-          body: JSON.stringify({ run_name: btn.dataset.queueRemoveServer }) });
-        await refreshBusy();
+          body: JSON.stringify({ id: btn.dataset.queueRemove }) });
+        await loadRunQueue();
+        renderRunQueue();
       } catch (e) { toast(e.message, true); }
     };
   });
+  const hint = $('#queue-hint');
+  if (hint) {
+    hint.textContent = 'Queue is stored on the server (survives a page refresh). '
+      + 'Run starts every queued model one after another (each run is scored automatically); '
+      + 'with no queued items Run starts the model from the form above.';
+  }
 }
 
 async function startRun() {
   const req = readForm($('#run-form'));
   $('#form-error').classList.add('hidden');
   try {
-    if (state.queue.length) {
-      const res = await api('/api/queue', { method: 'POST',
-        body: JSON.stringify({ runs: state.queue }) });
-      const count = state.queue.length;
-      state.queue = [];
-      saveRunQueue();
+    const queued = (state.runQueue.items || []).filter(i => i.state === 'queued');
+    if (queued.length) {
+      const res = await api('/api/queue/start', { method: 'POST', body: '{}' });
+      resetDashRuns();
       if (res.started === false) {
+        status('queue armed');
+        toast('queue armed — it starts when the current run finishes');
+        await loadRunQueue();
         renderRunQueue();
-        await refreshBusy();
-        toast(`queued ${count} run(s) — they start when the current run finishes`);
-        status(`queued ${count} run(s)`);
         return;
       }
-      resetDashRuns();
-      renderRunQueue();
       mountLive(res);
-      status(`queue started: ${res.queue?.total || count} runs`);
+      loadRunQueue();
+      status(`queue started: ${res.queue?.total || queued.length} runs`);
       return;
     }
     if (!req.model) return formError('Pick a model first.');
@@ -590,9 +572,6 @@ function applyQueueInfo(q) {
     if ((q.done || []).length) parts.push(`done: ${q.done.join(', ')}`);
     if ((q.pending || []).length) parts.push(`next: ${q.pending.join(', ')}`);
   }
-  const waiting = (state.serverPending || []).map(p => p.run_name)
-    .filter(n => !(q?.pending || []).includes(n));
-  if (waiting.length) parts.push(`waiting: ${waiting.join(', ')}`);
   if (!parts.length) { el.hidden = true; el.textContent = ''; return; }
   el.hidden = false;
   el.textContent = parts.join(' · ');
@@ -764,26 +743,32 @@ async function refreshLiveDash(runName) {
 
 // the Live Dashboard open state belongs to a run and survives navigation and a
 // page reload: closing it is remembered too
-function loadRunQueue() {
-  try {
-    const data = JSON.parse(localStorage.getItem('qb.run.queue') || '[]');
-    return Array.isArray(data) ? data : [];
-  } catch { return []; }
-}
-function saveRunQueue() {
-  try {
-    if (state.queue.length) localStorage.setItem('qb.run.queue', JSON.stringify(state.queue));
-    else localStorage.removeItem('qb.run.queue');
-  } catch { /* storage unavailable */ }
-}
-function queueEntryLabel(req) {
-  const bits = [req.model];
-  if (req.run_id) bits.push(`run ${req.run_id}`);
-  if (req.note) bits.push(req.note);
-  const benches = Array.isArray(req.benches) && req.benches.length ? req.benches : null;
+function queueItemLabel(item) {
+  const bits = [item.model];
+  if (item.run_id) bits.push(`run ${item.run_id}`);
+  if (item.note) bits.push(item.note);
+  const benches = Array.isArray(item.benches) && item.benches.length ? item.benches : null;
   if (benches && benches.length < 10) bits.push(benches.join(','));
-  if (req.seed) bits.push(`seed ${req.seed}`);
+  if (item.seed) bits.push(`seed ${item.seed}`);
   return bits.join(' · ');
+}
+
+function queueItemState(item) {
+  if (item.state === 'done') {
+    return `done${item.overall_acc == null ? '' : ` · ${Number(item.overall_acc).toFixed(1)}%`}`;
+  }
+  if (item.state === 'failed') return `failed${item.error ? ` · ${item.error}` : ''}`;
+  return item.state || 'queued';
+}
+
+async function loadRunQueue() {
+  try {
+    const data = await api('/api/queue');
+    const next = { active: Boolean(data.active), items: data.items || [] };
+    const changed = JSON.stringify(next) !== JSON.stringify(state.runQueue);
+    state.runQueue = next;
+    if (changed && currentPage() === 'run') renderRunQueue();
+  } catch { /* queue unavailable */ }
 }
 
 const LIVE_DASH_KEY = 'qb.live.dashboard';
@@ -889,6 +874,7 @@ function mountLive(job) {
       saveLiveDash(d.run_name);
       refreshLiveDash(d.run_name);
     }
+    loadRunQueue();
   });
   es.addEventListener('done', ev => {
     const d = JSON.parse(ev.data);
@@ -898,6 +884,7 @@ function mountLive(job) {
     }
     finishLive(d.status);
     es.close();
+    loadRunQueue();
     refreshBusy();
     if (d.status === 'completed') refreshAfter(d.run_name);
   });

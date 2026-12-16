@@ -12,7 +12,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-from webapp import config, jobs, store  # noqa: E402
+from webapp import config, jobs, runqueue, store  # noqa: E402
 from webapp.server import App, Handler, Server  # noqa: E402
 
 
@@ -305,6 +305,47 @@ models:
             self.assertIn("overall", item)
 
 
+class QueueStoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.saved = os.environ.get("QUALITY_BENCH_QUEUE")
+        os.environ["QUALITY_BENCH_QUEUE"] = os.path.join(self.tmp, "queue.json")
+
+    def tearDown(self):
+        if self.saved is None:
+            os.environ.pop("QUALITY_BENCH_QUEUE", None)
+        else:
+            os.environ["QUALITY_BENCH_QUEUE"] = self.saved
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_items_are_persisted_and_private_fields_hidden(self):
+        item = runqueue.add({"model": "m1", "note": "n", "api_key": "secret"})
+        self.assertEqual(item["state"], "queued")
+        saved = runqueue.state()
+        self.assertEqual(len(saved["items"]), 1)
+        self.assertNotIn("request", saved["items"][0])
+        with open(os.environ["QUALITY_BENCH_QUEUE"], encoding="utf-8") as f:
+            raw = f.read()
+        self.assertIn("secret", raw)          # stored on disk, only the public view strips it
+        with self.assertRaises(ValueError):
+            runqueue.add({"note": "no model"})
+
+    def test_running_items_cannot_be_removed_and_clear_keeps_them(self):
+        a = runqueue.add({"model": "a"})
+        b = runqueue.add({"model": "b"})
+        runqueue.update(a["id"], state="running", run_name="a_run")
+        self.assertFalse(runqueue.remove(a["id"]))
+        self.assertEqual([i["id"] for i in runqueue.running_items()], [a["id"]])
+        self.assertTrue(runqueue.remove(b["id"]))
+        self.assertEqual([i["id"] for i in runqueue.state()["items"]], [a["id"]])
+        runqueue.arm(True)
+        self.assertTrue(runqueue.needs_start() is False)   # nothing queued left
+        runqueue.update(a["id"], state="failed")
+        runqueue.finish_batch_if_done()
+        self.assertFalse(runqueue.state()["active"])
+        self.assertEqual(runqueue.clear()["items"], [])
+
+
 class RunScriptTests(unittest.TestCase):
     def test_run_log_is_written_directly_not_through_a_pipe(self):
         # a web-server restart closes the caller's pipe; a tee on stdout would die of
@@ -317,6 +358,8 @@ class RunScriptTests(unittest.TestCase):
         self.assertIn('exec >> "$RUNDIR/run.log" 2>&1', text)
         self.assertIn("tail -n +1 -f", text)
         self.assertIn("MIRROR_PID", text)
+        # never rename a log file held open by tail (broken entry on 9p mounts)
+        self.assertNotIn('mv -f "$LOG_TMP"', text)
 
 
 class ConfigTests(unittest.TestCase):
@@ -390,7 +433,7 @@ class JobTests(unittest.TestCase):
             store.RUNS, store.RESULTS, store.META = saved
             shutil.rmtree(tmp, ignore_errors=True)
 
-    def test_enqueue_while_running_joins_the_same_job(self):
+    def test_step_hook_reports_start_and_done(self):
         tmp = tempfile.mkdtemp()
         saved = store.RUNS, store.RESULTS, store.META
         store.RUNS = os.path.join(tmp, "runs")
@@ -398,24 +441,23 @@ class JobTests(unittest.TestCase):
         store.META = os.path.join(tmp, "meta")
         try:
             manager = jobs.JobManager(poll_interval=0.1)
+            calls = []
+
+            def hook(phase, step, **info):
+                calls.append((phase, step["run_name"], info.get("returncode")))
 
             def step(name):
                 return {"run_name": name, "model": name, "note": "",
-                        "command": [sys.executable, "-c", "import time; time.sleep(0.4)"],
+                        "command": [sys.executable, "-c", "print('hi')"],
                         "env": dict(os.environ), "cwd": store.HERE,
                         "benches": ["gsm8k"]}
 
-            job = manager.start_steps([step("a")], mode="run", kind="run")
-            self.assertIsNone(manager.enqueue([step("b"), step("c")]))
-            self.assertEqual([p["run_name"] for p in manager.pending_public()], ["b", "c"])
-            self.assertTrue(manager.remove_pending("c"))
-            self.assertEqual([p["run_name"] for p in manager.pending_public()], ["b"])
+            job = manager.start_steps([step("a"), step("b")], mode="run", kind="run",
+                                      step_hook=hook, auto_score=False)
             job.thread.join(30)
             self.assertEqual(job.status, "completed")
-            self.assertEqual([r["run_name"] for r in job.step_results], ["a", "b"])
-            self.assertEqual(job.run_name, "b")
-            steps = [e["run_name"] for e in job.events if e["type"] == "step"]
-            self.assertEqual(steps, ["a", "b"])
+            self.assertEqual(calls, [("start", "a", None), ("done", "a", 0),
+                                     ("start", "b", None), ("done", "b", 0)])
             self.assertEqual(job.queue_public()["done"], ["a", "b"])
         finally:
             store.RUNS, store.RESULTS, store.META = saved
@@ -451,6 +493,8 @@ class HttpTests(unittest.TestCase):
         cls.tmp = tempfile.mkdtemp()
         cls._saved_lock = os.environ.get("QUALITY_BENCH_LOCK")
         os.environ["QUALITY_BENCH_LOCK"] = os.path.join(cls.tmp, ".lock")
+        cls._saved_queue = os.environ.get("QUALITY_BENCH_QUEUE")
+        os.environ["QUALITY_BENCH_QUEUE"] = os.path.join(cls.tmp, "queue.json")
         cls.app = App(port=0, swap_config=os.path.join(HERE, "nonexistent.yml"))
         cls.server = Server(("127.0.0.1", 0), Handler)
         cls.server.app = cls.app
@@ -466,6 +510,10 @@ class HttpTests(unittest.TestCase):
             os.environ.pop("QUALITY_BENCH_LOCK", None)
         else:
             os.environ["QUALITY_BENCH_LOCK"] = cls._saved_lock
+        if cls._saved_queue is None:
+            os.environ.pop("QUALITY_BENCH_QUEUE", None)
+        else:
+            os.environ["QUALITY_BENCH_QUEUE"] = cls._saved_queue
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def get(self, path):
@@ -545,32 +593,60 @@ class HttpTests(unittest.TestCase):
         _, dash = self.get("/api/dashboard")
         self.assertIn("candidates", dash)
         self.assertEqual(dash["runs"], [])
+        _, queue = self.get("/api/queue")
+        self.assertIn("active", queue)
+        self.assertIsInstance(queue["items"], list)
+        _, removed = self.post("/api/queue/remove", {"id": "nope"})
+        self.assertFalse(removed["removed"])
 
-    def test_queue_runs_steps_in_one_job(self):
+    def test_queue_persists_on_the_backend_and_runs_the_batch(self):
+        self.post("/api/queue/clear", {})
+        _, added = self.post("/api/queue/add", {"run": {
+            "model": "__no_such_model__", "run_id": "q1", "benches": ["gsm8k"]}})
+        self.assertEqual(added["item"]["state"], "queued")
+        self.assertNotIn("request", added["item"])
+        self.post("/api/queue/add", {"run": {"model": "__no_such_model__", "run_id": "q2"}})
+        self.post("/api/queue/add", {"run": {"model": "__no_such_model__", "run_id": "q1"}})
+        _, queue = self.get("/api/queue")
+        self.assertEqual([i["state"] for i in queue["items"]], ["queued"] * 3)
+        self.assertFalse(queue["active"])
         before = len(self.app.jobs.jobs)
-        _, job = self.post("/api/queue", {"runs": [
-            {"model": "__no_such_model__", "run_id": "q1", "benches": ["gsm8k"]},
-            {"model": "__no_such_model__", "run_id": "q2", "benches": ["gsm8k"]},
-            {"model": "__no_such_model__", "run_id": "q1", "benches": ["gsm8k"]},
-        ]})
-        self.assertEqual(len(self.app.jobs.jobs), before + 1)
+        _, job = self.post("/api/queue/start", {})
         self.assertTrue(job.get("started"))
+        self.assertEqual(len(self.app.jobs.jobs), before + 1)
         self.assertEqual(job["queue"]["total"], 3)
         self.assertEqual(job["queue"]["index"], 1)
         self.assertTrue(job["run_name"].endswith("__no_such_model___q1"))
         self.app.jobs.jobs[job["job_id"]].thread.join(90)
-        final = self.app.jobs.jobs[job["job_id"]].public()
-        self.assertEqual(final["status"], "failed")     # bogus model -> preflight fails
-        self.assertEqual(len(final["result"]["runs"]), 3)
-        self.assertEqual(final["queue"]["done"], [
-            "__no_such_model___q1", "__no_such_model___q2", "__no_such_model___q1-2"])
-        with self.assertRaises(urllib.error.HTTPError) as ctx:
-            self.post("/api/queue", {"runs": []})
-        self.assertEqual(ctx.exception.code, 400)
         _, queue = self.get("/api/queue")
-        self.assertIn("pending", queue)
-        _, removed = self.post("/api/queue/remove", {"run_name": "nope"})
-        self.assertFalse(removed["removed"])
+        self.assertEqual([i["state"] for i in queue["items"]], ["failed"] * 3)
+        self.assertTrue(all(i["error"] for i in queue["items"]))
+        self.assertFalse(queue["active"])
+        first_id = queue["items"][0]["id"]
+        _, removed = self.post("/api/queue/remove", {"id": first_id})
+        self.assertTrue(removed["removed"])
+        self.assertEqual(len(removed["items"]), 2)
+        _, cleared = self.post("/api/queue/clear", {})
+        self.assertEqual(cleared["items"], [])
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.post("/api/queue/start", {})
+        self.assertEqual(ctx.exception.code, 400)
+
+    def test_queue_worker_starts_an_armed_queue_when_idle(self):
+        self.post("/api/queue/clear", {})
+        _, added = self.post("/api/queue/add", {"run": {
+            "model": "__no_such_model__", "run_id": "w1"}})
+        self.post("/api/queue/add", {"run": {"model": "__no_such_model__", "run_id": "w2"}})
+        runqueue.arm(True)
+        job = self.app.queue_tick()
+        self.assertIsNotNone(job)
+        self.assertEqual(job.queue_public()["total"], 2)
+        job.thread.join(90)
+        _, queue = self.get("/api/queue")
+        self.assertEqual([i["state"] for i in queue["items"]], ["failed", "failed"])
+        self.assertFalse(queue["active"])
+        self.assertIsNone(self.app.queue_tick())
+        self.post("/api/queue/clear", {})
 
     def test_validation_errors(self):
         with self.assertRaises(urllib.error.HTTPError) as ctx:

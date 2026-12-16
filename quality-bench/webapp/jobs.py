@@ -94,7 +94,8 @@ def release_lock(path):
 
 
 class Job:
-    def __init__(self, job_id, steps, mode, kind="raw", max_events=4000):
+    def __init__(self, job_id, steps, mode, kind="raw", max_events=4000,
+                 step_hook=None, auto_score=False):
         self.job_id = job_id
         self.steps = steps
         first = steps[0]
@@ -113,6 +114,8 @@ class Job:
         self.returncode = None
         self.step_index = 0
         self.step_results = []
+        self.step_hook = step_hook
+        self.auto_score = auto_score
         self.progress = {"bench": "", "index": 0, "total": 0}
         self.questions = {"overall": {"answered": 0, "total": 0, "percent": 0.0},
                           "current": None, "index": 0, "of": 0}
@@ -159,7 +162,6 @@ class JobManager:
     def __init__(self, max_events=4000, poll_interval=2.0):
         self.jobs = {}
         self.active = None
-        self.pending = []            # queued steps waiting for the active run
         self.lock = threading.Lock()
         self.poll_interval = poll_interval
         self.max_events = max_events
@@ -174,13 +176,15 @@ class JobManager:
         return self.start_steps([step], mode=mode, kind="run" if mode == "run" else "raw",
                                 lock=lock, on_done=on_done)
 
-    def start_steps(self, steps, mode="run", kind="raw", lock=False, on_done=None):
+    def start_steps(self, steps, mode="run", kind="raw", lock=False, on_done=None,
+                    step_hook=None, auto_score=False):
         with self.lock:
             if self.active:
                 job = self.jobs.get(self.active)
                 raise JobBusy({"client": "web", "run_name": job.run_name,
                                "pid": os.getpid(), "host": socket.gethostname()})
-            job = Job(self._new_id(), steps, mode, kind=kind, max_events=self.max_events)
+            job = Job(self._new_id(), steps, mode, kind=kind, max_events=self.max_events,
+                      step_hook=step_hook, auto_score=auto_score)
             self.jobs[job.job_id] = job
             self.active = job.job_id
             if lock:
@@ -199,17 +203,10 @@ class JobManager:
                 threading.Thread(target=self._monitor_questions, args=(job,),
                                  daemon=True, name=f"questions-{job.job_id}").start()
             try:
-                idx = 0
-                while not job.cancel_event.is_set():
-                    if idx >= len(job.steps):
-                        # steps queued while this job was running join it here
-                        extra = self._take_pending() if kind == "run" else None
-                        if not extra:
-                            break
-                        job.steps.append(extra)
-                    step = job.steps[idx]
-                    idx += 1
-                    job.step_index = idx
+                for idx, step in enumerate(job.steps):
+                    if job.cancel_event.is_set():
+                        break
+                    job.step_index = idx + 1
                     job.run_name = step["run_name"]
                     job.command = step["command"]
                     job.env = step["env"]
@@ -219,6 +216,7 @@ class JobManager:
                     job.emit("step", {"run_name": job.run_name, "index": job.step_index,
                                       "total": len(job.steps),
                                       "queue": job.queue_public()})
+                    self._hook(job, "start", step)
                     job.emit("log", {"message": "$ " + " ".join(job.command)})
                     if kind == "run":
                         job.questions = self._questions_payload(job)
@@ -226,10 +224,16 @@ class JobManager:
                     rc = self._execute(job)
                     job.returncode = rc
                     job.step_results.append({"run_name": job.run_name, "returncode": rc})
+                    if kind == "run" and not job.cancel_event.is_set() \
+                            and (len(job.steps) > 1 or job.auto_score) and rc == 0:
+                        self._auto_score(job)
+                    overall = None
+                    if kind == "run":
+                        results = store.read_results(job.run_name)
+                        overall = (results.get("overall") or {}).get("acc")
+                    self._hook(job, "done", step, returncode=rc, overall_acc=overall)
                     if job.cancel_event.is_set():
                         break
-                    if kind == "run" and (len(job.steps) > 1 or self._has_pending()) and rc == 0:
-                        self._auto_score(job)
                 if job.cancel_event.is_set():
                     job.status = "cancelled"
                 else:
@@ -268,71 +272,19 @@ class JobManager:
                                   "returncode": job.returncode,
                                   "result": job.result, "error": job.error,
                                   "queue": job.queue_public()})
-                self._continue_queue(job, kind)
 
         job.thread = threading.Thread(target=work, daemon=True,
                                       name=f"{mode}-{job.job_id}")
         job.thread.start()
         return job
 
-    def _take_pending(self):
-        with self.lock:
-            if self.pending:
-                return self.pending.pop(0)
-        return None
-
-    def _has_pending(self):
-        with self.lock:
-            return bool(self.pending)
-
-    def pending_public(self):
-        with self.lock:
-            return [{"run_name": s["run_name"], "model": s.get("model", ""),
-                     "note": s.get("note", "")} for s in self.pending]
-
-    def enqueue(self, steps):
-        """Queue run steps: start now when idle, else wait for the active job."""
-        with self.lock:
-            busy = bool(self.active)
-            if busy:
-                self.pending.extend(steps)
-                return None
-        try:
-            job = self.start_steps(steps, mode="run", kind="run", lock=True)
-        except JobBusy:
-            raise
-        return job
-
-    def remove_pending(self, run_name):
-        removed = False
-        with self.lock:
-            before = len(self.pending)
-            self.pending = [s for s in self.pending if s["run_name"] != run_name]
-            removed = len(self.pending) != before
-            job = self.jobs.get(self.active) if self.active else None
-        if not removed and job is not None and job.kind == "run":
-            with self.lock:
-                for i, s in enumerate(job.steps):
-                    if s["run_name"] == run_name and i >= job.step_index:
-                        del job.steps[i]
-                        removed = True
-                        break
-        return removed
-
-    def _continue_queue(self, job, kind):
-        """Start the next queued batch when a job ends (e.g. after a score job)."""
-        if kind != "run" or job.cancel_event.is_set():
+    def _hook(self, job, phase, step, **info):
+        if job.step_hook is None:
             return
-        with self.lock:
-            if self.active is not None or not self.pending:
-                return
-            steps = list(self.pending)
-            self.pending.clear()
         try:
-            self.start_steps(steps, mode="run", kind="run", lock=True)
-        except JobBusy:
-            with self.lock:
-                self.pending = steps + self.pending
+            job.step_hook(phase, step, **info)
+        except Exception as exc:      # a hook must never kill the job
+            job.emit("log", {"message": f"!! hook failed: {type(exc).__name__}: {exc}"})
 
     def _execute(self, job):
         proc = subprocess.Popen(job.command, cwd=job.cwd, env=job.env,
@@ -437,9 +389,6 @@ class JobManager:
         if not job:
             return False
         job.cancel_event.set()
-        if job.kind == "run":
-            with self.lock:
-                self.pending.clear()
         return True
 
     def recent(self):

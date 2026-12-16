@@ -63,23 +63,25 @@ One form in three groups plus an advanced panel, mirroring `run.sh`:
 - **Advanced** — SSH target for the GGUF lookup and the skip-lookup flag.
 
 **Run queue.** Next to **Run** there is **Add to Queue**: it stores the current form
-(model, run id, note, seed, benches, endpoint, …) as a queue entry. The *Run queue* card
-below the form lists the entries (local ones from `localStorage` `qb.run.queue` plus
-`queued on server` entries still waiting in `/api/active.pending`), each removable with
-✕, and has *Clear queue*. **Run** with a non-empty queue starts the whole queue
-(`POST /api/queue`); with an empty queue it starts the model from the form as before.
+(model, run id, note, seed, benches, endpoint, …) as an item of the **server-side
+queue** (`POST /api/queue/add`, persisted in `quality-bench/.run-queue.json`). The *Run
+queue* card below the form is rendered from `GET /api/queue` (polled with the 3 s busy
+tick and refreshed on every queue step), so the queue survives a page refresh, a
+navigation and a `web.py` restart. Each row shows the model/settings, a state badge
+(`queued`, `running`, `done · 94.1%`, `failed · exit code 2`) and a ✕ for anything not
+currently running; *Clear queue* empties it. The Run button shows `Run queue (N)` when
+items are waiting.
 
-A queue executes as **one continuous job**: the steps run one after another (same SSE
-stream, progress bars and log restart for the next model), and after every run that
-finishes successfully `score.py <run>` is executed automatically so the queued models
-are fully evaluated without anyone at the keyboard. Entries can also be added **while a
-run is already going** — they go to `pending`, and the active job picks them up as soon
-as its current model finishes (or, if a non-run job was active, the next queued job is
-started by the server automatically and the Run page re-attaches to it). The live panel
-shows `queue i/N · done: … · next: …` and the waiting entries. Everything is stateless
-across navigation and reload: the local queue lives in `localStorage`, server-side
-pending in `/api/active`, and the Live Dashboard history of the queue's runs in
-`qb.live.dashRuns`.
+**Run** with queued items calls `POST /api/queue/start`: the queue is armed and, when
+idle, all queued items start as **one continuous job** — the steps run one after another
+(same SSE stream, progress bars and log restart for the next model), and after every
+run that finishes successfully `score.py <run>` is executed automatically so the queued
+models are fully evaluated without anyone at the keyboard. If another job or a CLI run
+is busy, `start` only arms the queue (`started: false`); a server worker checks every
+2 s and starts the batch as soon as the bench is free — so entries added **while a run
+is going** (or left armed over a restart) are picked up automatically and the Run page
+re-attaches to the new job. The live panel keeps `queue i/N · done: … · next: …`, and
+the Live Dashboard history of the queue's runs lives in `qb.live.dashRuns`.
 
 `Preview` shows the resolved command, run name and public environment without
 starting anything. `Run` starts the job and replaces the page bottom with the live

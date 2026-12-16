@@ -33,6 +33,7 @@ def main():
               allow_remote=args.allow_remote, max_sse_clients=args.max_sse_clients,
               max_body=args.max_body_bytes, ui_settings=args.ui_settings,
               swap_config=args.swap_config)
+    app.start_queue_worker()
     Handler.timeout = 60
     server = Server((args.host, args.port), Handler)
     server.app = app
