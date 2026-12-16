@@ -230,6 +230,18 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
   padding: 56px 16px; overflow: auto;
 }
 .modal-card { width: min(620px, 100%); margin: 0; }
+/* CLI output modal: resizable, fixed-width text scrolls instead of wrapping */
+.modal-card.modal-resizable {
+  flex: 0 0 auto; width: min(1100px, calc(100vw - 32px)); height: min(70vh, 680px);
+  min-width: 420px; min-height: 240px; max-width: none; max-height: none;
+  display: flex; flex-direction: column; resize: both; overflow: hidden;
+}
+.modal-resizable .card-head { flex: none; }
+.modal-resizable .modal-actions { flex: none; }
+.modal-resizable .modal-output {
+  flex: 1 1 auto; min-height: 0; max-height: none; margin: 0;
+  white-space: pre; overflow: auto; word-break: normal;
+}
 .modal-card textarea { min-height: 220px; font-family: var(--mono); font-size: 12px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .config-editor { min-height: 300px; font-family: var(--mono); font-size: 12px; }
@@ -267,3 +279,13 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .data-table th.dt-dragging { opacity: .45; }
 .data-table th.dt-drop-before { box-shadow: inset 3px 0 0 var(--primary); }
 .data-table th.dt-drop-after { box-shadow: inset -3px 0 0 var(--primary); }
+
+/* disabled action buttons while a job or run is executing */
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn[disabled]:hover { background: #fff; }
+.btn-primary[disabled]:hover { background: var(--primary); }
+
+/* run queue list on the Run page */
+.queue-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.queue-row:last-child { border-bottom: 0; }
+.queue-label { flex: 1 1 auto; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

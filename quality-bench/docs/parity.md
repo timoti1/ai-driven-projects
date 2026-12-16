@@ -8,7 +8,7 @@ files, producing the same artifacts. The right column is what the web does inter
 | Run a model | `./run.sh MODEL [RUN_ID] [NOTE] [SEED]` | Run page → Run (`POST /api/runs`) |
 | Run a bench subset | `BENCH_ORDER=gsm8k,math ./run.sh MODEL` | Run page → Bench chips |
 | Continue an interrupted run | `RESUME=1 ./run.sh MODEL RUN_ID` | Run page → RESUME checkbox, or the **Resume run** button on a parked partial run |
-| Read the run output later | `cat runs/<RUN>/run.log` | Log pane (live) and Run detail → Run log |
+| Read the run output later | `cat runs/<RUN>/run.log` | Log pane (live) and Run detail → Run log. Resumed runs append to the same file |
 | Local endpoint | `BENCH_HOST/PORT/SCHEME` | Run page → Endpoint fields |
 | Hosted endpoint | `BENCH_PATH_PREFIX=/api BENCH_API_KEY_ENV=…` | Run page → Path prefix / API key env var |
 | Context override | `BENCH_CTX=32768 ./run.sh …` | Run page → Context window (auto-filled from `/v1/models`) |

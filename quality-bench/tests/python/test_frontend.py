@@ -66,10 +66,59 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("value: r => r.overall_acc ?? null", block)
         self.assertIn("value: r => r.time_s ?? null", block)
 
+    def test_job_starting_buttons_need_an_idle_server(self):
+        # every control that starts a job carries data-needs-idle so it can be
+        # disabled while a run or job is executing
+        for marker in ('id="live-score" data-needs-idle',
+                       'id="live-resume" data-needs-idle',
+                       'id="verify-go" data-needs-idle',
+                       'id="resume-go" data-needs-idle',
+                       'id="clean-archive" data-needs-idle',
+                       'id="clean-purge" data-needs-idle',
+                       'data-prepare="prepare.py" data-needs-idle',
+                       'id="verify" data-needs-idle',
+                       'id="score" data-needs-idle',
+                       'id="resume-run" data-needs-idle',
+                       'data-resume="${esc(r.run_name)}" data-needs-idle'):
+            self.assertIn(marker, self.js, marker)
+        body = self.js[self.js.index("function applyBusyButtons()"):]
+        body = body[:body.index("\n}\n") + 3]
+        self.assertIn("btn.disabled = busy", body)
+
+    def test_auto_model_refresh_is_silent(self):
+        block = self.js[self.js.index("async function refreshModels"):]
+        block = block[:block.index("\n}\n") + 3]
+        self.assertIn("async function refreshModels(endpoint, manual = false)", block)
+        self.assertIn("if (manual) toast(", block)
+        self.assertIn("state.modelsKey === key", block)
+        self.assertIn("refreshModels(endpointFromForm(), true)", self.js)
+        api = self.js[self.js.index("async function api("):]
+        api = api[:api.index("\n}\n") + 3]
+        self.assertIn("res.status === 403", api)
+        self.assertIn("return api(path, opts, true)", api)
+
+    def test_route_reattaches_the_live_panel(self):
+        # leaving and returning to the Run page must re-attach by itself
+        route = self.js[self.js.index("async function route()"):self.js.index("function notFound()")]
+        self.assertIn("detachLive()", route)
+        self.assertIn("reattachJob(seq)", route)
+        self.assertIn("++state.routeSeq", route)
+        body = self.js[self.js.index("async function reattachJob(seq)"):]
+        body = body[:body.index("\n}\n") + 3]
+        self.assertNotIn("act.recent", body)
+        # the live components are mounted on the Run page only
+        self.assertIn("if (page !== 'run')", body)
+        self.assertIn("ensureLivePanel();\n      return mountLive(job)", body)
+
     def test_styles_are_the_shared_design_tokens(self):
         for token in ("--primary:#2563eb", "--radius:12px", "--sidebar:240px",
                       "Inter", "Manrope", "dt-toolbar"):
             self.assertIn(token, self.css)
+        # the CLI-output modal is resizable and keeps fixed-width tables unwrapped
+        for token in ("resize: both", "white-space: pre;", ".modal-resizable"):
+            self.assertIn(token, self.css)
+        self.assertIn('class="modal-output"', self.js)
+        self.assertIn('class="card modal-card modal-resizable"', self.js)
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_app_boots_and_every_route_renders(self):

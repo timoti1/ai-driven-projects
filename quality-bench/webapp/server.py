@@ -14,6 +14,19 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import compare
 from webapp import config, jobs, store
 
+
+def assets_hash():
+    """Short fingerprint of the static files: a tab can tell when the UI changed."""
+    import hashlib
+    digest = hashlib.sha1()
+    for root, _dirs, files in sorted(os.walk(STATIC)):
+        for name in sorted(files):
+            path = os.path.join(root, name)
+            st = os.stat(path)
+            rel = os.path.relpath(path, STATIC)
+            digest.update(f"{rel}:{st.st_mtime_ns}:{st.st_size}\n".encode())
+    return digest.hexdigest()[:12]
+
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 TERMINAL_STATUS = ("completed", "failed", "cancelled")
 
@@ -268,6 +281,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self._plan(self._body()))
         if method == "POST" and parts == ["api", "runs"]:
             return self._start_run(self._body())
+        if method == "POST" and parts == ["api", "queue"]:
+            return self._start_queue(self._body())
+        if method == "GET" and parts == ["api", "queue"]:
+            return self._send(200, {"pending": self.app.jobs.pending_public(),
+                                    "active": self.app.jobs.active_job().public()
+                                    if self.app.jobs.active_job() else None})
+        if method == "POST" and parts == ["api", "queue", "remove"]:
+            return self._send(200, self._queue_remove(self._body()))
         if method == "GET" and parts == ["api", "jobs"]:
             return self._send(200, {"jobs": self.app.jobs.recent()})
         if method == "GET" and len(parts) == 4 and parts[:2] == ["api", "jobs"] \
@@ -284,9 +305,19 @@ class Handler(BaseHTTPRequestHandler):
                 else self._error(404, "not_found", "job not found")
         if method == "GET" and parts == ["api", "active"]:
             active = self._active_run()
+            job = self.app.jobs.active_job()
+            if job is not None and job.status not in ("queued", "running"):
+                job = None
+            job_public = None if job is None else {
+                "job_id": job.job_id, "mode": job.mode,
+                "run_name": job.run_name, "status": job.status,
+                "queue": job.queue_public()}
             return self._send(200, {"run": active,
                                     "recent": None if active
-                                    else store.recent_partial_run()})
+                                    else store.recent_partial_run(),
+                                    "job": job_public,
+                                    "pending": self.app.jobs.pending_public(),
+                                    "busy": bool(active or job_public)})
         if method == "GET" and len(parts) == 4 and parts[:2] == ["api", "runs"] \
                 and parts[3] == "progress":
             return self._send(200, self._run_progress(parts[2]))
@@ -305,9 +336,12 @@ class Handler(BaseHTTPRequestHandler):
                 name, bench=q.get("bench"),
                 limit=min(int(q.get("limit") or 300), 5000)))
         if method == "GET" and parts == ["api", "runs"]:
-            return self._send(200, {"runs": store.list_runs(
-                q=q.get("q"), status=q.get("status"), model=q.get("model"),
-                scored=_bool(q.get("scored")))})
+            runs = store.list_runs(q=q.get("q"), status=q.get("status"),
+                                   model=q.get("model"), scored=_bool(q.get("scored")))
+            active = store.active_run()
+            for row in runs:
+                row["active"] = bool(active and active["run_name"] == row["run_name"])
+            return self._send(200, {"runs": runs})
         if parts[:2] == ["api", "runs"]:
             return self._run_api(method, parts, q)
         if method == "GET" and parts == ["api", "compare"]:
@@ -358,6 +392,7 @@ class Handler(BaseHTTPRequestHandler):
         active = [j for j in self.app.jobs.jobs.values() if j.status == "running"]
         return {"status": "ok", "version": "0.1.0",
                 "python": sys.version.split()[0], "root": store.HERE,
+                "assets": assets_hash(),
                 "uptime_s": round(time.time() - self.app.started, 1),
                 "runs": len(store.known_runs()),
                 "scored": len([n for n in store.known_runs()
@@ -417,14 +452,68 @@ class Handler(BaseHTTPRequestHandler):
         return {**job.public(),
                 "events_url": f"/api/jobs/{job.job_id}/events"}
 
-    def _start_run(self, body):
-        cmd, run_name = self.app.run_command(body)
-        env = self.app.run_env(body)
+    def _build_step(self, req, used):
+        """One run request -> a run.sh step with a unique run name inside a batch."""
+        cmd, run_name = self.app.run_command(req)
+        model = str(req.get("model") or "").strip()
+        run_id = cmd[3]
+        suffix = 2
+        while run_name in used:
+            run_id = f"{run_id}-{suffix}"
+            run_name, _ = store.resolve_run(model, run_id)
+            cmd = cmd[:3] + [run_id] + cmd[4:]
+            suffix += 1
+        used.add(run_name)
+        env = self.app.run_env(req)
         order = env.get("BENCH_ORDER") or ""
         benches = [b for b in order.split(",") if b in store.BENCH_KEYS] if order \
             else list(store.BENCH_KEYS)
-        return self._send(202, self._start("run", run_name, cmd, env, lock=True,
-                                           benches=benches or list(store.BENCH_KEYS)))
+        return {"run_name": run_name, "model": model, "command": cmd, "env": env,
+                "cwd": store.HERE, "benches": benches or list(store.BENCH_KEYS)}
+
+    def _ensure_no_external_run(self):
+        """A run.sh started outside the web server holds no lock file: refuse to start."""
+        if self.app.jobs.active_job() is not None:
+            return
+        if jobs.lock_path() != os.path.join(store.HERE, jobs.BENCH_LOCK):
+            return          # tests use their own lock directory
+        run = store.active_run()
+        if run:
+            raise jobs.JobBusy({"client": "cli", "run_name": run["run_name"],
+                                "host": "local"})
+
+    def _start_run(self, body):
+        step = self._build_step(body, set())
+        self._ensure_no_external_run()
+        job = self.app.jobs.start_steps([step], mode="run", kind="run", lock=True)
+        return self._send(202, {**job.public(),
+                                "events_url": f"/api/jobs/{job.job_id}/events"})
+
+    def _start_queue(self, body):
+        runs = body.get("runs")
+        if not isinstance(runs, list) or not runs:
+            raise ValueError("runs must be a non-empty list of run requests")
+        if len(runs) > 50:
+            raise ValueError("queue is limited to 50 runs")
+        for req in runs:
+            if not isinstance(req, dict):
+                raise ValueError("each queue entry must be an object")
+        used = set()
+        steps = [self._build_step(req, used) for req in runs]
+        self._ensure_no_external_run()
+        job = self.app.jobs.enqueue(steps)
+        if job is not None:
+            return self._send(202, {**job.public(), "started": True,
+                                    "events_url": f"/api/jobs/{job.job_id}/events"})
+        return self._send(202, {"started": False, "job": None,
+                                "pending": self.app.jobs.pending_public()})
+
+    def _queue_remove(self, body):
+        run_name = str(body.get("run_name") or "").strip()
+        if not run_name:
+            raise ValueError("run_name is required")
+        removed = self.app.jobs.remove_pending(run_name)
+        return {"removed": removed, "pending": self.app.jobs.pending_public()}
 
     def _score(self, body):
         run_name = str(body.get("run_name") or body.get("model") or "").strip()
@@ -543,6 +632,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"run_name": name, "bench": bench, "rows": rows,
                                     "total": total, "label": store.BENCH_LABEL[bench]})
         entry = store.run_detail(name)
+        active = store.active_run()
+        entry["active"] = bool(active and active["run_name"] == name)
         if len(parts) == 4 and parts[3] == "answers":
             bench = parts[2]
             run_dir = os.path.join(store.RUNS, name)
@@ -617,6 +708,7 @@ class Handler(BaseHTTPRequestHandler):
             body = f.read()
         if os.path.basename(target) == "index.html":
             body = body.replace(b"__QB_TOKEN__", self.app.token.encode())
+            body = body.replace(b"__QB_ASSETS__", assets_hash().encode())
         self._send(200, body, ctype, {
             "Cache-Control": "no-store",
             "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; "

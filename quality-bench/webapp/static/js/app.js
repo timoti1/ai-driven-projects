@@ -2,10 +2,12 @@ import { formatContext, formatElapsed, formatSeconds, formatWhen, shortModel, st
 import { DataTable, escapeHtml as esc, formatNumber as num } from './table.js';
 import { PALETTE, attachLineHover, barChartSvg, lineChartSvg } from './charts.js';
 
-const TOKEN = document.querySelector('meta[name="qb-token"]')?.content || '';
+let TOKEN = document.querySelector('meta[name="qb-token"]')?.content || '';
+const ASSETS = document.querySelector('meta[name="qb-assets"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
 const state = { config: null, benches: [], uiSettings: { version: 1, tables: {} },
-  defaults: {}, models: [], job: null, es: null };
+  defaults: {}, models: [], job: null, es: null, routeSeq: 0, liveDash: false,
+  selectedBenches: null, queue: [], serverPending: [], queueRuns: [] };
 
 // ---- preferences -----------------------------------------------------------
 function tablePrefs(key, defaults) {
@@ -44,14 +46,119 @@ function table(key, options) {
 }
 
 // ---- plumbing --------------------------------------------------------------
-async function api(path, opts = {}) {
+// a tab left open across a server restart holds a stale token: fetch the new
+// one from /api/session and retry the request once instead of failing
+async function refreshToken() {
+  try {
+    const res = await fetch('/api/session');
+    if (res.ok) {
+      const data = await res.json();
+      if (data.token) TOKEN = data.token;
+    }
+  } catch { /* server unreachable */ }
+  return TOKEN;
+}
+
+async function api(path, opts = {}, retried = false) {
+  const method = opts.method || 'GET';
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-  if ((opts.method || 'GET') !== 'GET') headers['X-Quality-Bench-Token'] = TOKEN;
+  if (method !== 'GET') headers['X-Quality-Bench-Token'] = TOKEN;
   const res = await fetch(path, { ...opts, headers });
   const ctype = res.headers.get('content-type') || '';
   const data = ctype.includes('json') ? await res.json() : await res.text();
+  if (res.status === 403 && !retried && method !== 'GET' && path !== '/api/session') {
+    const before = TOKEN;
+    await refreshToken();
+    if (TOKEN && TOKEN !== before) return api(path, opts, true);
+  }
   if (!res.ok) throw new Error(data?.error?.message || data || res.statusText);
   return data;
+}
+
+// one job/run at a time: buttons marked data-needs-idle are enabled only when idle
+function applyBusyButtons() {
+  const busy = Boolean(state.busy);
+  document.querySelectorAll('[data-needs-idle]').forEach((btn) => {
+    if (btn.dataset.idleTitle === undefined) btn.dataset.idleTitle = btn.getAttribute('title') || '';
+    btn.disabled = busy;
+    const base = btn.dataset.idleTitle;
+    if (busy) btn.title = 'a job or run is executing — wait until it finishes';
+    else if (base) btn.title = base;
+    else btn.removeAttribute('title');
+  });
+}
+
+function applyBusyState(info) {
+  state.busy = Boolean(info?.busy);
+  state.activeRun = info?.run?.run_name || null;
+  state.activeJob = info?.job || null;
+  applyBusyButtons();
+}
+
+function pendingFromActive(act) {
+  const out = [];
+  const seen = new Set();
+  const add = (item) => {
+    const name = typeof item === 'string' ? item : item?.run_name;
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    out.push(typeof item === 'string' ? { run_name: name, model: '', note: '' } : item);
+  };
+  for (const item of (act?.job?.queue?.pending || [])) add(item);
+  for (const item of (act?.pending || [])) add(item);
+  return out;
+}
+
+async function refreshBusy() {
+  try {
+    const act = await api('/api/active');
+    applyBusyState(act);
+    state.serverPending = pendingFromActive(act);
+    if (currentPage() === 'run') {
+      renderRunQueue();
+      applyQueueInfo(act.job?.queue);
+      if (act.job && act.job.mode === 'run'
+          && (!state.job || state.job.job_id !== act.job.job_id)) {
+        // a queued batch started on the server after the previous job ended
+        try {
+          const job = await api(`/api/jobs/${encodeURIComponent(act.job.job_id)}`);
+          if (job && job.job_id === act.job.job_id && (job.status === 'queued' || job.status === 'running')) {
+            ensureLivePanel();
+            mountLive(job);
+          }
+        } catch { /* job gone */ }
+      }
+    } else {
+      const chip = $('#active-job');
+      if (chip) {
+        const running = act.job || (act.run ? { mode: 'run', run_name: act.run.run_name } : null);
+        chip.hidden = !running;
+        if (running) chip.textContent = `${running.mode} ${running.run_name}`;
+      }
+    }
+  } catch { /* active scan unavailable */ }
+  checkAssetsVersion();
+}
+
+// static files can change while a tab stays open (hash navigation loads nothing):
+// the server fingerprints them, so the tab can offer a reload
+async function checkAssetsVersion() {
+  if (!ASSETS) return;
+  try {
+    const health = await api('/api/health');
+    if (!health?.assets || health.assets === ASSETS) return;
+    if (document.getElementById('assets-hint')) return;
+    const host = document.querySelector('.topbar-actions');
+    if (!host) return;
+    const btn = document.createElement('button');
+    btn.id = 'assets-hint';
+    btn.className = 'btn btn-sm';
+    btn.type = 'button';
+    btn.textContent = 'UI updated — reload';
+    btn.title = 'The web files changed since this page was loaded';
+    btn.onclick = () => location.reload();
+    host.appendChild(btn);
+  } catch { /* health unavailable */ }
 }
 
 function toast(msg, bad = false) {
@@ -113,31 +220,45 @@ function openModal(title, bodyHtml) {
   closeModal();
   const wrap = document.createElement('div');
   wrap.className = 'modal-backdrop';
-  wrap.innerHTML = `<div class="card modal-card">
+  wrap.innerHTML = `<div class="card modal-card modal-resizable">
     <div class="card-head"><h2 style="margin:0">${esc(title)}</h2>
       <button class="btn btn-sm" type="button" data-close aria-label="Close">✕</button></div>
-    <pre>${esc(bodyHtml)}</pre>
+    <pre class="modal-output">${esc(bodyHtml)}</pre>
     <div class="modal-actions"><button class="btn btn-sm" type="button" data-close>Close</button></div></div>`;
   document.body.appendChild(wrap);
   wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-close]')) closeModal(); });
 }
 
-async function refreshModels(endpoint) {
+function applyModelList(data) {
+  state.models = data.models || [];
+  const select = $('#f-model');
+  if (select) {
+    const current = select.value === '__custom__' ? $('#f-model-custom')?.value || '' : select.value;
+    select.outerHTML = modelSelect(current);
+    wireModelSelect();
+  }
+  const ctx = (data.models || []).find(m => m.id === ($('#f-model')?.value))?.context_length;
+  if (ctx && $('#f-ctx') && !$('#f-ctx').value) $('#f-ctx').value = ctx;
+}
+
+// automatic refresh on entering the Run page is silent (the inference server may be
+// busy with a benchmark run); only the explicit Refresh models button reports errors
+async function refreshModels(endpoint, manual = false) {
+  const key = JSON.stringify(endpoint || {});
+  if (!manual && state.modelsKey === key && Date.now() - (state.modelsAt || 0) < 60000) {
+    applyModelList({ models: state.models });
+    return { models: state.models, ok: true, cached: true };
+  }
   try {
     const data = await api('/api/models', { method: 'POST', body: JSON.stringify(endpoint) });
-    state.models = data.models || [];
-    const select = $('#f-model');
-    if (select) {
-      const current = select.value === '__custom__' ? $('#f-model-custom')?.value || '' : select.value;
-      select.outerHTML = modelSelect(current);
-      wireModelSelect();
-    }
-    const ctx = (data.models || []).find(m => m.id === ($('#f-model')?.value))?.context_length;
-    if (ctx && $('#f-ctx')) $('#f-ctx').value = $('#f-ctx').value || ctx;
+    applyModelList(data);
+    state.modelsKey = key;
+    state.modelsAt = Date.now();
     return data;
   } catch (e) {
-    toast(`models: ${e.message}`, true);
-    return { models: [], ok: false };
+    if (manual) toast(`models: ${e.message}`, true);
+    else status('model list unavailable');
+    return { models: state.models || [], ok: false };
   }
 }
 
@@ -161,6 +282,11 @@ function endpointFromForm() {
 
 // ---- boot and routing ------------------------------------------------------
 async function boot() {
+  state.queue = loadRunQueue();
+  try {
+    const stored = JSON.parse(localStorage.getItem('qb.live.dashRuns') || '[]');
+    state.queueRuns = Array.isArray(stored) ? stored : [];
+  } catch { state.queueRuns = []; }
   const [configData, benchData, ui] = await Promise.all([
     api('/api/config'), api('/api/benches'), api('/api/ui-settings').catch(() => null),
   ]);
@@ -180,11 +306,24 @@ async function boot() {
   state.health = await api('/api/health').catch(() => null);
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => document.querySelectorAll('.dt-filter-popover').forEach(el => el.remove()));
+  clearInterval(state.busyTicker);
+  state.busyTicker = setInterval(refreshBusy, 3000);
   await route();
-  reattachJob();
+}
+
+function detachLive() {
+  stopProgressPolling();
+  clearInterval(state.liveTicker);
+  state.liveTicker = null;
+  if (state.es) {
+    try { state.es.close(); } catch { /* already closed */ }
+    state.es = null;
+  }
 }
 
 async function route() {
+  const seq = ++state.routeSeq;
+  detachLive();
   const hash = location.hash.replace(/^#\/?/, '') || 'run';
   const parts = hash.split('/').map(decodeURIComponent);
   setNav(parts[0]);
@@ -204,6 +343,11 @@ async function route() {
       <h1>Failed to load</h1><p>${esc(e.message)}</p></div>`;
   }
   main.focus();
+  // a run in progress (or a job owned by this server) re-attaches by itself,
+  // so leaving and returning to the Run page needs no manual Refresh
+  applyBusyButtons();
+  refreshBusy();
+  reattachJob(seq);
 }
 
 function notFound() {
@@ -219,6 +363,7 @@ async function runView() {
       <p>One fresh container per bench against the inference endpoint, exactly like <code>./run.sh MODEL [RUN_ID] [NOTE] [SEED]</code>.</p></div>
       <div class="row" style="flex:0 0 auto">
         <button class="btn" id="preview">Preview</button>
+        <button class="btn" id="add-queue" title="Remember these settings as the next entry of the run queue">Add to Queue</button>
         <button class="btn btn-primary" id="run">Run</button></div></div>
     <div id="form-error" class="card hidden" style="border-color:#fecaca;background:var(--danger-soft)"></div>
     <form id="run-form" class="card">
@@ -258,20 +403,30 @@ async function runView() {
           ${field('skip_file_lookup', 'Skip GGUF file lookup', 'text', d.skip_file_lookup ? '1' : '0')}
         </div></details>
     </form>
+    <div class="card" id="queue-card">
+      <div class="card-head"><h2 style="margin:0">Run queue <span class="muted" id="queue-count"></span></h2>
+        <button class="btn btn-sm" id="clear-queue" type="button">Clear queue</button></div>
+      <div id="queue-list"></div>
+      <p class="muted" id="queue-hint" style="margin:6px 0 0">Run starts the whole queue one model after another (each run is scored automatically); with an empty queue it starts the model from the form above.</p>
+    </div>
     <div id="plan-panel" class="card hidden"><div class="card-head"><h2 style="margin:0">Resolved plan</h2></div><pre id="plan-out"></pre></div>
     <div id="live-panel" class="card hidden">
       <div class="card-head"><h2 style="margin:0" id="live-title">Running</h2>
         <button class="btn btn-danger" id="live-cancel">Cancel</button></div>
       ${livePanelHtml()}
       <div class="log" id="live-log" aria-live="polite"></div>
+      ${liveDashHtml()}
       <div class="modal-actions"><a class="btn" id="live-open" href="#/history">History</a>
-        <button class="btn" id="live-resume" hidden>Resume run</button>
-        <button class="btn btn-primary" id="live-score">Score this run</button></div>
+        <button class="btn" id="live-dashboard" hidden>Live Dashboard</button>
+        <button class="btn" id="live-resume" data-needs-idle hidden>Resume run</button>
+        <button class="btn btn-primary" id="live-score" data-needs-idle>Score this run</button></div>
     </div>`;
   wireModelSelect();
-  $('#refresh-models').onclick = () => refreshModels(endpointFromForm());
+  $('#refresh-models').onclick = () => refreshModels(endpointFromForm(), true);
   $('#preview').onclick = previewPlan;
   $('#run').onclick = startRun;
+  $('#add-queue').onclick = addToQueue;
+  $('#clear-queue').onclick = () => { state.queue = []; saveRunQueue(); renderRunQueue(); };
   $('#live-cancel').onclick = async () => {
     if (!state.job) return;
     try { await api(`/api/jobs/${state.job.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
@@ -279,6 +434,8 @@ async function runView() {
   };
   $('#live-score').onclick = () => scoreRun(state.job?.run_name);
   $('#live-resume').onclick = resumeDiskRun;
+  $('#live-dashboard').onclick = toggleLiveDashboard;
+  renderRunQueue();
   await refreshModels(endpointFromForm());
 }
 
@@ -296,12 +453,107 @@ async function previewPlan() {
   } catch (e) { formError(e.message); }
 }
 
-async function startRun() {
+function saveDashRuns() {
+  try {
+    if (state.queueRuns.length) localStorage.setItem('qb.live.dashRuns', JSON.stringify(state.queueRuns));
+    else localStorage.removeItem('qb.live.dashRuns');
+  } catch { /* storage unavailable */ }
+}
+function addDashRun(runName) {
+  if (!runName || state.queueRuns.includes(runName)) return;
+  state.queueRuns.push(runName);
+  saveDashRuns();
+}
+function resetDashRuns() {
+  state.queueRuns = [];
+  saveDashRuns();
+}
+
+function queueKey(req) {
+  return JSON.stringify([req.model, req.run_id || '', req.note || '', req.seed || '',
+    (req.benches || []).join(',')]);
+}
+
+function addToQueue() {
   const req = readForm($('#run-form'));
   if (!req.model) return formError('Pick a model first.');
   $('#form-error').classList.add('hidden');
+  if (state.queue.some(q => queueKey(q) === queueKey(req))) {
+    return toast('this entry is already in the queue', true);
+  }
+  state.queue.push(req);
+  saveRunQueue();
+  renderRunQueue();
+  status(`queued ${req.model} (${state.queue.length} in queue)`);
+}
+
+function renderRunQueue() {
+  const host = $('#queue-list');
+  if (!host) return;
+  const rows = state.queue.map((req, i) => ({ local: true, index: i, label: queueEntryLabel(req) }));
+  for (const p of state.serverPending || []) {
+    if (state.queue.some(q => q.run_id && p.run_name.endsWith(`_${q.run_id}`))) continue;
+    rows.push({ local: false, run_name: p.run_name,
+      label: `${p.model || p.run_name}${p.note ? ` · ${p.note}` : ''} (queued on server: ${p.run_name})` });
+  }
+  const count = $('#queue-count');
+  if (count) count.textContent = rows.length ? `· ${rows.length}` : '';
+  if (!rows.length) {
+    host.innerHTML = '<p class="muted" style="margin:0">Queue is empty.</p>';
+    return;
+  }
+  host.innerHTML = rows.map((row, i) => `
+    <div class="queue-row">
+      <span class="muted">${i + 1}.</span>
+      <span class="queue-label" title="${esc(row.label)}">${esc(row.label)}</span>
+      ${row.local
+        ? `<button class="btn btn-sm" type="button" data-queue-remove="${row.index}" aria-label="Remove from queue">✕</button>`
+        : `<button class="btn btn-sm" type="button" data-queue-remove-server="${esc(row.run_name)}" aria-label="Remove from queue">✕</button>`}
+    </div>`).join('');
+  host.querySelectorAll('[data-queue-remove]').forEach(btn => {
+    btn.onclick = () => {
+      state.queue.splice(Number(btn.dataset.queueRemove), 1);
+      saveRunQueue();
+      renderRunQueue();
+    };
+  });
+  host.querySelectorAll('[data-queue-remove-server]').forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        await api('/api/queue/remove', { method: 'POST',
+          body: JSON.stringify({ run_name: btn.dataset.queueRemoveServer }) });
+        await refreshBusy();
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+}
+
+async function startRun() {
+  const req = readForm($('#run-form'));
+  $('#form-error').classList.add('hidden');
   try {
+    if (state.queue.length) {
+      const res = await api('/api/queue', { method: 'POST',
+        body: JSON.stringify({ runs: state.queue }) });
+      const count = state.queue.length;
+      state.queue = [];
+      saveRunQueue();
+      if (res.started === false) {
+        renderRunQueue();
+        await refreshBusy();
+        toast(`queued ${count} run(s) — they start when the current run finishes`);
+        status(`queued ${count} run(s)`);
+        return;
+      }
+      resetDashRuns();
+      renderRunQueue();
+      mountLive(res);
+      status(`queue started: ${res.queue?.total || count} runs`);
+      return;
+    }
+    if (!req.model) return formError('Pick a model first.');
     const job = await api('/api/runs', { method: 'POST', body: JSON.stringify(req) });
+    resetDashRuns();
     mountLive(job);
   } catch (e) { formError(e.message); toast(e.message, true); }
 }
@@ -325,7 +577,25 @@ function livePanelHtml() {
       <div class="progress-head"><span id="live-bench-label">Current bench</span><span class="muted" id="live-bench-text">—</span></div>
       <div class="progress"><span id="live-bench-progress"></span></div>
     </div>
-    <p class="muted" id="live-meta"></p>`;
+    <p class="muted" id="live-meta"></p>
+    <p class="muted" id="live-queue" hidden></p>`;
+}
+
+function applyQueueInfo(q) {
+  const el = $('#live-queue');
+  if (!el) return;
+  const parts = [];
+  if (q && q.total > 1) {
+    parts.push(`queue ${q.index}/${q.total}`);
+    if ((q.done || []).length) parts.push(`done: ${q.done.join(', ')}`);
+    if ((q.pending || []).length) parts.push(`next: ${q.pending.join(', ')}`);
+  }
+  const waiting = (state.serverPending || []).map(p => p.run_name)
+    .filter(n => !(q?.pending || []).includes(n));
+  if (waiting.length) parts.push(`waiting: ${waiting.join(', ')}`);
+  if (!parts.length) { el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false;
+  el.textContent = parts.join(' · ');
 }
 
 // the line under the bars has one writer, so bench and elapsed never overwrite
@@ -357,6 +627,7 @@ function applyQuestionsMeta(d) {
 
 // two bars: questions answered across the whole run, and within the running bench
 function applyQuestions(d) {
+  if (Array.isArray(d?.benches)) state.selectedBenches = d.benches;
   const overall = d?.overall || { answered: 0, total: 0, percent: 0 };
   const pct = overall.total
     ? Math.min(100, Math.round((overall.answered / overall.total) * 1000) / 10) : 0;
@@ -387,6 +658,7 @@ function startProgressPolling(runName) {
       applyQuestions(snap);
       applyQuestionsMeta(snap);
       if (state.logPoll) await refreshDiskLog(runName);
+      if (state.liveDash) await refreshLiveDash(runName);
       if (snap.active) {
         state.inactivePolls = 0;
         return;
@@ -428,15 +700,144 @@ async function refreshDiskLog(runName) {
   } catch { /* run dir not created yet */ }
 }
 
+function liveDashHtml() {
+  return `<div id="live-dash-panel" hidden>
+      <div class="card-head" style="margin:14px 0 0"><h3 style="margin:0">Live cumulative accuracy</h3>
+        <span class="muted" id="live-dash-note"></span></div>
+      <div class="chart-wrap" id="live-dash-chart"></div>
+      <div class="chart-legend" id="live-dash-legend"></div>
+    </div>`;
+}
+
+// cumulative curves recomputed from the recorded answers as they arrive; a queue
+// draws one curve per run (finished runs keep their colour, the running one grows)
+async function refreshLiveDash(runName) {
+  if (!state.liveDash || !runName) return;
+  const host = $('#live-dash-chart');
+  if (!host) return;
+  try {
+    const queue = state.job?.queue;
+    const history = [...state.queueRuns,
+      ...((queue && queue.total > 1) ? (queue.done || []) : [])];
+    const names = [...new Set([...history, runName])].slice(-12);
+    const curves = await Promise.all(names.map(n =>
+      api(`/api/runs/${encodeURIComponent(n)}/curve`).catch(() => null)));
+    if (!state.liveDash) return;
+    const keys = state.selectedBenches || (state.benches || []).map(b => b.key);
+    const planned = (state.benches || [])
+      .filter(b => b.key !== 'humaneval' && keys.includes(b.key))
+      .reduce((sum, b) => sum + (b.questions || 0), 0);
+    const series = [];
+    let xMax = planned || 1;
+    let longest = null;
+    names.forEach((name, i) => {
+      const curve = curves[i];
+      if (!curve) return;
+      series.push({ name, runName: name, color: PALETTE[i % PALETTE.length],
+        points: curve.points || [] });
+      xMax = Math.max(xMax, curve.answered || 0);
+      if (!longest || (curve.answered || 0) >= (longest.answered || 0)) longest = curve;
+    });
+    const segments = [];
+    let start = 0;
+    for (const b of (longest?.benches || [])) {
+      segments.push({ start, end: b.end, label: b.short });
+      start = b.end;
+    }
+    host.innerHTML = lineChartSvg({ series, segments, xMax });
+    attachLineHover(host, { series, xMax });
+    const legend = $('#live-dash-legend');
+    if (legend) {
+      legend.innerHTML = series.map(se =>
+        `<span class="chart-legend-item" title="${esc(se.name)}"><span class="chart-swatch" style="background:${se.color}"></span>${esc(se.name)}</span>`).join('');
+    }
+    const note = $('#live-dash-note');
+    const current = curves[names.length - 1];
+    if (note) {
+      const extra = series.length > 1 ? ` · ${series.length} runs in queue` : '';
+      note.textContent = `${runName}: ${current?.answered ?? 0} answered`
+        + ` · overall ${current?.overall_acc == null ? '—' : current.overall_acc + '%'}`
+        + `${extra} · HumanEval excluded from the curve`;
+    }
+  } catch { /* run dir not created yet */ }
+}
+
+// the Live Dashboard open state belongs to a run and survives navigation and a
+// page reload: closing it is remembered too
+function loadRunQueue() {
+  try {
+    const data = JSON.parse(localStorage.getItem('qb.run.queue') || '[]');
+    return Array.isArray(data) ? data : [];
+  } catch { return []; }
+}
+function saveRunQueue() {
+  try {
+    if (state.queue.length) localStorage.setItem('qb.run.queue', JSON.stringify(state.queue));
+    else localStorage.removeItem('qb.run.queue');
+  } catch { /* storage unavailable */ }
+}
+function queueEntryLabel(req) {
+  const bits = [req.model];
+  if (req.run_id) bits.push(`run ${req.run_id}`);
+  if (req.note) bits.push(req.note);
+  const benches = Array.isArray(req.benches) && req.benches.length ? req.benches : null;
+  if (benches && benches.length < 10) bits.push(benches.join(','));
+  if (req.seed) bits.push(`seed ${req.seed}`);
+  return bits.join(' · ');
+}
+
+const LIVE_DASH_KEY = 'qb.live.dashboard';
+function readLiveDash() {
+  try { return localStorage.getItem(LIVE_DASH_KEY) || ''; } catch { return ''; }
+}
+function saveLiveDash(runName) {
+  try {
+    if (runName) localStorage.setItem(LIVE_DASH_KEY, runName);
+    else localStorage.removeItem(LIVE_DASH_KEY);
+  } catch { /* storage unavailable */ }
+}
+function setLiveDashOpen(runName, open) {
+  state.liveDash = Boolean(open && runName);
+  const panel = $('#live-dash-panel');
+  if (panel) panel.hidden = !state.liveDash;
+  if (state.liveDash) refreshLiveDash(runName);
+}
+function restoreLiveDash(runName, queue) {
+  const stored = readLiveDash();
+  const wanted = Boolean(runName) && (stored === runName
+    || Boolean(queue && queue.total > 1 && (queue.done || []).includes(stored))
+    || Boolean(stored && state.queueRuns.includes(stored)));
+  state.liveDash = Boolean(wanted);
+  const panel = $('#live-dash-panel');
+  if (panel) panel.hidden = !state.liveDash;
+}
+function toggleLiveDashboard() {
+  const runName = state.job?.run_name;
+  const panel = $('#live-dash-panel');
+  if (!panel || !runName) return;
+  const open = panel.hidden;
+  setLiveDashOpen(runName, open);
+  saveLiveDash(open ? runName : '');
+}
+
 function mountLive(job) {
+  if (!job || !job.job_id) return;
+  const prev = state.job;
+  if (prev && prev.mode === 'run' && prev.run_name && prev.run_name !== job.run_name) {
+    addDashRun(prev.run_name);
+  }
+  for (const done of job.queue?.done || []) addDashRun(done);
   state.job = job;
+  restoreLiveDash(job.mode === 'run' ? job.run_name : '', job.queue);
   state.diskRun = null;
   state.diskRunDone = false;
   state.inactivePolls = 0;
   state.logPoll = false;
   state.liveBench = '';
+  state.queueRuns = [];
   $('#active-job').hidden = false;
   $('#active-job').textContent = `${job.mode} ${job.run_name}`;
+  applyQueueInfo(job.queue);
   const panel = $('#live-panel');
   if (panel) {
     panel.classList.remove('hidden');
@@ -444,8 +845,10 @@ function mountLive(job) {
     $('#live-log').textContent = '';
     $('#live-open').href = `#/runs/${encodeURIComponent(job.run_name)}`;
     $('#live-score').hidden = job.mode !== 'run';
+    $('#live-dashboard').hidden = job.mode !== 'run';
   }
   applyQuestions(job.questions || null);
+  refreshBusy();
   if (job.mode === 'run') startProgressPolling(job.run_name);
   state.liveT0 = Date.parse(job.created_at) || Date.now();
   clearInterval(state.liveTicker);
@@ -464,11 +867,38 @@ function mountLive(job) {
     applyQuestions(d);
     applyQuestionsMeta(d);
   });
-  es.addEventListener('status', ev => status(JSON.parse(ev.data).status));
+  es.addEventListener('status', ev => {
+    const d = JSON.parse(ev.data);
+    status(d.status);
+    if (d.queue) applyQueueInfo(d.queue);
+  });
+  es.addEventListener('step', ev => {
+    const d = JSON.parse(ev.data);
+    if (!state.job) return;
+    for (const done of d.queue?.done || []) addDashRun(done);
+    state.job.run_name = d.run_name;
+    state.job.queue = d.queue;
+    applyQueueInfo(d.queue);
+    const title = $('#live-title');
+    if (title) title.textContent = `${state.job.mode} · ${d.run_name}`;
+    const open = $('#live-open');
+    if (open) open.href = `#/runs/${encodeURIComponent(d.run_name)}`;
+    const chip = $('#active-job');
+    if (chip) chip.textContent = `${state.job.mode} ${d.run_name}`;
+    if (state.liveDash) {
+      saveLiveDash(d.run_name);
+      refreshLiveDash(d.run_name);
+    }
+  });
   es.addEventListener('done', ev => {
     const d = JSON.parse(ev.data);
+    if (d.queue && state.job) {
+      state.job.queue = d.queue;
+      applyQueueInfo(d.queue);
+    }
     finishLive(d.status);
     es.close();
+    refreshBusy();
     if (d.status === 'completed') refreshAfter(d.run_name);
   });
   es.addEventListener('error', ev => {
@@ -499,6 +929,7 @@ function finishLive(statusText) {
   if (scoreBtn) scoreBtn.hidden = !state.job || state.job.mode !== 'run';
   const resumeBtn = $('#live-resume');
   if (resumeBtn) resumeBtn.hidden = !state.diskRun?.resume;
+  if (state.liveDash) refreshLiveDash(state.job?.run_name);
   $('#connection').textContent = 'idle';
   $('#active-job').hidden = true;
   const title = $('#live-title');
@@ -512,19 +943,41 @@ async function refreshAfter(runName) {
   } catch { /* view not loaded */ }
 }
 
-async function reattachJob() {
+function currentPage() {
+  return location.hash.replace(/^#\/?/, '').split('/')[0] || 'run';
+}
+
+// the live components (bars, log, Live Dashboard) belong to the Run page only;
+// on other pages just the top-bar chip points at the running job
+async function reattachJob(seq) {
+  const page = currentPage();
   try {
     const jobs = (await api('/api/jobs')).jobs || [];
+    if (seq !== undefined && seq !== state.routeSeq) return;
     const job = jobs.find(j => j.status === 'queued' || j.status === 'running');
+    const chip = $('#active-job');
+    if (page !== 'run') {
+      let running = job || null;
+      if (!running) {
+        const act = await api('/api/active');
+        if (seq !== undefined && seq !== state.routeSeq) return;
+        if (act.run) running = { mode: 'run', run_name: act.run.run_name };
+      }
+      if (chip) {
+        chip.hidden = !running;
+        if (running) chip.textContent = `${running.mode} ${running.run_name}`;
+      }
+      return;
+    }
     if (job) {
       ensureLivePanel();
       return mountLive(job);
     }
     const act = await api('/api/active');
+    if (seq !== undefined && seq !== state.routeSeq) return;
+    // only a process that is running right now gets a live panel
     if (act.run) return attachDiskRun(act.run, true);
-    if (act.recent && (location.hash === '' || location.hash.startsWith('#/run'))) {
-      return attachDiskRun(act.recent, false);
-    }
+    if (chip) chip.hidden = true;
   } catch { /* job list or active scan unavailable */ }
 }
 
@@ -535,10 +988,13 @@ function ensureLivePanel() {
       <button class="btn btn-danger" id="live-cancel">Cancel</button></div>
     ${livePanelHtml()}
     <div class="log" id="live-log"></div>
+    ${liveDashHtml()}
     <div class="modal-actions"><a class="btn" id="live-open" href="#/history">History</a>
-      <button class="btn" id="live-resume" hidden>Resume run</button>
-      <button class="btn btn-primary" id="live-score">Score this run</button></div></div>`);
+      <button class="btn" id="live-dashboard" hidden>Live Dashboard</button>
+      <button class="btn" id="live-resume" data-needs-idle hidden>Resume run</button>
+      <button class="btn btn-primary" id="live-score" data-needs-idle>Score this run</button></div></div>`);
   $('#live-resume').onclick = resumeDiskRun;
+  $('#live-dashboard').onclick = toggleLiveDashboard;
   $('#live-cancel').onclick = async () => {
     if (!state.job?.job_id) return;
     try { await api(`/api/jobs/${state.job.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
@@ -564,7 +1020,8 @@ function attachDiskRun(snap, live = true) {
     created_at: new Date().toISOString() };
   state.diskRunDone = false;
   state.inactivePolls = 0;
-  state.logPoll = live;
+  restoreLiveDash(live ? snap.run_name : '');
+  if ($('#live-dashboard')) $('#live-dashboard').hidden = !live;
   state.liveT0 = live ? Date.now() : null;
   state.liveBench = live ? '' : `${snap.overall.answered} / ${snap.overall.total} questions answered before the run stopped`;
   $('#active-job').hidden = false;
@@ -593,7 +1050,9 @@ async function resumeDiskRun() {
     benches: snap.benches };
   if (snap.seed !== undefined && snap.seed !== '') body.seed = snap.seed;
   try {
-    mountLive(await api('/api/runs', { method: 'POST', body: JSON.stringify(body) }));
+    const job = await api('/api/runs', { method: 'POST', body: JSON.stringify(body) });
+    resetDashRuns();
+    mountLive(job);
     status(`resuming ${snap.run_name}`);
   } catch (e) { toast(e.message, true); }
 }
@@ -651,10 +1110,40 @@ function paramsTable(params) {
     `<tr><th style="width:220px" title="${esc(k)}">${esc(PARAM_LABELS[k] || k)}</th><td class="mono">${esc(fmtParam(v))}</td></tr>`).join('')}</tbody></table>`;
 }
 
+// continue an incomplete run with RESUME=1 and show it on the Run page
+async function resumeRunByName(runName) {
+  if (!runName) return toast('pick a run first', true);
+  try {
+    const entry = await api(`/api/runs/${encodeURIComponent(runName)}`);
+    if (entry.active) return toast('this run is already running', true);
+    if (entry.status === 'complete') return toast('this run is already complete', true);
+    const info = entry.resume || {};
+    if (!info.model || !info.run_id) {
+      return toast('cannot resume: no model / run id recorded for this run', true);
+    }
+    const body = { model: info.model, run_id: info.run_id, resume: true };
+    if (info.benches) body.benches = info.benches;
+    if (info.seed !== undefined && info.seed !== '') body.seed = info.seed;
+    const job = await api('/api/runs', { method: 'POST', body: JSON.stringify(body) });
+    resetDashRuns();
+    status(`resuming ${runName}`);
+    if (currentPage() === 'run') mountLive(job);
+    else location.hash = '#/run';
+  } catch (e) { toast(e.message, true); }
+}
+
 // ---- History ---------------------------------------------------------------
 const HISTORY_COLS = [
   { key: 'select', label: '', always: true, filter: false, sortable: false,
     render: r => `<input type="checkbox" class="cmp" data-run="${esc(r.run_name)}">` },
+  { key: 'resume', label: '', always: true, filter: false, sortable: false,
+    render: r => {
+      if (r.active) {
+        return `<button class="btn btn-sm" type="button" data-goto-run="${esc(r.run_name)}" title="Open the live run on the Run page">Live</button>`;
+      }
+      if (r.status === 'complete') return '';
+      return `<button class="btn btn-sm" type="button" data-resume="${esc(r.run_name)}" data-needs-idle title="Continue this run with RESUME=1 on the Run page">Resume</button>`;
+    } },
   { key: 'run_name', label: 'Run', render: r => `<a href="#/runs/${encodeURIComponent(r.run_name)}">${esc(r.run_name)}</a>` },
   { key: 'config', label: 'Config', value: r => r.config, render: r => esc(r.config) },
   { key: 'status', label: 'Status', render: r => {
@@ -708,8 +1197,15 @@ async function historyView() {
       defaultColumns: HISTORY_DEFAULT, minWidth: 980, pageSize: 20,
       emptyText: 'No runs yet — start one on the Run page.' });
     t.mount($('#runs-table'));
+    applyBusyButtons();
   };
   mount(data.runs);
+  $('#runs-table').addEventListener('click', (e) => {
+    const resume = e.target.closest('[data-resume]');
+    if (resume) { resumeRunByName(resume.dataset.resume); return; }
+    const live = e.target.closest('[data-goto-run]');
+    if (live) location.hash = '#/run';
+  });
   $('#f-q').oninput = reload;
   $('#f-status').onchange = reload;
   $('#cmp-selected').onclick = () => {
@@ -723,6 +1219,8 @@ async function historyView() {
 async function detailView(parts) {
   const name = parts[0];
   const entry = await api(`/api/runs/${encodeURIComponent(name)}`);
+  const canResume = entry.status !== 'complete' && !entry.active
+    && Boolean(entry.resume?.resumable);
   const per = Object.entries(entry.per_bench || {}).map(([key, v]) => ({
     key, label: entry.bench_labels[key] || key,
     answered: v.answered, total: v.total,
@@ -732,8 +1230,9 @@ async function detailView(parts) {
   $('#main').innerHTML = `<div class="page-head"><div><h1>${esc(entry.run_name)}</h1>
       <p>${esc(entry.config)} · ${esc(entry.model)} · ${esc(formatWhen(entry.created))}</p></div>
       <div class="row" style="flex:0 0 auto">
-        <button class="btn" id="verify">Verify</button>
-        <button class="btn btn-primary" id="score">Score</button>
+        <button class="btn" id="verify" data-needs-idle>Verify</button>
+        <button class="btn btn-primary" id="resume-run" data-needs-idle ${canResume ? '' : 'hidden'}>${entry.active ? 'Running…' : 'Resume'}</button>
+        <button class="btn ${canResume ? '' : 'btn-primary'}" id="score" data-needs-idle>Score</button>
         <a class="btn" href="#/history">History</a></div></div>
     <div class="grid-3">
       ${metric('Status', entry.status)}
@@ -775,6 +1274,7 @@ async function detailView(parts) {
     })
     .catch(() => { const out = $('#run-log'); if (out) out.textContent = 'no log captured for this run'; });
   $('#score').onclick = () => scoreRun(entry.run_name);
+  $('#resume-run').onclick = () => resumeRunByName(entry.run_name);
   $('#verify').onclick = async () => {
     try { mountLive(await api('/api/verify', { method: 'POST', body: JSON.stringify({ run_name: entry.run_name }) })); }
     catch (e) { toast(e.message, true); }
@@ -1175,29 +1675,32 @@ async function toolsView() {
       <div class="row"><div class="field"><label for="verify-run">Run</label>
         <select id="verify-run">${options}</select></div>
         <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
-          <button class="btn btn-primary" id="verify-go">Verify</button></div></div></div>
+          <button class="btn btn-primary" id="verify-go" data-needs-idle>Verify</button></div>
+        <div class="field" style="flex:0 0 auto"><label>&nbsp;</label>
+          <button class="btn" id="resume-go" data-needs-idle title="Continue an incomplete run with RESUME=1 on the Run page">Resume</button></div></div></div>
     <div class="card"><div class="card-head"><h2 style="margin:0">Clean runs</h2>
       <span class="muted">archive keeps them in .prev_runs/; purge deletes</span></div>
       <div class="chips" id="clean-picks">${runs.runs.map(r =>
         `<label class="chip"><input type="checkbox" data-clean="${esc(r.run_name)}"> ${esc(r.run_name)}</label>`).join('') || '<p class="muted">No runs</p>'}</div>
       <div class="modal-actions">
         <button class="btn" id="clean-all">Select all</button>
-        <button class="btn btn-danger" id="clean-archive">Archive selected</button>
-        <button class="btn btn-danger" id="clean-purge">Purge selected</button></div></div>
+        <button class="btn btn-danger" id="clean-archive" data-needs-idle>Archive selected</button>
+        <button class="btn btn-danger" id="clean-purge" data-needs-idle>Purge selected</button></div></div>
     <div class="card"><div class="card-head"><h2 style="margin:0">Archived runs</h2></div>
       <div id="archive-table"></div></div>
     <div class="card"><div class="card-head"><h2 style="margin:0">Prepare samples</h2></div>
       <div class="chips">
-        <button class="btn" data-prepare="prepare.py">prepare.py</button>
-        <button class="btn" data-prepare="prepare_terminal.py">prepare_terminal.py</button>
-        <button class="btn" data-prepare="prepare_terminal_hard.py">prepare_terminal_hard.py</button>
-        <button class="btn" data-prepare="download.py">download.py</button></div></div>
+        <button class="btn" data-prepare="prepare.py" data-needs-idle>prepare.py</button>
+        <button class="btn" data-prepare="prepare_terminal.py" data-needs-idle>prepare_terminal.py</button>
+        <button class="btn" data-prepare="prepare_terminal_hard.py" data-needs-idle>prepare_terminal_hard.py</button>
+        <button class="btn" data-prepare="download.py" data-needs-idle>download.py</button></div></div>
     <div class="card"><div class="card-head"><h2 style="margin:0">Job log</h2></div>
       <div class="log" id="live-log" aria-live="polite"></div></div>`;
   $('#verify-go').onclick = async () => {
     try { mountLive(await api('/api/verify', { method: 'POST', body: JSON.stringify({ run_name: $('#verify-run').value }) })); }
     catch (e) { toast(e.message, true); }
   };
+  $('#resume-go').onclick = () => resumeRunByName($('#verify-run').value);
   const picks = () => Array.from(document.querySelectorAll('[data-clean]:checked')).map(cb => cb.dataset.clean);
   $('#clean-all').onclick = () => document.querySelectorAll('[data-clean]').forEach(cb => { cb.checked = true; });
   const clean = async (purge) => {

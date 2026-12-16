@@ -45,11 +45,21 @@ fi
 RUN_NAME="${SAFE_MODEL}_${RUN_ID}"                     # one run = runs/<RUN_NAME>/ + .stage/<RUN_NAME>/
 STAGE="$BENCH_DIR/.stage/$RUN_NAME"                    # per-launch stage (question/task copies); deleted on full success
 RUNDIR="$BENCH_DIR/runs/$RUN_NAME"                     # persistent results; mounted as /work in every launch
-# keep the console output as history: runs/<RUN_NAME>/run.log (temp file moved in
-# once the run dir exists, so a failed preflight leaves no run directory behind)
-LOG_TMP="$(mktemp -t qb-run-XXXXXX.log)"
-exec > >(tee -a "$LOG_TMP") 2>&1
-cleanup_log() { [[ -n "${LOG_TMP:-}" && -f "$LOG_TMP" ]] && rm -f "$LOG_TMP" || true; }
+# keep the console output as history: runs/<RUN_NAME>/run.log. The log is written to
+# a file directly (never through a pipe to the caller: when the web server restarts
+# its pipe closes and a plain tee would die with SIGPIPE, taking the run with it);
+# stdout is mirrored best-effort so the terminal / web live log still sees it.
+mkdir -p "$BENCH_DIR/.stage"
+LOG_TMP="$BENCH_DIR/.stage/.log-$RUN_NAME.tmp"
+: > "$LOG_TMP"
+exec 3>&1
+exec > "$LOG_TMP" 2>&1
+tail -n +1 -f -s 0.2 "$LOG_TMP" >&3 2>/dev/null &
+MIRROR_PID=$!
+cleanup_log() {
+    [[ -n "${MIRROR_PID:-}" ]] && kill "$MIRROR_PID" 2>/dev/null || true
+    [[ -n "${LOG_TMP:-}" && -f "$LOG_TMP" ]] && rm -f "$LOG_TMP" || true
+}
 trap cleanup_log EXIT
 
 # Inference endpoint. Override via env vars (LMSTUDIO_* kept as aliases):
@@ -141,7 +151,17 @@ fi
 
 # --- per-run scaffolding ------------------------------------------------------------------
 mkdir -p "$RUNDIR"
-mv -f "$LOG_TMP" "$RUNDIR/run.log" && LOG_TMP=""
+if [[ -f "$RUNDIR/run.log" ]]; then          # resume: keep the earlier log, append
+    cat "$LOG_TMP" >> "$RUNDIR/run.log"
+    rm -f "$LOG_TMP"
+else
+    mv -f "$LOG_TMP" "$RUNDIR/run.log"
+fi
+LOG_TMP=""
+exec >> "$RUNDIR/run.log" 2>&1
+kill "$MIRROR_PID" 2>/dev/null || true
+tail -n 0 -f -s 0.2 "$RUNDIR/run.log" >&3 2>/dev/null &
+MIRROR_PID=$!
 
 # --- run identity guard -------------------------------------------------------------------
 # runs/<RUN_NAME>/answers.json is bind-mounted as /work/answers.json and every container is told

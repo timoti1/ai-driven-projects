@@ -41,10 +41,15 @@ browser form -> POST /api/runs -> App.run_command/run_env -> jobs.JobManager.sta
         questions  : polled from the run dir every 2 s -> overall and current-bench counts
    -> the page also polls GET /api/runs/<RUN>/progress itself, and attaches to a run
       with no tracked job via GET /api/active (run.sh process scan)
-   -> run.sh tees its whole output to runs/<RUN_NAME>/run.log (history + log pane
-      after reload); older runs without it fall back to the rendered pi event stream
+   -> run.sh writes its whole output straight to runs/<RUN_NAME>/run.log and only
+      mirrors it to stdout best-effort (a closed pipe — e.g. a web.py restart — can
+      no longer kill the run with SIGPIPE); older runs without it fall back to the
+      rendered pi event stream
    -> run.sh also parses the model's llama-swap entry (bin/_model_params.py) into
       meta_<RUN>.json `params`: kv cache, draft/MTP, reasoning effort/budget, sampling
+   -> a run queue is a list of steps inside one Job: steps run consecutively (each
+      followed by score.py), pending steps enqueued while it runs are appended to the
+      same job; a pending batch left after a non-run job starts on its own
         status     : running
         done       : completed | failed | cancelled (+ returncode, error)
 ```

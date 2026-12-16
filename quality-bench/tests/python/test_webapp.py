@@ -153,6 +153,7 @@ class StoreTests(unittest.TestCase):
             with open(os.path.join(rd, "answers.json"), "w") as f:
                 json.dump({"mmlu": {ids[0]: truth[ids[0]], ids[1]: "__wrong__"}}, f)
             curve = store.curve_data(run)
+            self.assertIs(store.curve_data(run), curve)   # cached while unchanged
             self.assertEqual(curve["answered"], 2)
             self.assertEqual(curve["correct"], 1)
             self.assertEqual(curve["points"], [[1, 100.0], [2, 50.0]])
@@ -161,10 +162,16 @@ class StoreTests(unittest.TestCase):
                              (1, 2))
             self.assertEqual(curve["benches"][0]["acc"], 50.0)
             self.assertNotIn("humaneval", [b["bench"] for b in curve["benches"]])
+            # a new answer invalidates the cache
+            with open(os.path.join(rd, "answers.json"), "w") as f:
+                json.dump({"mmlu": {ids[0]: truth[ids[0]]}}, f)
+            fresh = store.curve_data(run)
+            self.assertNotEqual(fresh["answered"], 2)
+            self.assertEqual(fresh["answered"], 1)
             runs = store.dashboard_runs([run])
             self.assertEqual(len(runs), 1)
-            self.assertEqual(runs[0]["benches"]["mmlu"]["acc"], 50.0)
-            self.assertEqual(runs[0]["overall_acc"], 50.0)
+            self.assertEqual(runs[0]["benches"]["mmlu"]["acc"], 100.0)
+            self.assertEqual(runs[0]["overall_acc"], 100.0)
             self.assertEqual(store.dashboard_runs(["no-such-run"]), [])
         finally:
             store.RUNS, store.RESULTS, store.META = saved
@@ -238,6 +245,34 @@ models:
         self.assertEqual((w["spec"], w["draft_tokens"], w["mtp"]), ("mtp", 4, True))
         self.assertEqual(w["kv_resident"], 20480)
 
+    def test_resume_info_comes_from_the_manifest(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "my-model_20261216-010000"
+        rd = os.path.join(store.RUNS, run)
+        os.makedirs(rd)
+        try:
+            with open(os.path.join(rd, "run_meta.json"), "w") as f:
+                json.dump({"model": "my-model", "seed": "1234",
+                           "benches": "gsm8k,mmlu"}, f)
+            with open(os.path.join(rd, "answers.json"), "w") as f:
+                json.dump({"gsm8k": {"1": "1"}}, f)
+            info = store.resume_info(run)
+            self.assertEqual(info["model"], "my-model")
+            self.assertEqual(info["run_id"], "20261216-010000")
+            self.assertEqual(info["seed"], "1234")
+            self.assertEqual(info["benches"], ["gsm8k", "mmlu"])
+            self.assertTrue(info["resumable"])
+            detail = store.run_detail(run)
+            self.assertEqual(detail["resume"], info)
+            self.assertEqual(detail["status"], "partial")
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_run_entry_exposes_recorded_params(self):
         tmp = tempfile.mkdtemp()
         saved = store.RUNS, store.RESULTS, store.META
@@ -268,6 +303,20 @@ models:
             self.assertIn("MMLU", row["scores"])
         for item in store.report_data():
             self.assertIn("overall", item)
+
+
+class RunScriptTests(unittest.TestCase):
+    def test_run_log_is_written_directly_not_through_a_pipe(self):
+        # a web-server restart closes the caller's pipe; a tee on stdout would die of
+        # SIGPIPE and take run.sh with it, so the log goes straight to the file
+        root = os.path.dirname(HERE)
+        with open(os.path.join(root, "run.sh"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertNotIn("> >(tee", text)
+        self.assertIn('exec > "$LOG_TMP" 2>&1', text)
+        self.assertIn('exec >> "$RUNDIR/run.log" 2>&1', text)
+        self.assertIn("tail -n +1 -f", text)
+        self.assertIn("MIRROR_PID", text)
 
 
 class ConfigTests(unittest.TestCase):
@@ -341,6 +390,37 @@ class JobTests(unittest.TestCase):
             store.RUNS, store.RESULTS, store.META = saved
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_enqueue_while_running_joins_the_same_job(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        try:
+            manager = jobs.JobManager(poll_interval=0.1)
+
+            def step(name):
+                return {"run_name": name, "model": name, "note": "",
+                        "command": [sys.executable, "-c", "import time; time.sleep(0.4)"],
+                        "env": dict(os.environ), "cwd": store.HERE,
+                        "benches": ["gsm8k"]}
+
+            job = manager.start_steps([step("a")], mode="run", kind="run")
+            self.assertIsNone(manager.enqueue([step("b"), step("c")]))
+            self.assertEqual([p["run_name"] for p in manager.pending_public()], ["b", "c"])
+            self.assertTrue(manager.remove_pending("c"))
+            self.assertEqual([p["run_name"] for p in manager.pending_public()], ["b"])
+            job.thread.join(30)
+            self.assertEqual(job.status, "completed")
+            self.assertEqual([r["run_name"] for r in job.step_results], ["a", "b"])
+            self.assertEqual(job.run_name, "b")
+            steps = [e["run_name"] for e in job.events if e["type"] == "step"]
+            self.assertEqual(steps, ["a", "b"])
+            self.assertEqual(job.queue_public()["done"], ["a", "b"])
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_lock_is_exclusive(self):
         tmp = tempfile.mkdtemp()
         saved = os.environ.get("QUALITY_BENCH_LOCK")
@@ -404,9 +484,11 @@ class HttpTests(unittest.TestCase):
         status, data = self.get("/api/health")
         self.assertEqual(status, 200)
         self.assertEqual(data["status"], "ok")
+        self.assertTrue(data.get("assets"))
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/", timeout=20) as r:
             html = r.read().decode()
         self.assertIn(self.app.token, html)
+        self.assertIn(f'name="qb-assets" content="{data["assets"]}"', html)
 
     def test_reads(self):
         _, benches = self.get("/api/benches")
@@ -441,6 +523,9 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("run", active)
         self.assertIn("recent", active)
+        self.assertIn("job", active)
+        self.assertIn("busy", active)
+        self.assertIsInstance(active["busy"], bool)
         run_name = store.known_runs()[0]
         if os.path.isdir(os.path.join(store.RUNS, run_name)):
             _, snap = self.get(f"/api/runs/{run_name}/progress")
@@ -460,6 +545,32 @@ class HttpTests(unittest.TestCase):
         _, dash = self.get("/api/dashboard")
         self.assertIn("candidates", dash)
         self.assertEqual(dash["runs"], [])
+
+    def test_queue_runs_steps_in_one_job(self):
+        before = len(self.app.jobs.jobs)
+        _, job = self.post("/api/queue", {"runs": [
+            {"model": "__no_such_model__", "run_id": "q1", "benches": ["gsm8k"]},
+            {"model": "__no_such_model__", "run_id": "q2", "benches": ["gsm8k"]},
+            {"model": "__no_such_model__", "run_id": "q1", "benches": ["gsm8k"]},
+        ]})
+        self.assertEqual(len(self.app.jobs.jobs), before + 1)
+        self.assertTrue(job.get("started"))
+        self.assertEqual(job["queue"]["total"], 3)
+        self.assertEqual(job["queue"]["index"], 1)
+        self.assertTrue(job["run_name"].endswith("__no_such_model___q1"))
+        self.app.jobs.jobs[job["job_id"]].thread.join(90)
+        final = self.app.jobs.jobs[job["job_id"]].public()
+        self.assertEqual(final["status"], "failed")     # bogus model -> preflight fails
+        self.assertEqual(len(final["result"]["runs"]), 3)
+        self.assertEqual(final["queue"]["done"], [
+            "__no_such_model___q1", "__no_such_model___q2", "__no_such_model___q1-2"])
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.post("/api/queue", {"runs": []})
+        self.assertEqual(ctx.exception.code, 400)
+        _, queue = self.get("/api/queue")
+        self.assertIn("pending", queue)
+        _, removed = self.post("/api/queue/remove", {"run_name": "nope"})
+        self.assertFalse(removed["removed"])
 
     def test_validation_errors(self):
         with self.assertRaises(urllib.error.HTTPError) as ctx:

@@ -321,6 +321,28 @@ def log_tail(run_name, bench=None, limit=300):
     return {"run_name": run_name, "source": "none", "lines": []}
 
 
+def resume_info(run_name):
+    """How to continue this run with run.sh (RESUME=1): model, run id, seed, benches."""
+    manifest = read_manifest(run_name)
+    model = manifest.get("model") or ""
+    if not model:
+        alias = compare.resolve_model(run_name)
+        safe = safe_model(alias)
+        if run_name.startswith(safe + "_"):
+            model = alias
+    run_id = ""
+    if model:
+        prefix = safe_model(model) + "_"
+        if run_name.startswith(prefix):
+            run_id = run_name[len(prefix):]
+    benches = manifest.get("benches") or ""
+    if isinstance(benches, str):
+        benches = benches.split(",")
+    keys = [k for k in benches if k in BENCH_KEYS] or None
+    return {"model": model, "run_id": run_id, "seed": manifest.get("seed", ""),
+            "benches": keys, "resumable": bool(model and run_id)}
+
+
 def recent_partial_run(max_age_h=2.0):
     """Newest partial run modified within max_age_h hours: for a Resume prompt."""
     best, best_mtime = None, 0.0
@@ -338,17 +360,11 @@ def recent_partial_run(max_age_h=2.0):
     progress = run_progress(best)
     if progress["status"] != "partial":
         return None
-    manifest = read_manifest(best)
-    model = manifest.get("model") or ""
-    run_id = best[len(model) + 1:] if model and best.startswith(model + "_") else ""
-    benches = manifest.get("benches") or ""
-    if isinstance(benches, str):
-        benches = benches.split(",")
-    keys = [k for k in benches if k in BENCH_KEYS] or None
-    snap = progress_snapshot(best, keys, active=False)
-    snap.update({"model": model, "run_id": run_id, "status": progress["status"],
-                 "seed": manifest.get("seed", ""),
-                 "resume": bool(model and run_id), "scored": bool(read_results(best))})
+    info = resume_info(best)
+    snap = progress_snapshot(best, info["benches"], active=False)
+    snap.update({"model": info["model"], "run_id": info["run_id"],
+                 "status": progress["status"], "seed": info["seed"],
+                 "resume": info["resumable"], "scored": bool(read_results(best))})
     return snap
 
 
@@ -460,6 +476,7 @@ def run_detail(run_name):
     entry["results"] = read_results(run_name)
     entry["files"] = run_files(run_name)
     entry["bench_labels"] = BENCH_LABEL
+    entry["resume"] = resume_info(run_name)
     return entry
 
 
@@ -716,15 +733,42 @@ def _walk_answers(run_name):
             "answered": answered_total, "correct": correct_total}
 
 
+_CURVE_CACHE = {}
+
+
+def _curve_stamp(run_name):
+    run_dir = os.path.join(RUNS, run_name)
+    parts = [run_dir]
+    for name in ("answers.json", "solutions.py"):
+        path = os.path.join(run_dir, name)
+        try:
+            st = os.stat(path)
+            parts.append((name, st.st_mtime_ns, st.st_size))
+        except OSError:
+            parts.append((name, 0, 0))
+    for bench in sorted(AGENT_BENCHES):
+        files = glob.glob(os.path.join(run_dir, bench, "*.txt"))
+        parts.append((bench, len(files), sum(os.path.getsize(f) for f in files)))
+    return tuple(parts)
+
+
 def curve_data(run_name):
-    """Cumulative accuracy % after every answered question, in sample order."""
+    """Cumulative accuracy % after every answered question, in sample order.
+
+    Cached on the answers' size/mtime so the live dashboard can poll it cheaply."""
+    stamp = _curve_stamp(run_name)
+    cached = _CURVE_CACHE.get(run_name)
+    if cached and cached[0] == stamp:
+        return cached[1]
     walked = _walk_answers(run_name)
     answered, correct = walked["answered"], walked["correct"]
-    return {"run_name": run_name, "points": walked["points"],
+    data = {"run_name": run_name, "points": walked["points"],
             "benches": walked["benches"],
             "answered": answered, "correct": correct,
             "overall_acc": round(100.0 * correct / answered, 1) if answered else None,
             "excluded": ["humaneval"]}
+    _CURVE_CACHE[run_name] = (stamp, data)
+    return data
 
 
 def run_bench_scores(run_name):

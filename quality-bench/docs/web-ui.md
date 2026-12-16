@@ -28,6 +28,18 @@ collapse to one column.
 | `#/settings` | config editor, llama-swap model keys, model aliases |
 | `#/about` | counts, CLI/web parity table, where the artifacts live |
 
+On the run detail page an incomplete run (status `partial`/`raw`, not executing)
+gets a **Resume** button next to Verify/Score that does the same jump to the Run
+page (while the run is executing it reads *Running…*).
+
+**Busy state on buttons.** Only one job or run can execute at a time, so every control
+that starts one — Score, Verify, Resume, Clean, Prepare, the live panel's Score/Resume
+and the History row Resume — is marked `data-needs-idle` and disabled (with a tooltip
+explaining why) whenever `GET /api/active` reports `busy` (a `run.sh` process or a job
+is running). The page polls that endpoint every 3 s, on every route change and right
+after a job ends, so the buttons re-enable by themselves once the run finishes; no red
+error toast appears from clicking something impossible.
+
 Unknown routes render a not-found card. The top bar keeps an `active job` chip and
 the SSE connection state (`live`, `reconnecting`, `idle`); the status bar shows the
 version, the runs root and the last message.
@@ -38,12 +50,36 @@ One form in three groups plus an advanced panel, mirroring `run.sh`:
 
 - **Endpoint** — host, port, scheme, path prefix; a model select filled from
   `/v1/models` (plus a free-text "Other model id…" option), API key env var,
-  provider and pi `api` overrides, and a Refresh models button. When the server
+  provider and pi `api` overrides, and a Refresh models button. The list is fetched
+  silently when the page opens (memoised for a minute per endpoint): if the
+  inference server is busy with a benchmark and the probe times out, nothing pops
+  up — only the explicit **Refresh models** button shows a `models: …` error toast.
+  A tab left open across a `web.py` restart no longer fails on its stale request
+  token: the client re-reads it from `/api/session` and retries the call once. When the server
   reports a `context_length`, the Context field is pre-filled.
 - **Benches** — one chip per bench with its short label and question count; none
   unchecked by default.
 - **Run settings** — run id, seed, temperature, retries, context window, RESUME.
 - **Advanced** — SSH target for the GGUF lookup and the skip-lookup flag.
+
+**Run queue.** Next to **Run** there is **Add to Queue**: it stores the current form
+(model, run id, note, seed, benches, endpoint, …) as a queue entry. The *Run queue* card
+below the form lists the entries (local ones from `localStorage` `qb.run.queue` plus
+`queued on server` entries still waiting in `/api/active.pending`), each removable with
+✕, and has *Clear queue*. **Run** with a non-empty queue starts the whole queue
+(`POST /api/queue`); with an empty queue it starts the model from the form as before.
+
+A queue executes as **one continuous job**: the steps run one after another (same SSE
+stream, progress bars and log restart for the next model), and after every run that
+finishes successfully `score.py <run>` is executed automatically so the queued models
+are fully evaluated without anyone at the keyboard. Entries can also be added **while a
+run is already going** — they go to `pending`, and the active job picks them up as soon
+as its current model finishes (or, if a non-run job was active, the next queued job is
+started by the server automatically and the Run page re-attaches to it). The live panel
+shows `queue i/N · done: … · next: …` and the waiting entries. Everything is stateless
+across navigation and reload: the local queue lives in `localStorage`, server-side
+pending in `/api/active`, and the Live Dashboard history of the queue's runs in
+`qb.live.dashRuns`.
 
 `Preview` shows the resolved command, run name and public environment without
 starting anything. `Run` starts the job and replaces the page bottom with the live
@@ -69,7 +105,10 @@ Progress never depends on the in-memory job: the page polls
 for a run started from the CLI and for a browser refresh after `web.py` was
 restarted. With no tracked job, `reattachJob` falls back to `GET /api/active` and
 attaches to the `run.sh` process found on the host (Cancel is hidden, Score appears
-when the process ends).
+when the process ends). This runs on **every route change**, not only on a full page
+load: leaving the Run page clears SSE and the timers (`detachLive`), coming back
+re-attaches to the running job or `run.sh` process automatically — no manual Refresh.
+When nothing is executing, no live panel is shown.
 
 The log pane has the same two sources: a tracked job streams lines over SSE, while an
 attached run polls `GET /api/runs/<RUN>/log` (the `run.log` written by `run.sh`, or the
@@ -97,11 +136,40 @@ config label and the run name; `Only current run` resets the selection.
 | `Overall score bars` | one bar per selected run, its overall accuracy, status as a sub-label | tooltip with status |
 | `Cumulative accuracy` | a line per run: accuracy % after every answered question, in sample order; dashed vertical lines mark the benchmark boundaries; x axis = questions answered | guide line + tooltip listing every series at the nearest answered count (`acc%`, correct/answered) |
 
+**Live Dashboard** (button next to *Score this run* in the live panel) opens the same
+cumulative-accuracy chart in the live panel. For a single run it shows one curve; for a
+queue it draws **one coloured curve per model** — finished runs keep their colour, the
+running one grows from left to right, and the legend names each run. The curves are
+recomputed from the recorded answers on every 2.5 s progress poll (the same `/curve`
+data, cached server-side on the answers' mtime), so the final picture is the whole
+queue's result. The list of queue runs is remembered in `localStorage`
+(`qb.live.dashRuns`) across navigation, reloads and job boundaries; an explicit new
+start (Run / Resume) resets it. Whether it is open is
+remembered per run in `localStorage` (`qb.live.dashboard`), so leaving the Run page,
+coming back or reloading the page restores it automatically; closing it is remembered
+too.
+
 Notes shown under the chart: the curve covers the 1200 answerable questions and leaves
 HumanEval out (its per-question result would require running the code) — HumanEval still
 appears in the bar charts. Partial runs simply end earlier on the curve and use their
 answered subset for bars. Colours: 8-colour palette (`#2563eb, #dc2626, #059669,
 #d97706, #7c3aed, #0891b2, #db2777, #65a30d`) assigned in selection order.
+
+## Reload notice
+
+Hash routing does not reload the document, so after `web.py`'s static files change an
+open tab would keep the old JS/CSS. `index.html` carries a fingerprint of the static
+files (`meta[name=qb-assets]`, injected from their mtime/size) and the 3 s busy poll
+compares it with `GET /api/health` → `assets`; on mismatch a **UI updated — reload**
+button appears in the top bar and reloads the page.
+
+## CLI output modal
+
+**compare.py output** / **report.py output** open a modal that can be **resized** by
+dragging its bottom-right corner (CSS `resize: both`, default ~1100 px × 70 vh). The
+text inside is rendered as fixed-width output (`white-space: pre`) and scrolls
+horizontally instead of wrapping, so the column layout of the CLI tables stays intact:
+widen the modal to see more columns.
 
 ## Tables
 
@@ -120,6 +188,13 @@ re-applied on reload; columns the table defines later are appended after the sav
 Status rendering: `complete` (green), `partial` (amber), `raw` (grey), plus a
 `scored` badge. Accuracy, time and context cells are right-aligned monospace with
 tabular numerals; long notes wrap.
+
+The first (always visible) column carries a **Resume** button for every incomplete run
+— it starts `RESUME=1` and takes you to the Run page, where the run shows its live
+components; a run that is executing right now offers **Live** instead (jump to the Run
+page). Complete runs have no button. The History page itself never renders the live
+progress/log/dashboard components: only the main Run page does, while the top-bar chip
+on other pages merely names the running job.
 
 History also surfaces the model's launch parameters, collected automatically at run
 start from the llama-swap config (`meta_<RUN>.json` → `params`):
@@ -141,6 +216,10 @@ parallel, flash-attn, device, expert cache, KV resident, …).
 ## Tools screen
 
 - **Verify** — run picker plus the button; output streams into the job log.
+- **Resume** — next to Verify: continues the selected run with `RESUME=1` (same
+  model, run id, seed and bench subset from `run_meta.json`) and jumps to the Run
+  page, where the resumed run appears in the live panel. Refuses complete runs and
+  runs that are already executing.
 - **Clean** — one chip per run, Select all, Archive selected (moves to `.prev_runs/`)
   and Purge selected (deletes); the log lists what was moved or deleted.
 - **Archived runs** — table with a Restore button per row, restoring the run, its

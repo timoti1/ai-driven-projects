@@ -18,18 +18,18 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `PUT /api/config` | `{"values": {...}}` — keys must be known defaults; written atomically to `quality-bench.json` |
 | `GET /api/benches` | the ten benches: key, label, short label, question/truth counts, kind |
 | `GET|POST /api/models` | endpoint fields (`scheme`, `host`, `port`, `path_prefix`, `api_key_env`, `api_key`) → `{target, models: [{id, context_length}]}` |
-| `GET /api/runs` | run list; filters `q`, `status` (complete/partial/raw), `model`, `scored`. Each entry carries `params`: the model launch parameters recorded at run start (`engine`, `ctx`, `kv`, `draft_kv`, `spec`, `draft_tokens`, `draft_model`, `mtp`, `reasoning_effort`, `reasoning_budget`, `reasoning_preserve`, sampling, batch/parallel/flash-attn/device, …) |
-| `GET /api/active` | `{run, recent}`: the run executing on this host (`run.sh` in `/proc`, benches from its environment); when idle, `recent` is the newest partial run modified in the last 2 hours (`model`, `run_id`, `seed`, `resume: true`) so the UI can offer Resume |
+| `GET /api/runs` | run list; filters `q`, `status` (complete/partial/raw), `model`, `scored`. Each entry carries `active` (a `run.sh` for this run is executing right now) and `params`: the model launch parameters recorded at run start (`engine`, `ctx`, `kv`, `draft_kv`, `spec`, `draft_tokens`, `draft_model`, `mtp`, `reasoning_effort`, `reasoning_budget`, `reasoning_preserve`, sampling, batch/parallel/flash-attn/device, …) |
+| `GET /api/active` | `{run, recent, job, pending, busy}`: the run executing on this host (`run.sh` in `/proc`, benches from its environment), the tracked job (`{job_id, mode, run_name, status, queue}`) if this server owns one, `pending` = queued steps not yet started, and `busy` = run or job present (drives the disabled state of job-starting buttons); when idle, `recent` is the newest partial run modified in the last 2 hours (`model`, `run_id`, `seed`, `resume: true`) |
 | `GET /api/runs/<RUN>/progress` | question progress snapshot computed from the run directory: `{overall, current, index, of, status, active, benches}`; `current` is null when the run is not executing |
 | `GET /api/runs/<RUN>/log` | run output for the live pane and history: `{source, lines}`; `source` is `run.log` (written by `run.sh`), `pi_stream_<bench>.jsonl` (rendered with the same rules as `bin/_progress.py`) or `none`; `?bench=`, `?limit=` (≤5000) |
-| `GET /api/runs/<RUN>` | run detail: per-bench answered/total, results, meta, manifest, times, loops, files |
+| `GET /api/runs/<RUN>` | run detail: per-bench answered/total, results, meta, manifest, times, loops, files, `params`, `active` (a `run.sh` for this run is executing) and `resume` = `{model, run_id, seed, benches, resumable}` from `run_meta.json` — what the Resume buttons send back to `POST /api/runs` |
 | `GET /api/runs/<RUN>/questions/<BENCH>` | questions with the recorded answer, truth and per-question correctness; `limit` (≤1000), `offset`, `missing=1` |
 | `GET /api/runs/<RUN>/answers/<BENCH>` | raw answers JSON, `solutions.py` or the terminal `out.txt` outputs |
 | `GET /api/runs/<RUN>/export` | the same detail as a downloadable JSON |
 | `GET /api/compare` | one row per scored run: `config`, per-benchmark `acc`/`correct`/`total`/`time_s`, overall, time, ctx, compactions, seed, note |
 | `POST /api/compare` | `{text}` — the stdout of `compare.py` |
 | `GET /api/dashboard` | chart data: `candidates` (runs with a score or some answers) and, with `?runs=a,b`, `runs`: config label, overall accuracy, per-bench `{correct, total, acc, source}` (`source` = `results` or `answers` for partial runs) |
-| `GET /api/runs/<RUN>/curve` | cumulative accuracy curve: `points` = `[[answered, acc_percent], …]` in sample order, `benches` = `[{bench, label, short, start, end, answered, total, correct, acc}]`, `answered`, `correct`, `overall_acc`, `excluded: ["humaneval"]` |
+| `GET /api/runs/<RUN>/curve` | cumulative accuracy curve: `points` = `[[answered, acc_percent], …]` in sample order, `benches` = `[{bench, label, short, start, end, answered, total, correct, acc}]`, `answered`, `correct`, `overall_acc`, `excluded: ["humaneval"]`. Cached per run on the size/mtime of its answer files, so the live dashboard can poll it cheaply |
 | `POST /api/report` | `{text}` — the stdout of `report.py` |
 | `GET /api/archive` | runs currently in `.prev_runs/` |
 | `GET /api/jobs`, `GET /api/jobs/<ID>` | job list / one job (status, command, progress, returncode, result) |
@@ -48,7 +48,10 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `POST /api/clean` | `{runs: [...], all?, purge?}` | `202` + job; `clean.py <RUNS> --yes [--purge]` |
 | `POST /api/restore` | `{run_name}` | moves an archived run back to `runs/` (+ its results and meta) |
 | `POST /api/prepare/<script>` | `{}` | `202` + job for `prepare.py`, `prepare_terminal.py`, `prepare_terminal_hard.py`, `download.py` |
-| `POST /api/jobs/<ID>/cancel` | `{}` | `SIGTERM` to the job's process group |
+| `POST /api/jobs/<ID>/cancel` | `{}` | `SIGTERM` to the job's process group; for a run job the pending queue is cleared too |
+| `POST /api/queue` | `{runs: [runForm, …]}` (up to 50) | `202`: starts a queued run batch when idle (`{started: true, ...job}`, one job whose steps run one after another, each run scored automatically with `score.py`) or appends to the pending queue when a job is already running (`{started: false, pending: [...]}`); the active run job picks pending steps up when its current run ends |
+| `GET /api/queue` | — | `{pending: [{run_name, model, note}], active: job\|null}` |
+| `POST /api/queue/remove` | `{run_name}` | removes a not-yet-started step from `pending` (or from the active job's unstarted steps) |
 
 ## Run form fields
 
@@ -73,8 +76,9 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `log` | `{message}` — every stdout line of the command |
 | `progress` | `{bench, index, total, label, run_name}` — the current bench group |
 | `questions` | `{overall: {answered, total, percent}, current: {bench, label, answered, total}\|null, index, of}` — emitted at start, whenever a poll of the run directory sees new answers (every 2 s), and once more when the job ends; `total` is the sum of the selected benches' question counts |
-| `status` | `{status, run_name, mode}` |
-| `done` | `{status, run_name, returncode, result, error}` |
+| `status` | `{status, run_name, mode, queue}` |
+| `step` | `{run_name, index, total, queue}` — the queue moved on to this run (same job, same SSE stream) |
+| `done` | `{status, run_name, returncode, result, error, queue}`; `result = {runs: [{run_name, returncode}, …]}` for a multi-run queue job |
 | `error` | `{code, message, details}` |
 
 The curve and the per-bench scores are derived from the recorded answers with the same
