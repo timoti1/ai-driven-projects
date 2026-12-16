@@ -12,7 +12,7 @@ WHOLE = os.environ.get("WHOLE_WAV", "/tmp/whole.wav")
 OFFS = f"{C}/tts/whole_offsets.json"
 OUT = f"{C}/tts/full_gemini_whole"
 os.makedirs(OUT, exist_ok=True)
-TEMPO = 1.25
+TEMPO = float(os.environ.get("TEMPO", "1.15"))
 EQ = ("highpass=f=70,equalizer=f=3000:t=h:w=0.5:g=5,"
       "equalizer=f=5500:t=q:w=1.0:g=3,volume=2.0dB,alimiter=limit=0.89")
 PRE = 0.25
