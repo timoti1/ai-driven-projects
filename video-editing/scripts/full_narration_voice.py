@@ -16,6 +16,11 @@ VOICE = os.environ.get("VOICE", "higgs_lecteur2")
 # без дрейфа; RTF ~0.05). supertonic включает ENG_MODEL в теле запроса.
 ENGINE = os.environ.get("ENGINE", "higgs")
 ENG_MODEL = {"supertonic": "supertonic", "silero": "silero"}.get(ENGINE, "higgs")
+# gemini = Gemini 3.8 Flash-Lite TTS через OpenCode Console API (облако, платно).
+# Авторизация: ~/.local/share/opencode-console/credential.json (oauth access + orgID).
+GEMINI_ENDPOINT = "https://opencode.ai/inference/openai/v1/audio/speech"
+GEMINI_CRED = os.path.expanduser("~/.local/share/opencode-console/credential.json")
+GEMINI_COST_LOG = os.environ.get("GEMINI_COST_LOG", "/tmp/gemini_cost.log")
 # higgs: поле voice сервером ИГНОРИРУЕТСЯ (проверено: разные голоса дают
 # одинаковый файл). Голос задаётся только voice_ref (путь к wav) + reference_text.
 # Якорь: длинная фиксированная фраза, синтезированная из референса; все фразы
@@ -112,7 +117,7 @@ _CYR_TERMS = [
     (r"\bPrefect\b", "прифект"), (r"\bdata\b", "дейта"),
 ]
 SPOKEN_MAP_SILERO = [(re.compile(p_, re.I), r_) for p_, r_ in _CYR_TERMS]
-SPOKEN_MAP = (SPOKEN_MAP_SILERO if ENGINE == "silero"
+SPOKEN_MAP = ([] if ENGINE == "gemini" else SPOKEN_MAP_SILERO if ENGINE == "silero"
               else SPOKEN_MAP_Supertonic if ENGINE == "supertonic"
               else SPOKEN_MAP_HIGGS)
 
@@ -186,6 +191,43 @@ def pitch_ok(pcm):
 _ASR_WARNED = False
 
 
+def _gemini_tts(text):
+    """Gemini 3.8 Flash-Lite TTS через OpenCode Console API. Возвращает int16 48к."""
+    import tempfile as _tf
+    cred = json.load(open(GEMINI_CRED, encoding="utf-8"))
+    token = cred.get("access") or cred.get("key")
+    org = cred.get("orgID", "")
+    body = {"model": os.environ.get("GEMINI_MODEL", "gemini-3.8-flash-lite-tts"),
+            "input": text, "voice": VOICE, "response_format": "wav"}
+    tmp = _tf.NamedTemporaryFile(suffix=".wav", delete=False).name
+    hdr = _tf.NamedTemporaryFile(suffix=".hdr", delete=False).name
+    for attempt in range(4):
+        r = subprocess.run(["curl", "-s", "-m", "180", "-D", hdr, "-o", tmp,
+            "-X", "POST", GEMINI_ENDPOINT,
+            "-H", f"Authorization: Bearer {token}",
+            "-H", f"x-opencode-org-id: {org}",
+            "-H", "Content-Type: application/json", "-H", "Accept: */*",
+            "-d", json.dumps(body, ensure_ascii=False), "-w", "%{http_code}"],
+            capture_output=True, text=True)
+        code = r.stdout.strip()
+        if code == "200":
+            break
+        time.sleep(2 * (attempt + 1))
+    else:
+        raise RuntimeError(f"gemini http {code}")
+    with wave.open(tmp) as w:
+        sr = w.getframerate()
+        pcm = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+    os.unlink(tmp); os.unlink(hdr)
+    if sr != SR:
+        n_old = len(pcm); n_new = int(n_old * SR / sr)
+        idx = np.linspace(0, n_old - 1, n_new)
+        lo = np.floor(idx).astype(int); hi = np.minimum(lo + 1, n_old - 1)
+        frac = (idx - lo).astype(np.float32)
+        pcm = np.clip(pcm[lo] * (1 - frac) + pcm[hi] * frac, -32768, 32767).astype(np.int16)
+    return pcm
+
+
 _SILERO = None
 
 
@@ -204,7 +246,7 @@ def _silero_tts(text):
 
 def gate_pitch():
     """preset-голоса (supertonic/silero) не дрейфуют — F0-гейт нужен только клонам."""
-    return ENGINE not in ("supertonic", "silero")
+    return ENGINE not in ("supertonic", "silero", "gemini")
 
 
 _LAT2CYR = [
@@ -292,7 +334,9 @@ def synth(text, cache_dir):
     text = spoken(text)  # ключ и запрос — по фонетической записи
     # KEY_VER=1 — старая формула lib|VOICE|text (стабильные теки дек 11);
     # KEY_VER=3 — с параметрами сэмплирования (текущая)
-    if KEY_VER == "4" and ENGINE == "higgs":
+    if ENGINE == "gemini":
+        key = hashlib.md5(f"gemini|{ENG_MODEL}|{VOICE}|{text}".encode()).hexdigest()[:12]
+    elif KEY_VER == "4" and ENGINE == "higgs":
         key = hashlib.md5(f"anchor|{HIGGS_ANCHOR}|{HIGGS_SEED}|{HIGGS_TEMP}|{text}".encode()).hexdigest()[:12]
     elif KEY_VER == "1":
         key = hashlib.md5(f"lib|{VOICE}|{text}".encode()).hexdigest()[:12]
@@ -334,6 +378,18 @@ def synth(text, cache_dir):
             print(f"  gate text: ratio {ratio:.2f} cov {cov:.2f} {text[:40]}", flush=True)
             raise RuntimeError(f"silero text gate r{ratio:.2f} c{cov:.2f}")
         print(f"  0s {len(pcm)/SR:.1f}s r{ratio:.2f} c{cov:.2f} {text[:45]}", flush=True)
+        return pcm
+    if ENGINE == "gemini":
+        pcm = _gemini_tts(text)
+        with wave.open(cache, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+            w.writeframes(pcm.tobytes())
+        ratio, cov = asr_ratio(pcm, text)
+        if ratio < RATIO_MIN or cov < COV_MIN:
+            os.remove(cache)
+            print(f"  gate text: ratio {ratio:.2f} cov {cov:.2f} {text[:40]}", flush=True)
+            raise RuntimeError(f"gemini text gate r{ratio:.2f} c{cov:.2f}")
+        print(f"  gemini {len(pcm)/SR:.1f}s r{ratio:.2f} c{cov:.2f} {text[:45]}", flush=True)
         return pcm
     if ENGINE == "higgs":
         req_body = {"model": "higgs", "input": text, "response_format": "wav",
