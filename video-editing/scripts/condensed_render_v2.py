@@ -45,7 +45,7 @@ _F = {}
 def font(kind, size):
     k = (kind, size)
     if k not in _F:
-        _F[k] = ImageFont.truetype(f"{V}/fonts/Manrope-{ {'bold':'Bold','semi':'Semibold','reg':'Regular','med':'Medium'}[kind] }.ttf", size)
+        _F[k] = ImageFont.truetype(f"{V}/fonts/Manrope-{ {'bold':'Bold','semi':'Semibold','reg':'Regular','med':'Medium','med-italic':'Medium-Italic'}[kind] }.ttf", size)
     return _F[k]
 
 def clamp01(x): return max(0.0, min(1.0, x))
@@ -185,6 +185,7 @@ def sc_agenda(img, d, sc, win, D, t, th):
             txt(d, th, (ML, 872), l2, f_c, th["mut"], a2)
         else:
             txt(d, th, (ML, 830), closing, f_c, th["mut"], a2)
+    _draw_journey(d, th, t, win[0][0] if win else 0.0, reveal(t, 0.4, 0.9))
 
 def sc_rows(img, d, sc, win, D, t, th):
     """bullets: строки title+sub с разделителями + бегущий маркер активного пункта"""
@@ -194,8 +195,10 @@ def sc_rows(img, d, sc, win, D, t, th):
     n = len(items)
     y0, y1 = 320, 800
     step = (y1 - y0) / max(n, 1)
+    icons = sc.get("data", {}).get("icons", [])
+    times = _row_times(n, win, D)
     for i, it in enumerate(items):
-        t0 = win[i][0] + 0.3 if i < len(win) else D * 0.5
+        t0 = times[i]
         a = reveal(t, t0, 0.5)
         y = y0 + i * step
         dy = int(12 * (1 - a))
@@ -204,6 +207,8 @@ def sc_rows(img, d, sc, win, D, t, th):
             txt(d, th, (ML, y + dy), it["title"], font("bold", 40), th["fg"], a)
             if it.get("sub"):
                 txt(d, th, (ML, y + 56 + dy), it["sub"], font("reg", 30), th["mut"], a)
+        if i < len(icons):
+            _icon(icons[i], d, th, W - MR - 96, y + 22, t, t0, a)
         rule(d, th, ML, W - MR, y + step - 18, p=clamp01((t - t0) / 0.4), h=2)
 
 
@@ -338,6 +343,29 @@ def _cue_pos(frags, cues, min_t=0.0):
     return best
 
 
+def _row_times(n, win, D, cues=None, frags=None):
+    """Монотонные времена появления n строк: по словам-подсказкам (если есть),
+    иначе по абзацам; «лишние» строки сверх абзацев распределяются в последнем
+    окне — строка никогда не появляется раньше предыдущей."""
+    out, last = [], 0.0
+    for i in range(n):
+        tc = None
+        if cues and frags and i < len(cues) and cues[i]:
+            tc = _cue_pos(frags, cues[i], last)
+        if tc is None:
+            if i < len(win):
+                tc = win[i][0] + 0.3
+            elif win:
+                rest = n - len(win)
+                base = win[-1][0] + 0.3
+                tc = base + max(0.5, D - base) * (i - len(win) + 1) / (rest + 1)
+            else:
+                tc = D * 0.3
+        tc = max(tc, last + (0.35 if i else 0.0))
+        out.append(tc); last = tc
+    return out
+
+
 def _active_y(times, ys, t):
     """Плавная y-координата «активного» пункта по временам появления."""
     if not times:
@@ -420,6 +448,8 @@ def _draw_chain_icon(kind, d, th, cx, cy, t, t0, a):
     """Анимированные пиктограммы шагов цепочки (extract / transform / load)."""
     if a <= 0.02:
         return
+    if kind not in ("extract", "transform", "load"):
+        return _icon(kind, d, th, cx, cy, t, t0, a, sc=0.62)
     bg = th["bg"]
     blue = lambda al: mix(bg, th["blue"], al * a)
     acc = lambda al: mix(bg, th["acc"], al * a)
@@ -461,6 +491,273 @@ def _draw_chain_icon(kind, d, th, cx, cy, t, t0, a):
             if aa > 0.02:
                 d.rounded_rectangle((cx0, cy0, cx0 + bw / 2 - 24, cy0 + bh / 2 - 24),
                                     radius=6, fill=acc(aa * 0.8))
+
+
+def _icon(name, d, th, cx, cy, t, t0, a, sc=1.0):
+    """Анимированные контекстные пиктограммы сцен (единый набор)."""
+    if a <= 0.02:
+        return
+    bg = th["bg"]
+    def C(col, al=1.0):
+        return mix(bg, col, a * al)
+    blue = lambda al=1.0: C(th["blue"], al)
+    acc = lambda al=1.0: C(th["acc"], al)
+    mut = lambda al=1.0: C(th["mut"], al)
+    u = 46 * sc
+    wdt = max(3, int(round(4.5 * sc)))
+    if name in ("db", "source"):
+        bx, by, bw, bh = cx - 0.72 * u, cy - 0.55 * u, 1.44 * u, 1.15 * u
+        d.ellipse((bx, by - 0.3 * u, bx + bw, by + 0.22 * u), outline=blue(), width=wdt)
+        d.line([(bx, by - 0.04 * u), (bx, by + bh - 0.08 * u)], fill=blue(), width=wdt)
+        d.line([(bx + bw, by - 0.04 * u), (bx + bw, by + bh - 0.08 * u)], fill=blue(), width=wdt)
+        d.arc((bx, by + bh - 0.34 * u, bx + bw, by + bh + 0.2 * u), 0, 180, fill=blue(), width=wdt)
+        for k in range(2):
+            yy = by + bh * (0.35 + 0.3 * k) + 2 * math.sin(t * 1.6 + k * 2)
+            d.line([(bx + 0.32 * u, yy), (bx + bw - 0.32 * u, yy)], fill=mut(0.8), width=max(2, wdt - 2))
+    elif name == "api":
+        d.rounded_rectangle((cx - u, cy - 0.72 * u, cx + u, cy + 0.72 * u), radius=int(0.28 * u), outline=blue(), width=wdt)
+        d.text((cx, cy - 0.02 * u), "API", font=font("bold", int(34 * sc)), fill=blue(), anchor="mm")
+        for k in range(3):
+            aa = 0.35 + 0.5 * ((t * 0.9 + k / 3.0) % 1.0)
+            d.ellipse((cx - 0.6 * u + k * 0.28 * u, cy - 0.5 * u, cx - 0.45 * u + k * 0.28 * u, cy - 0.35 * u), fill=acc(aa))
+    elif name == "scrape":
+        x0, y0, x1, y1 = cx - u, cy - 0.8 * u, cx + u, cy + 0.8 * u
+        d.rounded_rectangle((x0, y0, x1, y1), radius=int(0.18 * u), outline=blue(), width=wdt)
+        d.line([(x0, y0 + 0.4 * u), (x1, y0 + 0.4 * u)], fill=blue(0.8), width=max(2, wdt - 2))
+        for k in range(3):
+            d.ellipse((x0 + 0.2 * u + k * 0.3 * u, y0 + 0.13 * u, x0 + 0.32 * u + k * 0.3 * u, y0 + 0.25 * u), fill=acc())
+        for r_ in range(2):
+            for c_ in range(3):
+                d.rectangle((x0 + 0.25 * u + c_ * 0.5 * u, y0 + 0.6 * u + r_ * 0.32 * u,
+                            x0 + 0.55 * u + c_ * 0.5 * u, y0 + 0.82 * u + r_ * 0.32 * u), fill=mut(0.5))
+        p = (t * 0.5) % 1.0
+        px = x0 + 0.3 * u + p * 0.9 * u
+        py = y0 + 0.62 * u + 0.3 * u * abs(math.sin(p * 3.0))
+        d.polygon([(px, py), (px + 0.26 * u, py + 0.08 * u), (px + 0.1 * u, py + 0.16 * u), (px + 0.16 * u, py + 0.34 * u)], fill=acc())
+    elif name == "logs":
+        for k in range(4):
+            yy = cy - 0.7 * u + k * 0.42 * u
+            ln = (0.8 + 0.3 * ((k * 37) % 3) / 2) * u
+            aa = 0.55 + 0.45 * ((t * 0.6 + k * 0.25) % 1.0 > 0.2)
+            d.ellipse((cx - u, yy - 0.06 * u, cx - 0.86 * u, yy + 0.1 * u), fill=acc(0.9 * aa))
+            d.line([(cx - 0.66 * u, yy + 0.02 * u), (cx - 0.66 * u + ln, yy + 0.02 * u)], fill=blue(0.85), width=max(3, wdt - 1))
+    elif name == "events" or name == "wave":
+        for off in range(2):
+            pts = []
+            for i in range(21):
+                xx = cx - u + i * (2 * u) / 20
+                yy = cy + (off - 0.5) * 0.45 * u + 0.22 * u * math.sin(i * 0.7 + t * 2.2 + off * 2.0)
+                pts.append((xx, yy))
+            d.line(pts, fill=blue() if off == 0 else acc(0.85), width=wdt, joint="curve")
+    elif name in ("file", "doc", "report", "clipboard", "text"):
+        x0, y0, x1, y1 = cx - 0.75 * u, cy - u, cx + 0.75 * u, cy + u
+        d.rounded_rectangle((x0, y0, x1, y1), radius=int(0.15 * u), outline=blue(), width=wdt)
+        d.line([(x1 - 0.45 * u, y0), (x1 - 0.45 * u, y0 + 0.42 * u), (x1, y0 + 0.42 * u)], fill=blue(0.9), width=max(2, wdt - 2))
+        if name == "report":
+            for k, hh in enumerate((0.25, 0.45, 0.7)):
+                bx = x0 + 0.24 * u + k * 0.36 * u
+                d.rectangle((bx, y1 - 0.18 * u - hh * u, bx + 0.22 * u, y1 - 0.18 * u), fill=acc(0.9))
+        else:
+            for k in range(3):
+                yy = y0 + 0.55 * u + k * 0.28 * u
+                ln = (0.85 - 0.2 * (k % 2)) * u
+                d.line([(x0 + 0.22 * u, yy), (x0 + 0.22 * u + ln, yy)], fill=mut(0.85), width=max(3, wdt - 1))
+            p = (t * 0.7) % 1.0
+            d.ellipse((x0 + 0.3 * u + (1 - p) * 0.45 * u, y1 - 0.34 * u, x0 + 0.44 * u + (1 - p) * 0.45 * u, y1 - 0.2 * u), fill=acc())
+    elif name == "json":
+        d.text((cx - 0.55 * u, cy), "{", font=font("bold", int(52 * sc)), fill=blue(), anchor="mm")
+        d.text((cx + 0.55 * u, cy), "}", font=font("bold", int(52 * sc)), fill=blue(), anchor="mm")
+        for k in range(3):
+            aa = 0.4 + 0.6 * ((t * 0.7 + k / 3.0) % 1.0)
+            d.ellipse((cx - 0.24 * u + (k - 1) * 0.18 * u, cy - 0.44 * u, cx - 0.1 * u + (k - 1) * 0.18 * u, cy - 0.3 * u), fill=acc(aa))
+        for k in range(2):
+            d.line([(cx - 0.3 * u, cy + 0.12 * u + k * 0.24 * u), (cx + 0.32 * u, cy + 0.12 * u + k * 0.24 * u)], fill=blue(0.8), width=max(3, wdt - 1))
+    elif name == "validate":
+        pts = [(cx, cy - u), (cx + 0.8 * u, cy - 0.62 * u), (cx + 0.72 * u, cy + 0.28 * u),
+               (cx, cy + u), (cx - 0.72 * u, cy + 0.28 * u), (cx - 0.8 * u, cy - 0.62 * u)]
+        d.polygon(pts, outline=blue(), width=wdt)
+        p = ease(((t - t0) * 0.4) % 1.0)
+        tick = [(cx - 0.34 * u, cy + 0.02 * u), (cx - 0.06 * u, cy + 0.3 * u), (cx + 0.4 * u, cy - 0.26 * u)]
+        npts = max(2, int(round(len(tick) * min(1.0, p + 0.35))))
+        if p > 0.55:
+            d.line(tick, fill=acc(), width=wdt, joint="curve")
+    elif name == "clean":
+        d.polygon([(cx - u, cy - 0.85 * u), (cx + u, cy - 0.85 * u), (cx + 0.24 * u, cy + 0.02 * u),
+                   (cx + 0.24 * u, cy + 0.85 * u), (cx - 0.24 * u, cy + 0.85 * u), (cx - 0.24 * u, cy + 0.02 * u)],
+                  outline=blue(), width=wdt)
+        for k in range(4):
+            p = ((t * 0.7 + k / 4.0) % 1.0)
+            px = cx - 0.6 * u + k * 0.36 * u
+            py = cy - 1.25 * u + p * 0.38 * u
+            d.ellipse((px - 0.07 * u, py - 0.07 * u, px + 0.07 * u, py + 0.07 * u), fill=acc(0.9 * (1 - p * 0.4)))
+    elif name == "normalize":
+        d.text((cx - 0.15 * u, cy - 0.12 * u), "Aa", font=font("bold", int(46 * sc)), fill=acc(), anchor="mm")
+        for k in range(2):
+            yy = cy + 0.42 * u + k * 0.26 * u
+            x1 = cx + (0.75 - 0.25 * k) * u
+            d.line([(cx - 0.75 * u, yy), (x1, yy)], fill=blue(0.85), width=max(3, wdt - 1))
+    elif name == "tokenize":
+        p = 0.5 + 0.5 * math.sin(t * 1.4)
+        for k, dx_ in enumerate((-0.75, 0.0, 0.75)):
+            px = cx + dx_ * u * p
+            col = acc() if k == 1 else blue()
+            d.rounded_rectangle((px - 0.16 * u, cy - 0.16 * u, px + 0.16 * u, cy + 0.16 * u), radius=int(0.06 * u), fill=col)
+        d.line([(cx, cy - 0.5 * u), (cx, cy - 0.22 * u)], fill=mut(0.7), width=max(2, wdt - 2))
+    elif name in ("enrich", "owner"):
+        if name == "enrich":
+            d.rounded_rectangle((cx - 0.8 * u, cy - 0.55 * u, cx + 0.4 * u, cy + 0.8 * u), radius=int(0.14 * u), outline=blue(), width=wdt)
+            for k in range(2):
+                d.line([(cx - 0.55 * u, cy - 0.1 * u + k * 0.3 * u), (cx + 0.15 * u, cy - 0.1 * u + k * 0.3 * u)], fill=mut(0.8), width=max(3, wdt - 1))
+            p = 0.5 + 0.5 * math.sin(t * 2.4)
+            d.line([(cx + 0.62 * u, cy - 0.6 * u), (cx + 0.62 * u, cy - 0.1 * u)], fill=acc(0.5 + 0.5 * p), width=wdt)
+            d.line([(cx + 0.38 * u, cy - 0.35 * u), (cx + 0.86 * u, cy - 0.35 * u)], fill=acc(0.5 + 0.5 * p), width=wdt)
+        else:
+            d.ellipse((cx - 0.42 * u, cy - u, cx + 0.42 * u, cy - 0.16 * u), outline=blue(), width=wdt)
+            d.arc((cx - 0.95 * u, cy + 0.05 * u, cx + 0.95 * u, cy + 1.5 * u), 200, 340, fill=blue(), width=wdt)
+            d.ellipse((cx + 0.4 * u, cy - 0.9 * u, cx + 0.95 * u, cy - 0.35 * u), fill=acc())
+            d.line([(cx + 0.52 * u, cy - 0.63 * u), (cx + 0.64 * u, cy - 0.52 * u), (cx + 0.84 * u, cy - 0.74 * u)], fill=bg, width=max(2, wdt - 1))
+    elif name == "gears":
+        ang = t * 1.1
+        d.polygon(_gear_poly(cx - 0.3 * u, cy, 0.85 * u, 8, ang), fill=blue())
+        d.ellipse((cx - 0.3 * u - 0.28 * u, cy - 0.28 * u, cx - 0.3 * u + 0.28 * u, cy + 0.28 * u), fill=bg)
+        d.polygon(_gear_poly(cx + 0.65 * u, cy + 0.5 * u, 0.5 * u, 6, -ang * 1.3), fill=acc())
+        d.ellipse((cx + 0.65 * u - 0.15 * u, cy + 0.5 * u - 0.15 * u, cx + 0.65 * u + 0.15 * u, cy + 0.5 * u + 0.15 * u), fill=bg)
+    elif name == "sum":
+        d.text((cx - 0.2 * u, cy - 0.1 * u), "Σ", font=font("bold", int(62 * sc)), fill=blue(), anchor="mm")
+        for k, hh in enumerate((0.3, 0.55, 0.8)):
+            bx = cx + 0.45 * u + k * 0.24 * u
+            d.rectangle((bx, cy + 0.6 * u - hh * u, bx + 0.16 * u, cy + 0.6 * u), fill=acc(0.9))
+    elif name == "join":
+        d.ellipse((cx - 1.0 * u, cy - 0.7 * u, cx + 0.15 * u, cy + 0.7 * u), outline=blue(), width=wdt)
+        d.ellipse((cx - 0.15 * u, cy - 0.7 * u, cx + 1.0 * u, cy + 0.7 * u), outline=acc(), width=wdt)
+        p = 0.5 + 0.5 * math.sin(t * 2.0)
+        d.ellipse((cx - 0.12 * u, cy - 0.18 * u, cx + 0.12 * u, cy + 0.18 * u), fill=acc(0.4 + 0.4 * p))
+    elif name in ("presentation", "chart"):
+        d.rounded_rectangle((cx - u, cy - 0.78 * u, cx + u, cy + 0.78 * u), radius=int(0.18 * u), outline=blue(), width=wdt)
+        for k, hh in enumerate((0.28, 0.5, 0.78)):
+            bx = cx - 0.62 * u + k * 0.46 * u
+            hh2 = hh * (0.85 + 0.15 * math.sin(t * 1.6 + k))
+            d.rectangle((bx, cy + 0.55 * u - hh2 * u, bx + 0.26 * u, cy + 0.55 * u), fill=acc(0.9))
+    elif name == "check":
+        d.rounded_rectangle((cx - 0.85 * u, cy - 0.85 * u, cx + 0.85 * u, cy + 0.85 * u), radius=int(0.2 * u), outline=blue(), width=wdt)
+        d.line([(cx - 0.42 * u, cy + 0.02 * u), (cx - 0.1 * u, cy + 0.34 * u), (cx + 0.46 * u, cy - 0.34 * u)], fill=acc(), width=wdt, joint="curve")
+    elif name in ("idempotent", "retry"):
+        rr = 0.8 * u
+        ang = (t * 1.2) % (2 * math.pi)
+        d.arc((cx - rr, cy - rr, cx + rr, cy + rr), 30, 330, fill=blue(), width=wdt)
+        hx = cx + rr * math.cos(math.radians(-30)); hy = cy + rr * math.sin(math.radians(-30))
+        d.polygon([(hx + 0.28 * u, hy - 0.05 * u), (hx - 0.18 * u, hy - 0.34 * u), (hx - 0.1 * u, hy + 0.3 * u)], fill=blue())
+        px = cx + rr * 0.72 * math.cos(ang); py = cy + rr * 0.72 * math.sin(ang)
+        d.ellipse((px - 0.12 * u, py - 0.12 * u, px + 0.12 * u, py + 0.12 * u), fill=acc())
+        if name == "idempotent":
+            d.line([(cx - 0.3 * u, cy), (cx + 0.3 * u, cy)], fill=mut(0.8), width=wdt)
+        else:
+            for k in range(2):
+                d.ellipse((cx - 0.25 * u + k * 0.34 * u - 0.06 * u, cy - 0.06 * u, cx - 0.25 * u + k * 0.34 * u + 0.06 * u, cy + 0.06 * u), fill=mut(0.8))
+    elif name == "schedule":
+        x0, y0, x1, y1 = cx - 0.85 * u, cy - 0.75 * u, cx + 0.85 * u, cy + 0.85 * u
+        d.rounded_rectangle((x0, y0, x1, y1), radius=int(0.14 * u), outline=blue(), width=wdt)
+        d.line([(x0, y0 + 0.35 * u), (x1, y0 + 0.35 * u)], fill=blue(0.85), width=max(2, wdt - 2))
+        for k in range(2):
+            tx = x0 + (0.29 + 0.42 * k) * (x1 - x0)
+            d.line([(tx, y0 - 0.12 * u), (tx, y0 + 0.16 * u)], fill=blue(), width=wdt)
+        act = int((t * 0.8) % 5)
+        for r_ in range(2):
+            for c_ in range(3):
+                px = x0 + 0.24 * u + c_ * 0.48 * u; py = y0 + 0.62 * u + r_ * 0.42 * u
+                fillc = acc() if (r_ * 3 + c_) == act else mut(0.6)
+                d.ellipse((px - 0.09 * u, py - 0.09 * u, px + 0.09 * u, py + 0.09 * u), fill=fillc)
+    elif name == "dag":
+        pts = [(cx - 0.9 * u, cy), (cx - 0.15 * u, cy - 0.62 * u), (cx - 0.15 * u, cy + 0.62 * u), (cx + 0.85 * u, cy)]
+        for a0, b0 in ((0, 1), (0, 2), (1, 3), (2, 3)):
+            d.line([pts[a0], pts[b0]], fill=blue(0.8), width=max(3, wdt - 1))
+        for i, (px, py) in enumerate(pts):
+            col = acc() if i in (1, 2) else blue()
+            d.ellipse((px - 0.18 * u, py - 0.18 * u, px + 0.18 * u, py + 0.18 * u), fill=col)
+        p = (t * 0.5) % 1.0
+        px = pts[0][0] + (pts[3][0] - pts[0][0]) * p
+        py = pts[0][1] + (pts[3][1] - pts[0][1]) * p + 0.5 * u * math.sin(p * 6.0)
+        d.ellipse((px - 0.1 * u, py - 0.1 * u, px + 0.1 * u, py + 0.1 * u), fill=acc())
+    elif name == "monitor":
+        d.rounded_rectangle((cx - u, cy - 0.75 * u, cx + u, cy + 0.75 * u), radius=int(0.16 * u), outline=blue(), width=wdt)
+        pts = []
+        for i in range(25):
+            sh = (i / 24.0 - (t * 0.35) % 1.0)
+            yy = cy + 0.38 * u * math.exp(-(sh * 7) ** 2) - 0.38 * u * math.exp(-((sh - 0.18) * 9) ** 2)
+            pts.append((cx - 0.82 * u + i * 1.64 * u / 24, yy))
+        d.line(pts, fill=acc(), width=wdt, joint="curve")
+    elif name == "person":
+        d.ellipse((cx - 0.38 * u, cy - 0.95 * u, cx + 0.38 * u, cy - 0.19 * u), outline=blue(), width=wdt)
+        d.arc((cx - 0.86 * u, cy + 0.1 * u, cx + 0.86 * u, cy + 1.35 * u), 190, 350, fill=blue(), width=wdt)
+    elif name == "image":
+        d.rounded_rectangle((cx - u, cy - 0.72 * u, cx + u, cy + 0.72 * u), radius=int(0.14 * u), outline=blue(), width=wdt)
+        d.polygon([(cx - 0.72 * u, cy + 0.5 * u), (cx - 0.2 * u, cy - 0.25 * u), (cx + 0.2 * u, cy + 0.5 * u)], fill=mut(0.7))
+        d.polygon([(cx - 0.05 * u, cy + 0.5 * u), (cx + 0.35 * u, cy - 0.1 * u), (cx + 0.75 * u, cy + 0.5 * u)], fill=blue(0.85))
+        d.ellipse((cx + 0.35 * u, cy - 0.48 * u, cx + 0.62 * u, cy - 0.21 * u), fill=acc())
+    elif name == "table" or name == "store":
+        x0, y0, x1, y1 = cx - u, cy - 0.8 * u, cx + u, cy + 0.8 * u
+        d.rounded_rectangle((x0, y0, x1, y1), radius=int(0.12 * u), outline=blue(), width=wdt)
+        d.line([(x0, y0 + 0.3 * u), (x1, y0 + 0.3 * u)], fill=blue(), width=wdt)
+        for c_ in range(1, 3):
+            xx = x0 + c_ * (x1 - x0) / 3
+            d.line([(xx, y0 + 0.3 * u), (xx, y1)], fill=blue(0.8), width=max(2, wdt - 2))
+        for r_ in range(1, 3):
+            yy = y0 + 0.3 * u + r_ * (y1 - y0 - 0.3 * u) / 3
+            d.line([(x0, yy), (x1, yy)], fill=blue(0.8), width=max(2, wdt - 2))
+        d.rectangle((x0 + 2, y0 + 2, x1 - 2, y0 + 0.3 * u), fill=acc(0.35))
+    elif name == "lake":
+        for r_ in range(2):
+            for c_ in range(3):
+                bx = cx - 0.9 * u + c_ * 0.62 * u
+                by_ = cy - 0.55 * u + r_ * 0.55 * u
+                d.rounded_rectangle((bx, by_, bx + 0.5 * u, by_ + 0.38 * u), radius=int(0.08 * u),
+                                    fill=acc() if (r_ + c_) % 3 == 0 else blue(0.9))
+    elif name == "accumulate":
+        for k in range(3):
+            yy = cy + 0.5 * u - k * 0.38 * u
+            d.rounded_rectangle((cx - 0.8 * u, yy, cx + 0.8 * u, yy + 0.26 * u), radius=int(0.1 * u),
+                                outline=blue(0.95 - 0.15 * k), width=wdt)
+        p = (t * 0.7) % 1.0
+        ax = cx + 1.0 * u
+        ay = cy - 0.9 * u + p * 1.4 * u
+        d.line([(ax, ay), (ax, ay + 0.3 * u)], fill=acc(), width=wdt)
+        d.polygon([(ax, ay + 0.5 * u), (ax - 0.2 * u, ay + 0.22 * u), (ax + 0.2 * u, ay + 0.22 * u)], fill=acc())
+    elif name == "chaos":
+        rr = random.Random(7)
+        for k in range(11):
+            px = cx + (rr.random() - 0.5) * 1.9 * u + 0.1 * u * math.sin(t * 2 + k)
+            py = cy + (rr.random() - 0.5) * 1.3 * u + 0.1 * u * math.cos(t * 1.7 + k * 2)
+            ang0 = rr.random() * 3.14
+            ang = ang0 + 0.3 * math.sin(t * 1.3 + k)
+            pts = []
+            for dx, dy in ((-0.16, -0.1), (0.16, -0.1), (0.16, 0.1), (-0.16, 0.1)):
+                pts.append((px + (dx * math.cos(ang) - dy * math.sin(ang)) * u,
+                            py + (dx * math.sin(ang) + dy * math.cos(ang)) * u))
+            col = (th["acc"], th["blue"], th["mut"])[k % 3]
+            d.polygon(pts, fill=C(col, 0.85))
+
+
+def _draw_journey(d, th, t, t0, a):
+    """Иллюстрация-путь для сцены-оглавления: хаос → источник → таблица →
+    озеро → трансформация → отчёт; точки данных бегут по дороге."""
+    if a <= 0.02:
+        return
+    y = 735
+    x_l, x_r = ML + 60, W - MR - 60
+    nodes = ["chaos", "db", "table", "lake", "gears", "report"]
+    n = len(nodes)
+    xs = [x_l + (x_r - x_l) * (i + 0.5) / n for i in range(n)]
+    d.line([(x_l, y), (x_r, y)], fill=mix(th["bg"], th["line"], a), width=3)
+    for k in range(6):
+        p = ((t - t0) * 0.14 + k / 6.0) % 1.0
+        px = x_l + p * (x_r - x_l)
+        py = y + 14 * math.sin(p * 12.0 + k)
+        aa = a * (math.sin(math.pi * p) ** 0.6)
+        col = th["acc"] if k % 2 else th["blue"]
+        d.ellipse((px - 5, py - 5, px + 5, py + 5), fill=mix(th["bg"], col, aa * 0.9))
+    for i, nm in enumerate(nodes):
+        ai = reveal(t, t0 + 1.2 + i * 0.9, 0.6) * a
+        _icon(nm, d, th, xs[i], y, t, t0, ai, sc=0.72)
 
 
 _R = random.Random(20261217)
@@ -690,17 +987,24 @@ def sc_chain(img, d, sc, win, D, t, th):
 def sc_summary(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
     title(d, th, sc["header"], t)
-    points = sc.get("data", {}).get("points", [])
+    data = sc.get("data", {})
+    points = data.get("points", [])
+    icons = data.get("icons", [])
     n = len(points)
     y0, y1 = 330, 800
     step = (y1 - y0) / max(n, 1)
+    cues = data.get("cues")
+    frags = _sentence_times(sc.get("paras", []), _CUR[1], D) if cues else None
+    times = _row_times(n, win, D, cues, frags)
     for i, s in enumerate(points):
-        t0 = win[i][0] + 0.3 if i < len(win) else D * 0.5
+        t0 = times[i]
         a = reveal(t, t0, 0.5)
         y = y0 + i * step
         dy = int(12 * (1 - a))
         txt(d, th, (ML, y + dy), f"{i + 1:02d}", font("bold", 40), th["acc"], a)
         txt(d, th, (ML + 90, y + 4 + dy), s, font("reg", 36), th["fg"], a)
+        if i < len(icons):
+            _icon(icons[i], d, th, W - MR - 70, y + 26, t, t0, a, sc=0.68)
         rule(d, th, ML, W - MR, y + step - 16, p=clamp01((t - t0) / 0.4), h=2)
 
 def sc_axis(img, d, sc, win, D, t, th):
@@ -717,6 +1021,11 @@ def sc_axis(img, d, sc, win, D, t, th):
     d.line([(x0, ax_y), (reach, ax_y)], width=5, fill=th["fg"])
     if reach > x0 + 40:
         d.polygon([(reach, ax_y), (reach - 18, ax_y - 10), (reach - 18, ax_y + 10)], fill=th["fg"])
+    ic = data.get("icons", {})
+    if ic:
+        _icon(ic.get("left", "image"), d, th, x0 + 44, 348, t, win[0][0] + 0.8, reveal(t, win[0][0] + 0.8, 0.7), sc=0.7)
+        _icon(ic.get("mid", "json"), d, th, (x0 + x1) // 2, 348, t, win[1][0] + 0.6, reveal(t, win[1][0] + 0.6, 0.7), sc=0.7)
+        _icon(ic.get("right", "table"), d, th, x1 - 44, 348, t, win[0][0] + 1.6, reveal(t, win[0][0] + 1.6, 0.7), sc=0.7)
     a0 = reveal(t, win[0][0] + 1.0, 0.8)
     txt(d, th, (x0, ax_y - 56), "неструктурированные", font("bold", 34), th["mut"], a0)
     txt(d, th, (x1, ax_y - 56), "структурированные", font("bold", 34), th["fg"], a0, anchor="ra")
@@ -825,15 +1134,83 @@ def draw_intro(img, d, t, dur, th):
     txt(d, th, (ML, 320), "короткий пересказ лекции: одно видео — одна мысль", font("reg", 36), th["mut"], a)
     caption(d, th, "видео обработано с помощью ИИ", t, 1.6)
 
+_ORD = {1: "Первый", 2: "Второй", 3: "Третий", 4: "Четвёртый", 5: "Пятый",
+        6: "Шестой", 7: "Седьмой", 8: "Восьмой", 9: "Девятый", 10: "Десятый",
+        11: "Одиннадцатый", 12: "Двенадцатый", 13: "Тринадцатый",
+        14: "Четырнадцатый", 15: "Пятнадцатый"}
+
+
+def _episode_meta():
+    """(номер, порядковое слово, оригинальное название выпуска как на YouTube).
+    Название берётся из episodes/<ep>/work/publish_payload.json (title)."""
+    import glob as _g
+    num = 1
+    try:
+        num = int(os.path.basename(E.rstrip("/")).split("-")[0])
+    except Exception:
+        pass
+    title = ""
+    for p_ in (f"{C}/../publish_payload.json", f"{E}/work/publish_payload.json",
+               f"{E}/publish_payload.json", f"{C}/../desc.txt"):
+        if not os.path.exists(p_):
+            continue
+        try:
+            if p_.endswith(".json"):
+                title = (json.load(open(p_, encoding="utf-8")).get("title") or "").strip()
+            else:
+                lines = [x.strip() for x in open(p_, encoding="utf-8") if x.strip()]
+                title = lines[0] if lines else ""
+            if title:
+                break
+        except Exception:
+            pass
+    return num, _ORD.get(num, f"{num}-й"), (title or EP_TITLE)
+
+
+def _wrap(d, text, fnt, maxw):
+    lines, cur = [], ""
+    for w_ in text.split():
+        cand = (cur + " " + w_).strip()
+        if cur and d.textlength(cand, font=fnt) > maxw:
+            lines.append(cur); cur = w_
+        else:
+            cur = cand
+    if cur:
+        lines.append(cur)
+    return lines
+
+
 def draw_outro(img, d, t, dur, th):
+    num, ordw, yt_title = _episode_meta()
     a1 = reveal(t, 0.2, 0.7)
-    txt(d, th, (ML, 300), "Спасибо за просмотр.", font("bold", 96), th["fg"], a1)
-    a2 = reveal(t, 0.7, 0.7)
-    txt(d, th, (ML, 420), "Данные превращаются в ценность.", font("bold", 96), th["acc"], a2)
-    a3 = reveal(t, 1.4, 0.7)
-    txt(d, th, (ML, 580), "Следующий выпуск — уже скоро.", font("reg", 40), th["fg"], a3)
-    a4 = reveal(t, 2.0, 0.7)
-    txt(d, th, (ML, 830), f"Видео обработано с помощью ИИ: {FOOTER_URL}", font("reg", 28), th["mut"], a4)
+    txt(d, th, (ML, 140), "Спасибо за просмотр.", font("bold", 70), th["fg"], a1)
+    a2 = reveal(t, 0.6, 0.7)
+    txt(d, th, (ML, 252), f"{ordw} выпуск · {num:02d}", font("bold", 40), th["acc"], a2)
+    # название выпуска (как на YouTube) — выделено; кегль подбирается под 3 строки
+    maxw = W - ML - MR
+    size, lines = 92, []
+    for size in (92, 84, 76, 68, 60, 54):
+        f_t = font("bold", size)
+        lines = _wrap(d, yt_title, f_t, maxw)
+        if len(lines) <= 3:
+            break
+    f_t = font("bold", size)
+    yy = 350
+    a3 = reveal(t, 1.1, 0.7)
+    for ln in lines:
+        txt(d, th, (ML, yy), ln, f_t, th["fg"], a3)
+        yy += int(size * 1.14)
+    a4 = reveal(t, 2.1, 0.7)
+    txt(d, th, (ML, 850), "Следующий выпуск — уже скоро.", font("reg", 40), th["fg"], a4)
+    # правило: в конце — ссылка (репозиторий/телеграм) курсивом и синим
+    a5 = reveal(t, 2.7, 0.7)
+    cards = STYLE.get("cards", {})
+    prefix = cards.get("footer_text", "Видео обработано с помощью ИИ:")
+    url = cards.get("footer_url", "") or FOOTER_URL
+    f_p = font("reg", 30); f_u = font("med-italic", 30)
+    txt(d, th, (ML, 960), prefix, f_p, th["mut"], a5)
+    xw = ML + d.textlength(prefix, font=f_p) + 16
+    txt(d, th, (xw, 960), url, f_u, th["blue"], a5)
 
 def main():
     script = json.load(open(f"{C}/script.json", encoding="utf-8"))

@@ -50,7 +50,12 @@
     "right": [
      "таблицы",
      "типы"
-    ]
+    ],
+    "icons": {
+     "left": "image",
+     "mid": "json",
+     "right": "table"
+    }
    }
   },
   {
@@ -81,6 +86,12 @@
       "title": "Фиксация",
       "sub": "источник описан в mapping"
      }
+    ],
+    "icons": [
+     "db",
+     "scrape",
+     "logs",
+     "file"
     ]
    }
   },
@@ -158,6 +169,12 @@
       "title": "Самодокументируемость",
       "sub": "ключи рядом со значениями"
      }
+    ],
+    "icons": [
+     "json",
+     "logs",
+     "validate",
+     "doc"
     ]
    }
   },
@@ -300,6 +317,12 @@
       "title": "Обогащение",
       "sub": "join-операции и вычисляемые поля"
      }
+    ],
+    "icons": [
+     "clean",
+     "normalize",
+     "tokenize",
+     "enrich"
     ]
    }
   },
@@ -327,6 +350,11 @@
       "title": "Presentation",
       "sub": "витрины, ближе всего к пользователю"
      }
+    ],
+    "icons": [
+     "sum",
+     "join",
+     "presentation"
     ]
    }
   },
@@ -354,6 +382,11 @@
       "title": "Ретраи",
       "sub": "перезапуск с точки сбоя, не с начала"
      }
+    ],
+    "icons": [
+     "validate",
+     "idempotent",
+     "retry"
     ]
    }
   },
@@ -381,6 +414,11 @@
       "title": "Мониторинг",
       "sub": "алерты и метрики"
      }
+    ],
+    "icons": [
+     "schedule",
+     "dag",
+     "monitor"
     ]
    }
   },
@@ -402,6 +440,14 @@
      "хранилище",
      "витрина",
      "отчёт"
+    ],
+    "icons": [
+     "db",
+     "accumulate",
+     "clean",
+     "store",
+     "presentation",
+     "report"
     ]
    }
   },
@@ -429,6 +475,11 @@
       "title": "Владелец",
       "sub": "отвечает за слой"
      }
+    ],
+    "icons": [
+     "gears",
+     "presentation",
+     "owner"
     ]
    }
   },
@@ -449,6 +500,20 @@
      "ETL: extract → transform → load",
      "ELT: загрузка → трансформация в хранилище",
      "Валидация + идемпотентность = надёжность"
+    ],
+    "icons": [
+     "table",
+     "wave",
+     "gears",
+     "gears",
+     "check"
+    ],
+    "cues": [
+     "шкала",
+     "озеро",
+     "и-ти-эл",
+     "и-эл-ти",
+     "качество"
     ]
    }
   }
