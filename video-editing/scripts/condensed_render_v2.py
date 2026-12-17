@@ -187,7 +187,6 @@ def sc_agenda(img, d, sc, win, D, t, th):
             txt(d, th, (ML, 944), l2, f_c, th["mut"], a2)
         else:
             txt(d, th, (ML, 900), closing, f_c, th["mut"], a2)
-    _draw_journey(d, th, t, win[0][0] if win else 0.0, reveal(t, 0.4, 0.9))
 
 def sc_rows(img, d, sc, win, D, t, th):
     """bullets: строки title+sub с разделителями + бегущий маркер активного пункта"""
@@ -1207,26 +1206,58 @@ def _wrap(d, text, fnt, maxw):
     return lines
 
 
+def _outro_title_lines(raw):
+    """Оригинальное название YouTube -> строки финала:
+    «<Теоретическая|Практическая> часть NN.» затем по предложению на строку
+    « - <пункт>.» (дефисные слова через дефис: ETL- процесса -> ETL-процесса).
+    None — если название не по шаблону (тогда обычный перенос)."""
+    import re as _re
+    t = " ".join(raw.split())
+    t = _re.sub(r"(?<=[A-Za-zА-Яа-я0-9])-\s+(?=[a-zа-яё])", "-", t)
+    m = _re.match(r"(?i)\s*(теоретическая|практическая)\s*часть\s*[-–—:]?\s*(\d+)\s*[.]?\s*(.*)$", t)
+    if not m:
+        return None
+    part = "Теоретическая" if m.group(1).lower().startswith("теор") else "Практическая"
+    lines = [f"{part} часть {m.group(2)}."]
+    for sent in _re.split(r"(?<=\.)\s+", m.group(3)):
+        sent = sent.strip().rstrip(".")
+        if sent:
+            lines.append(" - " + sent + ".")
+    return lines
+
+
 def draw_outro(img, d, t, dur, th):
     num, ordw, yt_title = _episode_meta()
     a1 = reveal(t, 0.2, 0.7)
     txt(d, th, (ML, 140), "Спасибо за просмотр.", font("bold", 70), th["fg"], a1)
-    a2 = reveal(t, 0.6, 0.7)
-    txt(d, th, (ML, 252), f"{ordw} выпуск · {num:02d}", font("bold", 40), th["mut"], a2)
-    # название выпуска (как на YouTube) — выделено; кегль подбирается под 3 строки
+    # название выпуска (как на YouTube) — акцентом, разбито по структуре:
+    # «Теоретическая часть NN.» + « - <пункт>.» на каждое предложение
     maxw = W - ML - MR
-    size, lines = 80, []
-    for size in (80, 74, 68, 62, 56, 50, 44):
+    tl = _outro_title_lines(yt_title)
+    a3 = reveal(t, 0.9, 0.7)
+    yy = 300
+    if tl:
+        size = 76
+        for size in (80, 74, 68, 62, 56, 50):
+            f_t = font("bold", size)
+            if all(d.textlength(x, font=f_t) <= maxw for x in tl) and \
+                    yy + len(tl) * int(size * 1.22) <= 800:
+                break
         f_t = font("bold", size)
-        lines = _wrap(d, yt_title, f_t, maxw)
-        if len(lines) <= 3:
-            break
-    f_t = font("bold", size)
-    yy = 360
-    a3 = reveal(t, 1.1, 0.7)
-    for ln in lines:
-        txt(d, th, (ML, yy), ln, f_t, th["acc"], a3)
-        yy += int(size * 1.14)
+        for ln in tl:
+            txt(d, th, (ML, yy), ln, f_t, th["acc"], a3)
+            yy += int(size * 1.22)
+    else:
+        size, lines = 80, []
+        for size in (80, 74, 68, 62, 56, 50, 44):
+            f_t = font("bold", size)
+            lines = _wrap(d, yt_title, f_t, maxw)
+            if len(lines) <= 3:
+                break
+        f_t = font("bold", size)
+        for ln in lines:
+            txt(d, th, (ML, yy), ln, f_t, th["acc"], a3)
+            yy += int(size * 1.14)
     a4 = reveal(t, 2.1, 0.7)
     txt(d, th, (ML, 850), "Следующий выпуск — уже скоро.", font("reg", 40), th["fg"], a4)
     # правило: в конце — ссылка (репозиторий/телеграм) курсивом и синим
