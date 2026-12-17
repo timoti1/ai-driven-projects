@@ -205,15 +205,6 @@ def sc_rows(img, d, sc, win, D, t, th):
             if it.get("sub"):
                 txt(d, th, (ML, y + 56 + dy), it["sub"], font("reg", 30), th["mut"], a)
         rule(d, th, ML, W - MR, y + step - 18, p=clamp01((t - t0) / 0.4), h=2)
-    # маркер плавно переезжает к пункту, который читает голос
-    if win and items:
-        times = [win[i][0] if i < len(win) else win[-1][0] + 0.5 * i for i in range(n)]
-        ys = [y0 + i * step for i in range(n)]
-        my = _active_y(times, ys, t)
-        am = reveal(t, win[0][0], 0.5)
-        if am > 0.01 and my is not None:
-            d.rounded_rectangle((ML - 40, my - 4, ML - 28, my + 46), radius=5,
-                                fill=mix(th["bg"], th["acc"], am))
 
 
 def sc_table(img, d, sc, win, D, t, th):
@@ -230,17 +221,20 @@ def sc_table(img, d, sc, win, D, t, th):
         txt(d, th, (ML + j * cw, y), h, font("bold", 32), th["fg"], a)
     rule(d, th, ML, W - MR, y + 52, p=a, h=3)
     y += 76
-    # подсветка активной строки (движется вместе с голосом)
-    if rows:
-        rtimes = [win[ri + 1][0] + 0.3 if ri + 1 < len(win) else D * 0.5 for ri in range(len(rows))]
-        rys = [y + ri * 92 for ri in range(len(rows))]
-        ry = _active_y(rtimes, rys, t)
-        ar = reveal(t, rtimes[0], 0.5)
-        if ar > 0.01 and ry is not None:
-            d.rounded_rectangle((ML - 20, ry - 10, W - MR + 20, ry + 62), radius=12,
-                                fill=mix(th["bg"], th["acc"], 0.08 * ar))
+    # строки появляются строго сверху вниз и синхронно с речью (data.cues —
+    # слова-подсказки); без подсказок — по абзацам, но монотонно
+    cues = data.get("cues")
+    frags = _sentence_times(sc.get("paras", []), _CUR[1], D) if cues else None
+    rtimes, last = [], 0.0
+    for ri in range(len(rows)):
+        tc = _cue_pos(frags, cues[ri], last) if cues and ri < len(cues) else None
+        if tc is None:
+            tc = win[ri + 1][0] + 0.3 if ri + 1 < len(win) else (rtimes[-1] + 0.8 if rtimes else D * 0.3)
+        tc = max(tc, last + (0.35 if ri else 0.0))
+        rtimes.append(tc)
+        last = tc
     for ri, row in enumerate(rows):
-        t0 = win[ri + 1][0] + 0.3 if ri + 1 < len(win) else D * 0.5
+        t0 = rtimes[ri]
         a = reveal(t, t0, 0.5)
         dy = int(12 * (1 - a))
         for j, cell in enumerate(row):
@@ -708,14 +702,6 @@ def sc_summary(img, d, sc, win, D, t, th):
         txt(d, th, (ML, y + dy), f"{i + 1:02d}", font("bold", 40), th["acc"], a)
         txt(d, th, (ML + 90, y + 4 + dy), s, font("reg", 36), th["fg"], a)
         rule(d, th, ML, W - MR, y + step - 16, p=clamp01((t - t0) / 0.4), h=2)
-    if win and points:
-        times = [win[i][0] if i < len(win) else win[-1][0] + 0.5 * i for i in range(n)]
-        ys = [y0 + i * step for i in range(n)]
-        my = _active_y(times, ys, t)
-        am = reveal(t, win[0][0], 0.5)
-        if am > 0.01 and my is not None:
-            d.rounded_rectangle((ML - 26, my + 2, ML - 14, my + 44), radius=5,
-                                fill=mix(th["bg"], th["acc"], am))
 
 def sc_axis(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
