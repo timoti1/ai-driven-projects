@@ -1207,9 +1207,10 @@ def _wrap(d, text, fnt, maxw):
 
 
 def _outro_title_lines(raw):
-    """Оригинальное название YouTube -> строки финала:
-    «<Теоретическая|Практическая> часть NN.» затем по предложению на строку
-    « - <пункт>.» (дефисные слова через дефис: ETL- процесса -> ETL-процесса).
+    """Оригинальное название YouTube -> (первая строка, [пункты]):
+    первая строка «<Теоретическая|Практическая> часть NN.» (с точкой);
+    далее по предложению на пункт « - <тема>» БЕЗ точки в конце
+    (дефисные слова слитно: ETL- процесса -> ETL-процесса).
     None — если название не по шаблону (тогда обычный перенос)."""
     import re as _re
     t = " ".join(raw.split())
@@ -1218,12 +1219,13 @@ def _outro_title_lines(raw):
     if not m:
         return None
     part = "Теоретическая" if m.group(1).lower().startswith("теор") else "Практическая"
-    lines = [f"{part} часть {m.group(2)}."]
+    first = f"{part} часть {m.group(2)}."
+    items = []
     for sent in _re.split(r"(?<=\.)\s+", m.group(3)):
-        sent = sent.strip().rstrip(".")
+        sent = sent.strip().rstrip(".").strip()
         if sent:
-            lines.append(" - " + sent + ".")
-    return lines
+            items.append(" - " + sent)
+    return first, items
 
 
 def draw_outro(img, d, t, dur, th):
@@ -1237,16 +1239,26 @@ def draw_outro(img, d, t, dur, th):
     a3 = reveal(t, 0.9, 0.7)
     yy = 300
     if tl:
-        size = 76
-        for size in (80, 74, 68, 62, 56, 50):
-            f_t = font("bold", size)
-            if all(d.textlength(x, font=f_t) <= maxw for x in tl) and \
-                    yy + len(tl) * int(size * 1.22) <= 800:
+        first, items = tl
+        # первая строка («Теоретическая часть NN.») — текущим крупным кеглем
+        size1 = 76
+        for size1 in (80, 74, 68, 62, 56, 50):
+            f_t = font("bold", size1)
+            if d.textlength(first, font=f_t) <= maxw:
                 break
-        f_t = font("bold", size)
-        for ln in tl:
-            txt(d, th, (ML, yy), ln, f_t, th["acc"], a3)
-            yy += int(size * 1.22)
+        # пункты тем — тем же шрифтом, но заметно меньше, без точек в конце
+        size2 = int(round(size1 * 0.70 / 2)) * 2
+        for size2 in range(size2, 30, -2):
+            f_i = font("bold", size2)
+            if all(d.textlength(x, font=f_i) <= maxw for x in items):
+                break
+        f_i = font("bold", size2)
+        f_t = font("bold", size1)
+        txt(d, th, (ML, yy), first, f_t, th["acc"], a3)
+        yy += int(size1 * 1.24)
+        for it_ in items:
+            txt(d, th, (ML, yy), it_, f_i, th["acc"], a3)
+            yy += int(size2 * 1.30)
     else:
         size, lines = 80, []
         for size in (80, 74, 68, 62, 56, 50, 44):
