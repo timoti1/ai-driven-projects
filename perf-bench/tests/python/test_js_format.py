@@ -22,6 +22,11 @@ class JsFormatTests(unittest.TestCase):
             "console.log(uniqueValues(rows,{key:'test'}).join(','));"
             "console.log(pageWindow(1,10).join(','));"
             "console.log(sortRows(rows,'depth','desc',[{key:'depth',numeric:true}]).map(x=>x.depth).join(','));"
+            "import {orderColumns} from './perfbench/clients/web/static/js/table.js';"
+            "const cols=[{key:'a'},{key:'b'},{key:'c'},{key:'d'}];"
+            "console.log(orderColumns(cols,['c','a']).map(c=>c.key).join(','));"
+            "console.log(orderColumns(cols,[]).map(c=>c.key).join(','));"
+            "console.log(orderColumns(cols,['x','d','b','a','c']).map(c=>c.key).join(','));"
         )
         p = subprocess.run(["node", "--input-type=module", "-e", script],
                            cwd=ROOT, capture_output=True, text=True, timeout=30)
@@ -36,6 +41,9 @@ class JsFormatTests(unittest.TestCase):
         self.assertEqual(lines[6], "a,b")
         self.assertEqual(lines[7], "1,2,…,10")
         self.assertEqual(lines[8], "10,2")
+        self.assertEqual(lines[9], "c,a,b,d")
+        self.assertEqual(lines[10], "a,b,c,d")
+        self.assertEqual(lines[11], "d,b,a,c")
 
 
 if __name__ == "__main__":

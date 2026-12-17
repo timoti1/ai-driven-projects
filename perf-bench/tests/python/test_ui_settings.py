@@ -16,11 +16,13 @@ class UiSettingsTests(unittest.TestCase):
                              {"version": 1, "tables": {}, "run_form": {},
                               "load_form": {}, "ab_form": {}})
             saved = ui_settings.save({"tables": {
-                "history": {"columns": ["run", "when"], "widths": {"when": 180}},
+                "history": {"columns": ["run", "when"], "widths": {"when": 180},
+                            "columnOrder": ["when", "run"]},
                 "compare": {"columns": ["test", "metric"], "sort": "depth",
                             "order": "desc", "pageSize": 50},
             }}, path)
             self.assertEqual(saved["tables"]["history"]["widths"]["when"], 180)
+            self.assertEqual(saved["tables"]["history"]["columnOrder"], ["when", "run"])
             loaded = ui_settings.load(path)
             self.assertEqual(loaded, saved)
             self.assertEqual(loaded["tables"]["compare"]["sort"], "depth")
@@ -40,10 +42,11 @@ class UiSettingsTests(unittest.TestCase):
     def test_invalid_values_are_clamped_or_dropped(self):
         clean = ui_settings.normalize({"tables": {
             "history": {"columns": ["ok", 3, ""], "widths": {"a": 1, "b": 5000, "c": "x"},
-                        "pageSize": 5000},
+                        "columnOrder": ["metric", 7, ""], "pageSize": 5000},
             "bad": "not-an-object",
         }})
         self.assertEqual(clean["tables"]["history"]["columns"], ["ok"])
+        self.assertEqual(clean["tables"]["history"]["columnOrder"], ["metric"])
         self.assertEqual(clean["tables"]["history"]["widths"]["a"], 40)
         self.assertEqual(clean["tables"]["history"]["widths"]["b"], 1200)
         self.assertNotIn("c", clean["tables"]["history"]["widths"])

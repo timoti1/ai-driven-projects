@@ -1,0 +1,168 @@
+"""Persistent run queue: items live in a JSON file next to the bench, so a page
+refresh or a server restart never loses the queued models."""
+import datetime as dt
+import json
+import os
+import threading
+import time
+
+from webapp import store
+
+_lock = threading.Lock()
+_LAST_ID = 0
+
+
+def path():
+    return os.environ.get("QUALITY_BENCH_QUEUE") or os.path.join(store.HERE, ".run-queue.json")
+
+
+def now():
+    return dt.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _load():
+    try:
+        with open(path(), encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+            raise ValueError("bad queue file")
+        return data
+    except (OSError, ValueError):
+        return {"version": 1, "active": False, "items": []}
+
+
+def _save(data):
+    target = path()
+    os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, target)
+
+
+def _new_id():
+    global _LAST_ID
+    _LAST_ID = max(_LAST_ID + 1, time.time_ns() // 1000)
+    return f"q-{_LAST_ID}"
+
+
+def _public(item):
+    return {k: item.get(k) for k in
+            ("id", "model", "note", "run_id", "benches", "seed", "state",
+             "run_name", "overall_acc", "error", "created", "started", "finished")}
+
+
+def state():
+    with _lock:
+        data = _load()
+    return {"active": bool(data.get("active")),
+            "items": [_public(i) for i in data["items"]]}
+
+
+def add(request):
+    req = dict(request or {})
+    model = str(req.get("model") or "").strip()
+    if not model:
+        raise ValueError("model is required")
+    benches = req.get("benches") if isinstance(req.get("benches"), list) else []
+    item = {
+        "id": _new_id(),
+        "request": req,
+        "model": model,
+        "note": str(req.get("note") or ""),
+        "run_id": str(req.get("run_id") or ""),
+        "benches": [str(b) for b in benches],
+        "seed": "" if req.get("seed") in (None, "") else str(req.get("seed")),
+        "state": "queued",
+        "run_name": "",
+        "overall_acc": None,
+        "error": "",
+        "created": now(),
+        "started": "",
+        "finished": "",
+    }
+    with _lock:
+        data = _load()
+        data["items"].append(item)
+        _save(data)
+    return _public(item)
+
+
+def remove(item_id):
+    removed = False
+    with _lock:
+        data = _load()
+        keep = []
+        for item in data["items"]:
+            if item.get("id") == item_id and item.get("state") != "running":
+                removed = True
+                continue
+            keep.append(item)
+        if removed:
+            data["items"] = keep
+            _save(data)
+    return removed
+
+
+def clear():
+    with _lock:
+        data = _load()
+        data["items"] = [i for i in data["items"] if i.get("state") == "running"]
+        data["active"] = False
+        _save(data)
+    return state()
+
+
+def arm(value=True):
+    with _lock:
+        data = _load()
+        data["active"] = bool(value)
+        _save(data)
+    return state()
+
+
+def update(item_id, **fields):
+    changed = False
+    with _lock:
+        data = _load()
+        for item in data["items"]:
+            if item.get("id") == item_id:
+                item.update(fields)
+                changed = True
+                break
+        if changed:
+            _save(data)
+    return changed
+
+
+def queued_requests():
+    """[(item_id, request)] of queued items, in queue order."""
+    with _lock:
+        data = _load()
+    return [(i["id"], dict(i["request"])) for i in data["items"]
+            if i.get("state") == "queued" and isinstance(i.get("request"), dict)]
+
+
+def needs_start():
+    """The batch is armed and at least one queued item remains."""
+    with _lock:
+        data = _load()
+    return bool(data.get("active")) and any(i.get("state") == "queued" for i in data["items"])
+
+
+def finish_batch_if_done():
+    """Disarm once no queued or running item is left."""
+    with _lock:
+        data = _load()
+        if not data.get("active"):
+            return
+        if any(i.get("state") in ("queued", "running") for i in data["items"]):
+            return
+        data["active"] = False
+        _save(data)
+
+
+def running_items():
+    with _lock:
+        data = _load()
+    return [dict(i) for i in data["items"] if i.get("state") == "running"]

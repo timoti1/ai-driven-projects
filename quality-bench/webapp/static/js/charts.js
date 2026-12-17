@@ -1,0 +1,175 @@
+// Hand-rolled SVG charts (no dependencies, works offline): bars and a line chart.
+import { escapeHtml } from './table.js';
+
+export const PALETTE = ['#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed',
+  '#0891b2', '#db2777', '#65a30d'];
+
+export const BAR_GEOM = { W: 960, H: 340, L: 48, R: 14, T: 14, B: 44 };
+export const LINE_GEOM = { W: 960, H: 360, L: 50, R: 16, T: 26, B: 48 };
+
+const Y_TICKS = [0, 25, 50, 75, 100];
+
+export function niceTicks(max, count = 6) {
+  if (!(max > 0)) return [0];
+  const raw = max / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+  const ticks = [];
+  for (let v = 0; v <= max + step * 1e-6; v += step) ticks.push(Math.round(v * 100) / 100);
+  return ticks;
+}
+
+// groups: [{label, sub?, bars: [{value, color, name, tip}]}]
+export function barChartSvg({ groups, height }) {
+  const g = { ...BAR_GEOM, H: height || BAR_GEOM.H };
+  const plotW = g.W - g.L - g.R;
+  const plotH = g.H - g.T - g.B;
+  const y = v => g.T + plotH * (1 - Math.min(100, Math.max(0, v)) / 100);
+  const out = [`<svg class="chart-svg" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="bar chart" preserveAspectRatio="xMidYMid meet">`];
+  const bandsW = (g.W - g.L - g.R) / Math.max(1, groups.length);
+  groups.forEach((_, i) => {
+    if (i % 2 === 1) {
+      out.push(`<rect x="${(g.L + bandsW * i).toFixed(1)}" y="${g.T}" width="${bandsW.toFixed(1)}" height="${plotH}" fill="#f6f7f9"/>`);
+    }
+  });
+  for (const v of Y_TICKS) {
+    out.push(`<line x1="${g.L}" x2="${g.W - g.R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e4e7" stroke-width="1"/>`);
+    out.push(`<text x="${g.L - 8}" y="${y(v) + 3}" text-anchor="end" class="chart-tick">${v}%</text>`);
+  }
+  const n = Math.max(1, groups.length);
+  const groupW = plotW / n;
+  const maxBars = Math.max(1, ...groups.map(gr => gr.bars.length));
+  const barW = Math.max(5, Math.min(30, (groupW * 0.78 - (maxBars - 1) * 3) / maxBars));
+  groups.forEach((gr, i) => {
+    const totalW = barW * gr.bars.length + 3 * Math.max(0, gr.bars.length - 1);
+    const x0 = g.L + groupW * i + (groupW - totalW) / 2;
+    gr.bars.forEach((bar, j) => {
+      if (bar.value == null || !Number.isFinite(Number(bar.value))) return;
+      const value = Math.min(100, Math.max(0, Number(bar.value)));
+      const h = Math.max(1, plotH * value / 100);
+      const bx = x0 + j * (barW + 3);
+      out.push(`<rect x="${bx.toFixed(1)}" y="${(y(value)).toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" fill="${bar.color}" rx="2"><title>${escapeHtml(bar.tip || `${bar.name || ''}: ${value.toFixed(1)}%`)}</title></rect>`);
+      if (bar.showValue && barW >= 12) {
+        out.push(`<text x="${(bx + barW / 2).toFixed(1)}" y="${(y(value) - 4).toFixed(1)}" text-anchor="middle" class="chart-value">${value.toFixed(1)}</text>`);
+      }
+    });
+    const label = String(gr.label ?? '');
+    const shown = label.length > 16 ? `${label.slice(0, 15)}…` : label;
+    out.push(`<text x="${(g.L + groupW * i + groupW / 2).toFixed(1)}" y="${g.H - g.B + 16}" text-anchor="middle" class="chart-tick">${escapeHtml(shown)}</text>`);
+    if (gr.sub) {
+      out.push(`<text x="${(g.L + groupW * i + groupW / 2).toFixed(1)}" y="${g.H - g.B + 30}" text-anchor="middle" class="chart-tick chart-sub">${escapeHtml(gr.sub)}</text>`);
+    }
+  });
+  out.push('</svg>');
+  return out.join('');
+}
+
+// series: [{name, color, points: [[x, y], ...]}]; segments: [{start, end, label}]
+export function lineChartSvg({ series, segments, xMax, height }) {
+  const g = { ...LINE_GEOM, H: height || LINE_GEOM.H };
+  const plotW = g.W - g.L - g.R;
+  const plotH = g.H - g.T - g.B;
+  const maxX = Math.max(1, Number(xMax) || 1);
+  const x = v => g.L + plotW * (v / maxX);
+  const y = v => g.T + plotH * (1 - Math.min(100, Math.max(0, v)) / 100);
+  const segs = (segments || []).filter(s => s.end > s.start);
+  const out = [`<svg class="chart-svg" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="cumulative accuracy curve" preserveAspectRatio="xMidYMid meet">`];
+  segs.forEach((seg, i) => {
+    if (i % 2 === 1) {
+      out.push(`<rect x="${x(seg.start).toFixed(1)}" y="${g.T}" width="${(x(seg.end) - x(seg.start)).toFixed(1)}" height="${plotH}" fill="#f6f7f9"/>`);
+    }
+  });
+  for (const v of Y_TICKS) {
+    out.push(`<line x1="${g.L}" x2="${g.W - g.R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e4e7" stroke-width="1"/>`);
+    out.push(`<text x="${g.L - 8}" y="${y(v) + 3}" text-anchor="end" class="chart-tick">${v}%</text>`);
+  }
+  for (const t of niceTicks(maxX, 6)) {
+    out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${g.T + plotH}" y2="${g.T + plotH + 4}" stroke="#a1a1aa" stroke-width="1"/>`);
+    out.push(`<text x="${x(t)}" y="${g.T + plotH + 18}" text-anchor="middle" class="chart-tick">${t}</text>`);
+  }
+  out.push(`<text x="${g.L + plotW / 2}" y="${g.H - 4}" text-anchor="middle" class="chart-tick chart-axis">questions answered</text>`);
+  segs.forEach((seg, i) => {
+    const sx = x(seg.start);
+    const ex = x(seg.end);
+    if (i > 0 && seg.start > 0 && seg.start < maxX) {
+      out.push(`<line x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${g.T}" y2="${g.T + plotH}" stroke="#e4e4e7" stroke-dasharray="3 3" stroke-width="1"/>`);
+    }
+    out.push(`<text x="${((sx + ex) / 2).toFixed(1)}" y="${g.T - 8}" text-anchor="middle" class="chart-tick chart-mark">${escapeHtml(seg.label || '')}</text>`);
+  });
+  out.push(`<line class="chart-guide" x1="0" x2="0" y1="${g.T}" y2="${g.T + plotH}" stroke="#a1a1aa" stroke-width="1" visibility="hidden"/>`);
+  for (const s of series) {
+    const pts = s.points || [];
+    if (!pts.length) continue;
+    const step = Math.max(1, Math.ceil(pts.length / 400));
+    const sampled = [];
+    for (let i = 0; i < pts.length; i += step) sampled.push(pts[i]);
+    const last = pts[pts.length - 1];
+    if (sampled[sampled.length - 1] !== last) sampled.push(last);
+    const coords = sampled.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+    out.push(`<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" points="${coords}"><title>${escapeHtml(s.name)}</title></polyline>`);
+    out.push(`<circle cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="3" fill="${s.color}"/>`);
+  }
+  out.push('</svg>');
+  return out.join('');
+}
+
+// Hover: a guide line and a tooltip with every series' value at the nearest x.
+export function attachLineHover(container, { series, xMax }) {
+  if (!container) return;
+  container.classList.add('chart-hover');
+  let tip = container.querySelector('.chart-tooltip');
+  if (!tip) {
+    tip = document.createElement('div');
+    tip.className = 'chart-tooltip';
+    tip.hidden = true;
+    container.appendChild(tip);
+  }
+  const g = LINE_GEOM;
+  const plotW = g.W - g.L - g.R;
+  const maxX = Math.max(1, Number(xMax) || 1);
+  const nearest = (pts, xv) => {
+    let lo = 0, hi = pts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid][0] < xv) lo = mid + 1; else hi = mid;
+    }
+    if (lo > 0 && Math.abs(pts[lo - 1][0] - xv) <= Math.abs(pts[lo][0] - xv)) lo -= 1;
+    return pts[lo];
+  };
+  container.onmousemove = (ev) => {
+    const svg = container.querySelector('svg');
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((ev.clientX - rect.left) / rect.width) * g.W;
+    const inside = svgX >= g.L && svgX <= g.W - g.R;
+    const guide = container.querySelector('.chart-guide');
+    tip.hidden = !inside || !series.some(s => (s.points || []).length);
+    if (guide) guide.setAttribute('visibility', inside ? 'visible' : 'hidden');
+    if (!inside) return;
+    if (guide) { guide.setAttribute('x1', svgX.toFixed(1)); guide.setAttribute('x2', svgX.toFixed(1)); }
+    const xv = Math.max(1, ((svgX - g.L) / plotW) * maxX);
+    const rows = [];
+    let shownX = null;
+    for (const s of series) {
+      if (!(s.points || []).length) continue;
+      const p = nearest(s.points, xv);
+      if (Math.abs(p[0] - xv) > Math.max(6, maxX * 0.03)) continue;
+      shownX = shownX == null ? Math.round(p[0]) : shownX;
+      const correct = Math.round(p[1] * p[0] / 100);
+      rows.push(`<div class="chart-tip-row"><span class="chart-swatch" style="background:${s.color}"></span>${escapeHtml(s.name)}<b>${p[1].toFixed(1)}%</b><span class="muted">${correct}/${p[0]}</span></div>`);
+    }
+    if (!rows.length) { tip.hidden = true; return; }
+    tip.innerHTML = `<div class="chart-tip-title">answered ${shownX}</div>${rows.join('')}`;
+    const hostRect = container.getBoundingClientRect();
+    const left = ev.clientX - hostRect.left;
+    tip.style.left = `${Math.min(Math.max(8, left - 10), hostRect.width - 220)}px`;
+    tip.style.top = '10px';
+  };
+  container.onmouseleave = () => {
+    tip.hidden = true;
+    const guide = container.querySelector('.chart-guide');
+    if (guide) guide.setAttribute('visibility', 'hidden');
+  };
+}

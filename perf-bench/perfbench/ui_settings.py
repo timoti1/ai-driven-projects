@@ -78,6 +78,8 @@ def normalize(data) -> dict:
         entry = {}
         if "columns" in value:
             entry["columns"] = _clean_columns(value["columns"])
+        if "columnOrder" in value:
+            entry["columnOrder"] = _clean_columns(value["columnOrder"])
         if "widths" in value:
             entry["widths"] = _clean_widths(value["widths"])
         if isinstance(value.get("sort"), str) and 0 < len(value["sort"]) <= 40:

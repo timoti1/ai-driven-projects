@@ -77,6 +77,9 @@ tbody tr:hover{background:var(--surface-2)}
 pre{background:var(--surface-3);border:1px solid var(--border);border-radius:8px;padding:12px;overflow:auto;max-height:360px;white-space:pre-wrap}
 .muted{color:var(--muted-2);font-size:13px}
 .log{background:#111315;color:#e4e4e7;border-radius:10px;padding:12px;height:240px;overflow:auto;font:12px/1.5 var(--mono);white-space:pre-wrap}
+.ab-chart-svg{width:100%;max-width:760px;height:auto;display:block}
+.ab-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:12px;color:var(--muted)}
+.ab-legend-item{display:inline-flex;align-items:center;gap:6px}
 .progress{height:7px;background:var(--surface-3);border-radius:999px;overflow:hidden;margin:10px 0}
 .progress>span{display:block;height:100%;background:var(--primary);width:0}
 .metric{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:12px}
@@ -231,3 +234,15 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .config-editor { min-height: 300px; font-family: var(--mono); font-size: 12px; }
 .dt-filter-btn svg { width: 12px; height: 12px; fill: currentColor; display: inline-block; vertical-align: -1px; }
+
+/* drag a header to reorder columns (saved per table as columnOrder) */
+.data-table th { cursor: grab; }
+.data-table th:active { cursor: grabbing; }
+.data-table th.dt-dragging { opacity: .45; }
+.data-table th.dt-drop-before { box-shadow: inset 3px 0 0 var(--primary); }
+.data-table th.dt-drop-after { box-shadow: inset -3px 0 0 var(--primary); }
+
+/* disabled action buttons (e.g. Cancel while a job is cancelling) */
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn[disabled]:hover { background: #fff; }
+.btn-primary[disabled]:hover { background: var(--primary); }

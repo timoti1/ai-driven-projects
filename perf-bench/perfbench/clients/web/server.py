@@ -26,6 +26,20 @@ STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 TERMINAL = ("completed", "failed", "cancelled", "partial")
 
 
+def assets_hash() -> str:
+    """Short fingerprint of the static files: an open tab can tell when the UI changed."""
+    import hashlib
+    digest = hashlib.sha1()
+    for root, _dirs, files in sorted(os.walk(STATIC)):
+        for name in sorted(files):
+            if name.endswith(".pyc") or "__pycache__" in root:
+                continue
+            path = os.path.join(root, name)
+            st = os.stat(path)
+            digest.update(f"{os.path.relpath(path, STATIC)}:{st.st_mtime_ns}:{st.st_size}\n".encode())
+    return digest.hexdigest()[:12]
+
+
 def _json_default(obj):
     return str(obj)
 
@@ -442,6 +456,7 @@ class Handler(BaseHTTPRequestHandler):
     # ---- data helpers ----------------------------------------------------
     def _health(self) -> dict:
         return {"status": "ok", "version": "0.2.0", "python": sys.version.split()[0],
+                "assets": assets_hash(),
                 "uptime_s": round(time.time() - self.app.started, 1),
                 "active_jobs": len([j for j in self.app.jobs.jobs.values()
                                     if j.status in ("queued", "running")]),
@@ -784,7 +799,9 @@ class Handler(BaseHTTPRequestHandler):
             body = f.read()
         if os.path.basename(target) == "index.html":
             body = body.replace(b"__PB_TOKEN__", self.app.token.encode())
+            body = body.replace(b"__PB_ASSETS__", assets_hash().encode())
         self._send(200, body, ctype, {
+            "Cache-Control": "no-store",
             "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; "
                                        "style-src 'self' 'unsafe-inline'; script-src 'self'; "
                                        "connect-src 'self'"})

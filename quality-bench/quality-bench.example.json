@@ -1,0 +1,18 @@
+{
+  "host": "192.168.1.104",
+  "port": 8080,
+  "scheme": "http",
+  "path_prefix": "",
+  "model": "",
+  "api_key_env": "",
+  "api": "openai-completions",
+  "provider": "",
+  "ctx": "",
+  "seed": 1234,
+  "temperature": "",
+  "retries": 2,
+  "benches": null,
+  "swap_config": "~/llama-swap/config.yml",
+  "ssh_target": "timoti@192.168.1.104",
+  "skip_file_lookup": false
+}
