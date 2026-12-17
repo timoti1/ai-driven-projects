@@ -73,7 +73,8 @@ for k in range(1, len(scenes)):
     b = starts[scenes[k]["id"]][0]
     tail = toks(" ".join(scenes[k - 1]["paras"][-1].split()[-4:]))[-3:]
     head = toks(" ".join(scenes[k]["paras"][0].split()[:5]))[:3]
-    cands = gaps_in(max(0.0, b - 2.5), min(DUR, b + 2.5))
+    SNAP = float(os.environ.get("SNAP", "6.0"))
+    cands = gaps_in(max(0.0, b - SNAP), min(DUR, b + SNAP))
     # оставляем паузы >= 0.08 c, добавляем центр
     cands = [((ga + gb) / 2, gb - ga) for ga, gb in cands if (gb - ga) >= 0.07]
     if not cands:

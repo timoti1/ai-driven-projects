@@ -23,6 +23,8 @@ os.makedirs(R, exist_ok=True)
 
 W, H, FPS = 1920, 1080, 30
 ML = MR = 112
+ICON_SC = 0.9          # единый масштаб пиктограмм по всему ролику
+ICON_X = W - MR - 56   # центр правой колонки иконок (край ~ W-MR-15)
 LEAD = 0.35  # с: анимация стартует чуть раньше голоса
 
 STYLE = json.load(open(f"{V}/style.json", encoding="utf-8"))
@@ -181,10 +183,10 @@ def sc_agenda(img, d, sc, win, D, t, th):
         if d.textlength(closing, font=f_c) > avail:
             words = closing.split(); mid = len(words) // 2
             l1, l2 = " ".join(words[:mid]), " ".join(words[mid:])
-            txt(d, th, (ML, 830), l1, f_c, th["mut"], a2)
-            txt(d, th, (ML, 872), l2, f_c, th["mut"], a2)
+            txt(d, th, (ML, 900), l1, f_c, th["mut"], a2)
+            txt(d, th, (ML, 944), l2, f_c, th["mut"], a2)
         else:
-            txt(d, th, (ML, 830), closing, f_c, th["mut"], a2)
+            txt(d, th, (ML, 900), closing, f_c, th["mut"], a2)
     _draw_journey(d, th, t, win[0][0] if win else 0.0, reveal(t, 0.4, 0.9))
 
 def sc_rows(img, d, sc, win, D, t, th):
@@ -208,7 +210,8 @@ def sc_rows(img, d, sc, win, D, t, th):
             if it.get("sub"):
                 txt(d, th, (ML, y + 56 + dy), it["sub"], font("reg", 30), th["mut"], a)
         if i < len(icons):
-            _icon(icons[i], d, th, W - MR - 96, y + 22, t, t0, a)
+            # центр полосы между разделителями: сверху (y - 18) и снизу (y + step - 18)
+            _icon(icons[i], d, th, ICON_X, y + step / 2 - 18, t, t0, a, sc=ICON_SC)
         rule(d, th, ML, W - MR, y + step - 18, p=clamp01((t - t0) / 0.4), h=2)
 
 
@@ -449,7 +452,7 @@ def _draw_chain_icon(kind, d, th, cx, cy, t, t0, a):
     if a <= 0.02:
         return
     if kind not in ("extract", "transform", "load"):
-        return _icon(kind, d, th, cx, cy, t, t0, a, sc=0.62)
+        return _icon(kind, d, th, cx, cy, t, t0, a, sc=ICON_SC)
     bg = th["bg"]
     blue = lambda al: mix(bg, th["blue"], al * a)
     acc = lambda al: mix(bg, th["acc"], al * a)
@@ -694,7 +697,22 @@ def _icon(name, d, th, cx, cy, t, t0, a, sc=1.0):
         d.polygon([(cx - 0.72 * u, cy + 0.5 * u), (cx - 0.2 * u, cy - 0.25 * u), (cx + 0.2 * u, cy + 0.5 * u)], fill=mut(0.7))
         d.polygon([(cx - 0.05 * u, cy + 0.5 * u), (cx + 0.35 * u, cy - 0.1 * u), (cx + 0.75 * u, cy + 0.5 * u)], fill=blue(0.85))
         d.ellipse((cx + 0.35 * u, cy - 0.48 * u, cx + 0.62 * u, cy - 0.21 * u), fill=acc())
-    elif name == "table" or name == "store":
+    elif name in ("warehouse", "store"):
+        x0, y0, x1, y1 = cx - u, cy - 0.8 * u, cx + u, cy + 0.8 * u
+        d.rounded_rectangle((x0, y0, x1, y1), radius=int(0.12 * u), outline=blue(), width=wdt)
+        d.line([(x0 + 6, y0 + 0.5 * u), (x1 - 6, y0 + 0.5 * u)], fill=blue(0.9), width=max(2, wdt - 2))
+        d.line([(cx, y0 + 6), (cx, y1 - 6)], fill=blue(0.9), width=max(2, wdt - 2))
+        p = (t * 0.7) % 1.0
+        ay = y0 - 0.95 * u + p * 0.55 * u
+        d.line([(cx, ay - 0.2 * u), (cx, ay)], fill=acc(), width=wdt)
+        d.polygon([(cx, ay + 0.14 * u), (cx - 0.16 * u, ay - 0.06 * u), (cx + 0.16 * u, ay - 0.06 * u)], fill=acc())
+        for k in range(2):
+            ul = clamp01(((t - t0) * 0.6 - k * 0.5) % 2.0)
+            if ul > 0.05:
+                yy = y0 + (0.5 if k == 0 else 0.0) + 0.08 * u
+                d.rectangle((x0 + 0.14 * u + (k % 2) * 0.5 * u, yy, x0 + 0.34 * u + (k % 2) * 0.5 * u,
+                            yy + 0.26 * u), fill=acc(0.5 * ul))
+    elif name == "table":
         x0, y0, x1, y1 = cx - u, cy - 0.8 * u, cx + u, cy + 0.8 * u
         d.rounded_rectangle((x0, y0, x1, y1), radius=int(0.12 * u), outline=blue(), width=wdt)
         d.line([(x0, y0 + 0.3 * u), (x1, y0 + 0.3 * u)], fill=blue(), width=wdt)
@@ -742,9 +760,10 @@ def _draw_journey(d, th, t, t0, a):
     озеро → трансформация → отчёт; точки данных бегут по дороге."""
     if a <= 0.02:
         return
-    y = 735
+    y = 800
     x_l, x_r = ML + 60, W - MR - 60
-    nodes = ["chaos", "db", "table", "lake", "gears", "report"]
+    # 4 значка: сырьё/источник -> загрузка в хранилище -> трансформация -> отчёт
+    nodes = ["db", "warehouse", "gears", "report"]
     n = len(nodes)
     xs = [x_l + (x_r - x_l) * (i + 0.5) / n for i in range(n)]
     d.line([(x_l, y), (x_r, y)], fill=mix(th["bg"], th["line"], a), width=3)
@@ -757,7 +776,7 @@ def _draw_journey(d, th, t, t0, a):
         d.ellipse((px - 5, py - 5, px + 5, py + 5), fill=mix(th["bg"], col, aa * 0.9))
     for i, nm in enumerate(nodes):
         ai = reveal(t, t0 + 1.2 + i * 0.9, 0.6) * a
-        _icon(nm, d, th, xs[i], y, t, t0, ai, sc=0.72)
+        _icon(nm, d, th, xs[i], y, t, t0, ai, sc=ICON_SC)
 
 
 _R = random.Random(20261217)
@@ -1002,9 +1021,17 @@ def sc_summary(img, d, sc, win, D, t, th):
         y = y0 + i * step
         dy = int(12 * (1 - a))
         txt(d, th, (ML, y + dy), f"{i + 1:02d}", font("bold", 40), th["acc"], a)
-        txt(d, th, (ML + 90, y + 4 + dy), s, font("reg", 36), th["fg"], a)
+        # кегль подбирается под свободную ширину (не залезать на иконку справа)
+        avail = (ICON_X - 58) - (ML + 90)
+        f_i = font("reg", 36)
+        for sz in (36, 33, 30, 27, 24):
+            f_i = font("reg", sz)
+            if d.textlength(s, font=f_i) <= avail:
+                break
+        yoff = 4 + (36 - f_i.size) // 3
+        txt(d, th, (ML + 90, y + yoff + dy), s, f_i, th["fg"], a)
         if i < len(icons):
-            _icon(icons[i], d, th, W - MR - 70, y + 26, t, t0, a, sc=0.68)
+            _icon(icons[i], d, th, ICON_X, y + step / 2 - 16, t, t0, a, sc=ICON_SC)
         rule(d, th, ML, W - MR, y + step - 16, p=clamp01((t - t0) / 0.4), h=2)
 
 def sc_axis(img, d, sc, win, D, t, th):
@@ -1023,9 +1050,9 @@ def sc_axis(img, d, sc, win, D, t, th):
         d.polygon([(reach, ax_y), (reach - 18, ax_y - 10), (reach - 18, ax_y + 10)], fill=th["fg"])
     ic = data.get("icons", {})
     if ic:
-        _icon(ic.get("left", "image"), d, th, x0 + 44, 348, t, win[0][0] + 0.8, reveal(t, win[0][0] + 0.8, 0.7), sc=0.7)
-        _icon(ic.get("mid", "json"), d, th, (x0 + x1) // 2, 348, t, win[1][0] + 0.6, reveal(t, win[1][0] + 0.6, 0.7), sc=0.7)
-        _icon(ic.get("right", "table"), d, th, x1 - 44, 348, t, win[0][0] + 1.6, reveal(t, win[0][0] + 1.6, 0.7), sc=0.7)
+        _icon(ic.get("left", "image"), d, th, x0 + 50, 346, t, win[0][0] + 0.8, reveal(t, win[0][0] + 0.8, 0.7), sc=ICON_SC)
+        _icon(ic.get("mid", "json"), d, th, (x0 + x1) // 2, 346, t, win[1][0] + 0.6, reveal(t, win[1][0] + 0.6, 0.7), sc=ICON_SC)
+        _icon(ic.get("right", "table"), d, th, x1 - 50, 346, t, win[0][0] + 1.6, reveal(t, win[0][0] + 1.6, 0.7), sc=ICON_SC)
     a0 = reveal(t, win[0][0] + 1.0, 0.8)
     txt(d, th, (x0, ax_y - 56), "неструктурированные", font("bold", 34), th["mut"], a0)
     txt(d, th, (x1, ax_y - 56), "структурированные", font("bold", 34), th["fg"], a0, anchor="ra")
@@ -1185,20 +1212,20 @@ def draw_outro(img, d, t, dur, th):
     a1 = reveal(t, 0.2, 0.7)
     txt(d, th, (ML, 140), "Спасибо за просмотр.", font("bold", 70), th["fg"], a1)
     a2 = reveal(t, 0.6, 0.7)
-    txt(d, th, (ML, 252), f"{ordw} выпуск · {num:02d}", font("bold", 40), th["acc"], a2)
+    txt(d, th, (ML, 252), f"{ordw} выпуск · {num:02d}", font("bold", 40), th["mut"], a2)
     # название выпуска (как на YouTube) — выделено; кегль подбирается под 3 строки
     maxw = W - ML - MR
-    size, lines = 92, []
-    for size in (92, 84, 76, 68, 60, 54):
+    size, lines = 80, []
+    for size in (80, 74, 68, 62, 56, 50, 44):
         f_t = font("bold", size)
         lines = _wrap(d, yt_title, f_t, maxw)
         if len(lines) <= 3:
             break
     f_t = font("bold", size)
-    yy = 350
+    yy = 360
     a3 = reveal(t, 1.1, 0.7)
     for ln in lines:
-        txt(d, th, (ML, yy), ln, f_t, th["fg"], a3)
+        txt(d, th, (ML, yy), ln, f_t, th["acc"], a3)
         yy += int(size * 1.14)
     a4 = reveal(t, 2.1, 0.7)
     txt(d, th, (ML, 850), "Следующий выпуск — уже скоро.", font("reg", 40), th["fg"], a4)
