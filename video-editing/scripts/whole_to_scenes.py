@@ -9,8 +9,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EP = os.environ.get("VIDPROJ_EPISODE", "episodes/01-etl")
 C = os.path.abspath(os.environ.get("CONDENSED_DIR", f"{ROOT}/{EP}/work/condensed"))
 WHOLE = os.environ.get("WHOLE_WAV", "/tmp/whole.wav")
-OFFS = f"{C}/tts/whole_offsets.json"
-OUT = f"{C}/tts/full_gemini_whole"
+OFFS = os.environ.get("WHOLE_OFFS", f"{C}/tts/whole_offsets.json")
+OUT = os.environ.get("WHOLE_OUT", f"{C}/tts/full_gemini_whole")
+VTAG = os.environ.get("VOICE_TAG", "gemini_whole")
+VNAME = os.environ.get("VOICE_NAME", "Kore")
 os.makedirs(OUT, exist_ok=True)
 TEMPO = float(os.environ.get("TEMPO", "1.15"))
 EQ = ("highpass=f=70,equalizer=f=3000:t=h:w=0.5:g=5,"
@@ -28,8 +30,8 @@ first = [starts[sc["id"]][0] for sc in scenes] + [off["dur"]]
 with wave.open(WHOLE) as w:
     sr = w.getframerate(); pcm = w.readframes(10**9)
 x = np.frombuffer(pcm, dtype=np.int16)
-meta = {"engine": "opencode:gemini-3.8-flash-lite-tts", "voice": "Kore",
-        "tag": "gemini_whole", "scenes": []}
+meta = {"engine": "opencode:gemini-3.8-flash-lite-tts", "voice": VNAME,
+        "tag": VTAG, "scenes": []}
 total = 0.0
 for k, sc in enumerate(scenes):
     a = max(0.0, first[k] - PRE)
