@@ -51,7 +51,10 @@ _F = {}
 def font(kind, size):
     k = (kind, size)
     if k not in _F:
-        _F[k] = ImageFont.truetype(f"{V}/fonts/Manrope-{ {'bold':'Bold','semi':'Semibold','reg':'Regular','med':'Medium','med-italic':'Medium-Italic'}[kind] }.ttf", size)
+        if kind == "mono":
+            _F[k] = ImageFont.truetype(f"{V}/fonts/DejaVuSansMono.ttf", size)
+        else:
+            _F[k] = ImageFont.truetype(f"{V}/fonts/Manrope-{ {'bold':'Bold','semi':'Semibold','reg':'Regular','med':'Medium','med-italic':'Medium-Italic'}[kind] }.ttf", size)
     return _F[k]
 
 def clamp01(x): return max(0.0, min(1.0, x))
@@ -198,7 +201,8 @@ def sc_rows(img, d, sc, win, D, t, th):
     title(d, th, sc["header"], t)
     items = sc.get("data", {}).get("items", [])
     n = len(items)
-    y0, y1 = 320, 800
+    has_code = bool(sc.get("data", {}).get("code"))
+    y0, y1 = 320, (650 if has_code else 800)
     step = (y1 - y0) / max(n, 1)
     icons = sc.get("data", {}).get("icons", [])
     times = _row_times(n, win, D)
@@ -216,6 +220,9 @@ def sc_rows(img, d, sc, win, D, t, th):
             # центр полосы между разделителями: сверху (y - 18) и снизу (y + step - 18)
             _icon(icons[i], d, th, ICON_X, y + step / 2 - 18, t, t0, a, sc=ICON_SC)
         rule(d, th, ML, W - MR, y + step - 18, p=clamp01((t - t0) / 0.4), h=2)
+    if has_code:
+        _draw_code_block(d, th, sc["data"]["code"], 686, t,
+                         (win[0][0] if win else 0.0) + 0.9, 1.0)
 
 
 def sc_table(img, d, sc, win, D, t, th):
@@ -254,6 +261,9 @@ def sc_table(img, d, sc, win, D, t, th):
             txt(d, th, (ML + j * cw, y + dy), str(cell), fnt, col, a)
         rule(d, th, ML, W - MR, y + 62, p=clamp01((t - t0) / 0.4), h=2)
         y += 92
+    if sc.get("data", {}).get("code"):
+        _draw_code_block(d, th, sc["data"]["code"], min(y + 8, 700), t,
+                         (rtimes[-1] if rtimes else win[0][0]) + 0.7, 1.0)
 
 
 def sc_cards(img, d, sc, win, D, t, th):
@@ -263,6 +273,9 @@ def sc_cards(img, d, sc, win, D, t, th):
     ncol = max(len(cols), 1)
     colw = (W - 2 * ML - 80 * (ncol - 1)) // ncol
     frags = _sentence_times(sc.get("paras", []), _CUR[1], D)
+    has_code = bool(sc.get("data", {}).get("code"))
+    any_big = any(c.get("lines") and len(c["lines"][0]) <= 12 for c in cols)
+    code_top = (700 if any_big else 600) if has_code else None
     for ci, col in enumerate(cols):
         # время появления колонки: по слову-подсказке, если задано (col.cue)
         tc = _cue_pos(frags, col["cue"]) if col.get("cue") else None
@@ -295,7 +308,11 @@ def sc_cards(img, d, sc, win, D, t, th):
             _draw_diagram(diagram, d, th, x0, y + 30, colw, 240, t, t0, a)
         if ci < ncol - 1:
             vx = x0 + colw + 40
-            d.rectangle((vx, 330, vx + 3, 330 + int(500 * a)), fill=th["line"])
+            sep_end = int(min(330 + 500 * a, code_top - 16)) if has_code else 330 + int(500 * a)
+            d.rectangle((vx, 330, vx + 3, sep_end), fill=th["line"])
+    if has_code:
+        _draw_code_block(d, th, sc["data"]["code"], code_top, t,
+                         (win[0][0] if win else 0.0) + 0.9, 1.0)
 
 def _sentence_times(paras, offs, D):
     """(start, end, текст) каждого предложения во времени сцены:
@@ -1106,6 +1123,99 @@ def sc_axis(img, d, sc, win, D, t, th):
         txt(d, th, (x1, ax_y + 60 + i * 52), s, f_c, th["fg"], aa, anchor="ra")
         d.rectangle((x1 + 14, ax_y + 70 + i * 52, x1 + 26, ax_y + 82 + i * 52), fill=mix(th["bg"], th["fg"], aa))
     caption(d, th, "крайности шкалы тоже данные: их извлекают и кладут в хранилище", t, win[-1][0] if win else 2.0)
+
+def _code_line(d, th, x, y, line, fnt, lang, a, is_header=False):
+    """Строка моноширинного кода с подсветкой токенов."""
+    bg = th["bg"]
+    def col(c, al=1.0):
+        return mix(bg, c, a * al)
+    if lang == "csv":
+        cx = x
+        for ch in line:
+            c = col(th["acc"]) if ch == "," else col(th["blue"] if is_header else th["fg"])
+            d.text((cx, y), ch, font=fnt, fill=c)
+            cx += d.textlength(ch, font=fnt)
+        return
+    if lang == "json":
+        toks = re.findall(r'"(?:[^"\\]|\\.)*"\s*:|"(?:[^"\\]|\\.)*"|[\[\]{}:,]|-?\d+(?:\.\d+)?|\s+|[^\s\[\]{}:,]+', line)
+    else:  # xml
+        toks = re.findall(r'<[^>]*>|[^<]+', line)
+    cx = x
+    for tk in toks:
+        if lang == "json":
+            if tk.strip() == "":
+                fill = col(th["fg"])
+            elif re.match(r'^".*"\s*:$', tk):
+                fill = col(th["blue"])
+            elif tk.startswith('"'):
+                fill = col(th["acc"])
+            elif tk in "{}[],:":
+                fill = col(th["mut"])
+            else:
+                fill = col(th["fg"])
+        else:
+            fill = col(th["blue"]) if tk.startswith("<") else col(th["fg"])
+        d.text((cx, y), tk, font=fnt, fill=fill)
+        cx += d.textlength(tk, font=fnt)
+
+
+def _draw_code_block(d, th, code, y_top, t, t0, a, y_bottom=1012):
+    """Панель с образцом формата (CSV/JSON/XML): заголовок-линии + аннотации."""
+    lines = code.get("lines", [])
+    if not lines:
+        return
+    lang = code.get("lang", "csv")
+    anns = code.get("annotations") or []
+    caption = code.get("caption", "")
+    bg = th["bg"]
+    panel_w = W - 2 * ML
+    pad = 26
+    ann_w = 860 if anns else 0
+    avail_code_w = panel_w - 2 * pad - (ann_w + 70 if anns else 0)
+    avail_h = y_bottom - y_top - 2 * pad - (40 if caption else 0)
+    fs = 30
+    while fs > 15:
+        lh = int(fs * 1.34)
+        f = font("mono", fs)
+        cw = max(d.textlength(x, font=f) for x in lines)
+        if cw <= avail_code_w and len(lines) * lh <= avail_h:
+            break
+        fs -= 1
+    lh = int(fs * 1.34)
+    f = font("mono", fs)
+    cw = max(d.textlength(x, font=f) for x in lines)
+    ph = len(lines) * lh + 2 * pad
+    if caption:
+        ph += 40
+    panel_h = ph
+    aa = reveal(t, t0 - 0.1, 0.5) * a
+    if aa <= 0.01:
+        return
+    d.rounded_rectangle((ML, y_top, ML + panel_w, y_top + panel_h), radius=16,
+                        fill=mix(bg, th["fg"], 0.05 * aa), outline=mix(bg, th["line"], aa), width=2)
+    for i, ln in enumerate(lines):
+        la = reveal(t, t0 + 0.10 * i, 0.35) * a
+        if la <= 0.02:
+            continue
+        _code_line(d, th, ML + pad, y_top + pad + i * lh, ln, f, lang, la,
+                   is_header=(lang == "csv" and i == 0))
+    if anns:
+        ax = ML + pad + cw + 70
+        f_a = font("reg", 25)
+        while f_a.size > 17 and any(d.textlength(tx, font=f_a) > (ML + panel_w - pad - ax) for _, tx in anns):
+            f_a = font("reg", f_a.size - 1)
+        for j, (li, tx) in enumerate(anns):
+            ta = reveal(t, t0 + 0.55 + 0.35 * j, 0.45) * a
+            if ta <= 0.02 or li >= len(lines):
+                continue
+            yy = y_top + pad + li * lh + max(0, (lh - f_a.size) // 2)
+            d.ellipse((ax - 16, yy + f_a.size // 2 - 4, ax - 8, yy + f_a.size // 2 + 4),
+                      fill=mix(bg, th["acc"], ta))
+            txt(d, th, (ax, yy), tx, f_a, th["mut"], ta)
+    if caption:
+        ca = reveal(t, t0 + 0.5 + 0.1 * len(lines), 0.5) * a
+        txt(d, th, (ML + pad, y_top + panel_h - 38), caption, font("reg", 25), th["mut"], ca)
+
 
 SCENE_FN = {
     "agenda_card": sc_agenda, "bullets": sc_rows, "table": sc_table,
