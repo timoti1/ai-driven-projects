@@ -1409,7 +1409,7 @@ def _outro_title_lines(raw):
     if not m:
         return None
     part = "Теоретическая" if m.group(1).lower().startswith("теор") else "Практическая"
-    first = f"{part} часть {m.group(2)}."
+    first = f"{part} часть {m.group(2)}"      # без точки в конце
     items = []
     for sent in _re.split(r"(?<=\.)\s+", m.group(3)):
         sent = sent.strip().rstrip(".").strip()
@@ -1425,6 +1425,7 @@ def draw_outro(img, d, t, dur, th):
     # название выпуска (как на YouTube) — акцентом, разбито по структуре:
     # «Теоретическая часть NN.» + « - <пункт>.» на каждое предложение
     maxw = W - ML - MR
+    indent = 96   # подтемы сдвинуты вправо — чувствуется вложенность
     tl = _outro_title_lines(yt_title)
     a3 = reveal(t, 0.9, 0.7)
     yy = 300
@@ -1440,14 +1441,14 @@ def draw_outro(img, d, t, dur, th):
         size2 = int(round(size1 * 0.70 / 2)) * 2
         for size2 in range(size2, 30, -2):
             f_i = font("bold", size2)
-            if all(d.textlength(x, font=f_i) <= maxw for x in items):
+            if all(d.textlength(x, font=f_i) <= maxw - indent for x in items):
                 break
         f_i = font("bold", size2)
         f_t = font("bold", size1)
         txt(d, th, (ML, yy), first, f_t, th["acc"], a3)
         yy += int(size1 * 1.24)
         for it_ in items:
-            txt(d, th, (ML, yy), it_, f_i, th["acc"], a3)
+            txt(d, th, (ML + indent, yy), it_, f_i, th["acc"], a3)
             yy += int(size2 * 1.30)
     else:
         size, lines = 80, []
