@@ -10,7 +10,7 @@ header, typewriter titles, staggered row reveals, hard cuts.
 Reads  episodes/<ep>/work/condensed/script.json + narration_meta.json
 Writes episodes/<ep>/render_condensed_v2/scene_*.mp4, intro.mp4, outro.mp4, final.mp4
 """
-import json, math, os, re, subprocess
+import json, math, os, random, re, subprocess
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -187,7 +187,7 @@ def sc_agenda(img, d, sc, win, D, t, th):
             txt(d, th, (ML, 830), closing, f_c, th["mut"], a2)
 
 def sc_rows(img, d, sc, win, D, t, th):
-    """bullets: строки title+sub с разделителями"""
+    """bullets: строки title+sub с разделителями + бегущий маркер активного пункта"""
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
     title(d, th, sc["header"], t)
     items = sc.get("data", {}).get("items", [])
@@ -200,16 +200,28 @@ def sc_rows(img, d, sc, win, D, t, th):
         y = y0 + i * step
         dy = int(12 * (1 - a))
         if a > 0.01:
+            d.rectangle((ML - 30, y + dy + 12, ML - 18, y + dy + 24), fill=mix(th["bg"], th["acc"], a))
             txt(d, th, (ML, y + dy), it["title"], font("bold", 40), th["fg"], a)
             if it.get("sub"):
                 txt(d, th, (ML, y + 56 + dy), it["sub"], font("reg", 30), th["mut"], a)
         rule(d, th, ML, W - MR, y + step - 18, p=clamp01((t - t0) / 0.4), h=2)
+    # маркер плавно переезжает к пункту, который читает голос
+    if win and items:
+        times = [win[i][0] if i < len(win) else win[-1][0] + 0.5 * i for i in range(n)]
+        ys = [y0 + i * step for i in range(n)]
+        my = _active_y(times, ys, t)
+        am = reveal(t, win[0][0], 0.5)
+        if am > 0.01 and my is not None:
+            d.rounded_rectangle((ML - 40, my - 4, ML - 28, my + 46), radius=5,
+                                fill=mix(th["bg"], th["acc"], am))
+
 
 def sc_table(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
     title(d, th, sc["header"], t)
     data = sc.get("data", {})
-    heads = data.get("headers", []); rows = data.get("rows", [])
+    heads = data.get("headers", [])
+    rows = data.get("rows", [])
     ncol = max(len(heads), 1)
     cw = (W - 2 * ML) // ncol
     y = 320
@@ -218,6 +230,15 @@ def sc_table(img, d, sc, win, D, t, th):
         txt(d, th, (ML + j * cw, y), h, font("bold", 32), th["fg"], a)
     rule(d, th, ML, W - MR, y + 52, p=a, h=3)
     y += 76
+    # подсветка активной строки (движется вместе с голосом)
+    if rows:
+        rtimes = [win[ri + 1][0] + 0.3 if ri + 1 < len(win) else D * 0.5 for ri in range(len(rows))]
+        rys = [y + ri * 92 for ri in range(len(rows))]
+        ry = _active_y(rtimes, rys, t)
+        ar = reveal(t, rtimes[0], 0.5)
+        if ar > 0.01 and ry is not None:
+            d.rounded_rectangle((ML - 20, ry - 10, W - MR + 20, ry + 62), radius=12,
+                                fill=mix(th["bg"], th["acc"], 0.08 * ar))
     for ri, row in enumerate(rows):
         t0 = win[ri + 1][0] + 0.3 if ri + 1 < len(win) else D * 0.5
         a = reveal(t, t0, 0.5)
@@ -229,30 +250,44 @@ def sc_table(img, d, sc, win, D, t, th):
         rule(d, th, ML, W - MR, y + 62, p=clamp01((t - t0) / 0.4), h=2)
         y += 92
 
+
 def sc_cards(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
     title(d, th, sc["header"], t)
     cols = sc.get("data", {}).get("cols", [])
     ncol = max(len(cols), 1)
     colw = (W - 2 * ML - 80 * (ncol - 1)) // ncol
+    frags = _sentence_times(sc.get("paras", []), _CUR[1], D)
     for ci, col in enumerate(cols):
-        t0 = win[ci][0] + 0.3 if ci < len(win) else D * 0.5
+        # время появления колонки: по слову-подсказке, если задано (col.cue)
+        tc = _cue_pos(frags, col["cue"]) if col.get("cue") else None
+        t0 = tc if tc is not None else (win[ci][0] + 0.3 if ci < len(win) else D * 0.5)
         a = reveal(t, t0, 0.6)
         x0 = ML + ci * (colw + 80)
         dy = int(12 * (1 - a))
         txt(d, th, (x0, 330 + dy), col["title"], font("bold", 40), th["fg"], a)
         lines = col.get("lines", [])
-        if lines and len(lines[0]) <= 12:
+        big = bool(lines) and len(lines[0]) <= 12
+        if big:
             txt(d, th, (x0, 400 + dy), lines[0], font("bold", 96), th["acc"], a)
             y = 560
+            rest = lines[1:]
         else:
             y = 410
-        for ln in lines[1:] if lines and len(lines[0]) <= 12 else lines:
+            rest = lines
+        for ln in rest:
             txt(d, th, (x0, y + dy), ln, font("reg", 30), th["mut"], a)
             y += 48
+        # иллюстрация/схема в нижней части колонки
+        illu = col.get("illu")
+        diagram = col.get("diagram")
+        if illu:
+            _draw_illu(illu, d, th, x0, y + 22, colw, 250, t, t0, a)
+        elif diagram:
+            _draw_diagram(diagram, d, th, x0, y + 30, colw, 240, t, t0, a)
         if ci < ncol - 1:
             vx = x0 + colw + 40
-            d.rectangle((vx, 330, vx + 3, 330 + int(430 * a)), fill=th["line"])
+            d.rectangle((vx, 330, vx + 3, 330 + int(500 * a)), fill=th["line"])
 
 def _sentence_times(paras, offs, D):
     """(start, end, текст) каждого предложения во времени сцены:
@@ -290,14 +325,61 @@ def _sentence_times(paras, offs, D):
     return out
 
 
+def _cue_pos(frags, cues, min_t=0.0):
+    """Самое раннее место в речи (с), где звучит любой из cues (строка/список),
+    с точностью до символа внутри фрагмента. None — не нашли."""
+    if isinstance(cues, str):
+        cues = [cues]
+    best = None
+    for cue in cues:
+        c = cue.lower()
+        for a, b, s in frags:
+            low = s.lower()
+            idx = low.find(c)
+            while idx >= 0:
+                tt = a + (b - a) * idx / max(1, len(s))
+                if tt >= min_t - 0.05 and (best is None or tt < best):
+                    best = tt
+                idx = low.find(c, idx + 1)
+    return best
+
+
+def _active_y(times, ys, t):
+    """Плавная y-координата «активного» пункта по временам появления."""
+    if not times:
+        return None
+    if t <= times[0]:
+        return ys[0]
+    for i in range(len(times) - 1):
+        if times[i] <= t < times[i + 1]:
+            p = ease(clamp01((t - times[i]) / max(0.3, times[i + 1] - times[i])))
+            return ys[i] + (ys[i + 1] - ys[i]) * p
+    return ys[-1]
+
+
 def _chain_times(sc, win, D, offs):
     """Время появления каждого шага цепочки: матчинг шага к предложению
-    речи (как в оглавлении). Если шагов <= абзацев — привязка к окнам
-    абзацев; иначе — по предложениям во всём тексте сцены."""
+    речи (как в оглавлении). Если заданы data.cues — привязка к моменту,
+    когда голос произносит слово-подсказку (точно, внутри абзаца).
+    Если шагов <= абзацев — привязка к окнам абзацев; иначе — по
+    предложениям во всём тексте сцены."""
     steps = sc.get("data", {}).get("steps", [])
     n = len(steps)
     if n == 0:
         return []
+    cues = sc.get("data", {}).get("cues")
+    if cues:
+        frags = _sentence_times(sc.get("paras", []), offs, D)
+        out, last = [], 0.0
+        for i in range(n):
+            c = cues[i] if i < len(cues) else None
+            tc = _cue_pos(frags, c, last) if c else None
+            if tc is None:
+                tc = (out[-1] + 1.0) if out else win[0][0] + 0.3
+            tc = max(tc, last)
+            out.append(tc)
+            last = tc
+        return out
     if n <= len(win):
         return [win[i][0] + 0.3 if i < len(win) else D * 0.5 for i in range(n)]
     sents = _sentence_times(sc.get("paras", []), offs, D)
@@ -331,39 +413,285 @@ def _chain_times(sc, win, D, offs):
     return [t_ + 0.3 for t_ in times]
 
 
+def _gear_poly(cx, cy, r, teeth, ang, inner=0.78):
+    pts = []
+    for i in range(teeth * 2):
+        a = ang + i * math.pi / teeth
+        rr = r if i % 2 == 0 else r * inner
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    return pts
+
+
+def _draw_chain_icon(kind, d, th, cx, cy, t, t0, a):
+    """Анимированные пиктограммы шагов цепочки (extract / transform / load)."""
+    if a <= 0.02:
+        return
+    bg = th["bg"]
+    blue = lambda al: mix(bg, th["blue"], al * a)
+    acc = lambda al: mix(bg, th["acc"], al * a)
+    if kind == "extract":
+        bx, bw, by, bh = cx - 108, 62, cy - 26, 62
+        d.ellipse((bx, by - 15, bx + bw, by + 11), outline=blue(1.0), width=4)
+        d.line([(bx, by - 2), (bx, by + bh - 4)], fill=blue(1.0), width=4)
+        d.line([(bx + bw, by - 2), (bx + bw, by + bh - 4)], fill=blue(1.0), width=4)
+        d.arc((bx, by + bh - 16, bx + bw, by + bh + 12), 0, 180, fill=blue(1.0), width=4)
+        for k in range(5):
+            p = ((t - t0) * 0.42 + k / 5.0) % 1.0
+            x = bx + bw + 10 + p * 150
+            y = cy - 4 - 40 * math.sin(math.pi * p) + (k % 2) * 16
+            aa = 1 - p * p
+            col = acc(aa) if k % 2 else blue(aa)
+            d.rounded_rectangle((x, y - 9, x + 22, y + 9), radius=4, fill=col)
+    elif kind == "transform":
+        ang = t * 1.1
+        d.polygon(_gear_poly(cx - 24, cy, 46, 8, ang), fill=blue(1.0))
+        d.ellipse((cx - 24 - 14, cy - 14, cx - 24 + 14, cy + 14), fill=bg)
+        d.polygon(_gear_poly(cx + 50, cy + 30, 28, 6, -ang * 1.3 + 0.3), fill=acc(1.0))
+        d.ellipse((cx + 50 - 8, cy + 30 - 8, cx + 50 + 8, cy + 30 + 8), fill=bg)
+    elif kind == "load":
+        bw, bh = 118, 74
+        bx = cx - bw / 2
+        by = cy - bh / 2 + 14
+        d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=12, outline=blue(1.0), width=4)
+        d.line([(bx + 6, by + bh // 2), (bx + bw - 6, by + bh // 2)], fill=blue(0.9), width=3)
+        d.line([(bx + bw // 2, by + 6), (bx + bw // 2, by + bh - 6)], fill=blue(0.9), width=3)
+        p = ((t - t0) * 0.7) % 1.0
+        ay = by - 78 + p * 52
+        d.line([(cx, ay - 22), (cx, ay)], fill=acc(1.0), width=5)
+        d.polygon([(cx, ay + 12), (cx - 11, ay - 4), (cx + 11, ay - 4)], fill=acc(1.0))
+        for k in range(4):
+            cx0 = bx + (k % 2) * bw / 2 + 12
+            cy0 = by + (k // 2) * bh / 2 + 12
+            frac = ((t - t0) * 0.6 - k * 0.35) % 4.0
+            aa = clamp01(1 - abs(frac - 0.6))
+            if aa > 0.02:
+                d.rounded_rectangle((cx0, cy0, cx0 + bw / 2 - 24, cy0 + bh / 2 - 24),
+                                    radius=6, fill=acc(aa * 0.8))
+
+
+_R = random.Random(20261217)
+_OCEAN = []
+for _i in range(96):
+    _k = _R.choice(["rect", "rect", "dot", "line"])
+    _OCEAN.append((_k, _R.random(), _R.random(), _R.uniform(0.55, 1.0),
+                   _R.uniform(0, 6.28), _R.uniform(0.5, 1.3)))
+_SWAMP = []
+for _i in range(14):
+    _SWAMP.append((_R.uniform(0.05, 0.95), _R.uniform(0.45, 0.95),
+                   _R.uniform(0.18, 0.42), _R.uniform(0.10, 0.24), _R.uniform(0, 6.28)))
+_SWAMP_BITS = []
+for _i in range(26):
+    _SWAMP_BITS.append((_R.uniform(0.08, 0.92), _R.uniform(0.35, 0.9),
+                        _R.uniform(14, 30), _R.uniform(6, 12),
+                        _R.uniform(-0.9, 0.9), _R.uniform(0, 6.28), _R.random()))
+
+
+def _draw_illu(kind, d, th, x0, y, w, h, t, t0, a):
+    """Иллюстрации для колонок Data Lake: озеро (порядок), океан (свалка),
+    болото (распад порядка); анимированы, появляются по мере речи."""
+    if a <= 0.02:
+        return
+    bg = th["bg"]
+    if kind == "lake":
+        cols, rows = 6, 4
+        bw_, bh_, gx, gy = 58, 30, 14, 14
+        tw = cols * bw_ + (cols - 1) * gx
+        ox = x0 + (w - tw) / 2
+        oy = y + 46
+        ha = reveal(t, t0 + 0.15, 0.6) * a
+        d.line([(ox, oy - 20), (ox + tw * ease(ha), oy - 20)],
+               fill=mix(bg, th["blue"], 0.8 * ha), width=4)
+        for r_ in range(rows):
+            for c_ in range(cols):
+                k = r_ * cols + c_
+                aa = reveal(t, t0 + 0.35 + 0.05 * k, 0.45) * a
+                if aa <= 0.02:
+                    continue
+                bx = ox + c_ * (bw_ + gx)
+                by = oy + r_ * (bh_ + gy)
+                dy = int(8 * (1 - aa) + 2 * math.sin(t * 1.3 + k * 0.4))
+                col = th["acc"] if (c_ == 2 or (c_ == 4 and r_ in (0, 3))) else th["blue"]
+                d.rounded_rectangle((bx, by + dy, bx + bw_, by + bh_ + dy), radius=7,
+                                    fill=mix(bg, col, 0.80 * aa))
+    elif kind == "ocean":
+        for wi in range(2):
+            pts = []
+            for xx in range(0, int(w) + 1, 16):
+                yy = y + h - 34 - wi * 22 + 12 * math.sin(xx * 0.028 + t * (1.4 + 0.3 * wi) + wi * 2.0)
+                pts.append((x0 + xx, yy))
+            for i2 in range(len(pts) - 1):
+                d.line([pts[i2], pts[i2 + 1]], fill=mix(bg, th["blue"], 0.55 * a), width=4)
+        for k, (kind_, u, v, sz, ph, sp) in enumerate(_OCEAN):
+            aa = reveal(t, t0 + 0.4 + 0.025 * k, 0.5) * a
+            if aa <= 0.02:
+                continue
+            px = x0 + 24 + u * (w - 48)
+            py = y + 50 + v * (h - 110) + 4 * math.sin(t * 1.1 * sp + ph)
+            if kind_ == "rect":
+                rw = 18 + 26 * sz
+                rh = 8 + 10 * sz
+                col = (th["blue"], th["acc"], th["mut"])[k % 3]
+                d.rounded_rectangle((px - rw / 2, py - rh / 2, px + rw / 2, py + rh / 2),
+                                    radius=3, fill=mix(bg, col, 0.75 * aa))
+            elif kind_ == "dot":
+                rr = 3 + 5 * sz
+                col = (th["acc"], th["blue"])[k % 2]
+                d.ellipse((px - rr, py - rr, px + rr, py + rr), fill=mix(bg, col, 0.8 * aa))
+            else:
+                d.line([(px - 12, py), (px + 12, py + 3 * math.sin(t + k))],
+                       fill=mix(bg, th["mut"], 0.7 * aa), width=3)
+    elif kind == "swamp":
+        for k, (u, v, rw, rh, ph) in enumerate(_SWAMP):
+            aa = reveal(t, t0 + 0.2 + 0.04 * k, 0.6) * a
+            if aa <= 0.02:
+                continue
+            px = x0 + u * w
+            py = y + v * h + 4 * math.sin(t * 0.7 + ph)
+            col = mix(bg, th["fg"], 0.20 * aa) if k % 3 else mix(bg, th["blue"], 0.22 * aa)
+            d.ellipse((px - rw * w / 2, py - rh * h / 2, px + rw * w / 2, py + rh * h / 2), fill=col)
+        for k, (u, v, rw, rh, ang0, ph, csel) in enumerate(_SWAMP_BITS):
+            aa = reveal(t, t0 + 0.5 + 0.02 * k, 0.5) * a
+            if aa <= 0.02:
+                continue
+            px = x0 + 20 + u * (w - 40)
+            py = y + 46 + v * (h - 90) + 3 * math.sin(t * 0.9 + ph)
+            ang = ang0 + 0.12 * math.sin(t * 0.6 + ph)
+            pts = []
+            for dx, dy in ((-rw / 2, -rh / 2), (rw / 2, -rh / 2), (rw / 2, rh / 2), (-rw / 2, rh / 2)):
+                pts.append((px + dx * math.cos(ang) - dy * math.sin(ang),
+                            py + dx * math.sin(ang) + dy * math.cos(ang)))
+            col = (th["mut"], th["acc"], th["fg"])[int(csel * 3) % 3]
+            d.polygon(pts, fill=mix(bg, col, 0.65 * aa))
+        for k in range(5):
+            p = ((t - t0) * 0.35 + k / 5.0) % 1.0
+            px = x0 + w * (0.2 + 0.16 * k)
+            py = y + h - 30 - p * 110
+            aa = a * (1 - p) * 0.8
+            rr = 4 + 3 * (1 - p)
+            if aa > 0.03:
+                d.ellipse((px - rr, py - rr, px + rr, py + rr), outline=mix(bg, th["blue"], aa), width=2)
+
+
+def _draw_diagram(kind, d, th, x0, y, w, h, t, t0, a):
+    """Схемы ETL (трансформация до хранилища) и ELT (трансформация
+    внутри хранилища) для колонок сцены ELT."""
+    if a <= 0.02:
+        return
+    bg = th["bg"]
+    blue = lambda al: mix(bg, th["blue"], al * a)
+    acc = lambda al: mix(bg, th["acc"], al * a)
+    f_s = font("reg", 22)
+    cy = y + 74
+    if kind == "etl":
+        sx, tx, dx = x0 + 66, x0 + w // 2 - 8, x0 + w - 66
+        # источник (БД)
+        d.rounded_rectangle((sx - 46, cy - 40, sx + 46, cy + 40), radius=12, outline=blue(1.0), width=4)
+        d.rectangle((sx - 16, cy - 16, sx + 16, cy + 18), outline=blue(0.9), width=3)
+        d.ellipse((sx - 16, cy - 24, sx + 16, cy - 8), outline=blue(0.9), width=3)
+        txt(d, th, (sx, cy + 56), "источник", f_s, th["mut"], a, anchor="ma")
+        # трансформация — шестерёнка
+        ang = t * 1.2
+        d.polygon(_gear_poly(tx, cy, 40, 8, ang), fill=acc(1.0))
+        d.ellipse((tx - 13, cy - 13, tx + 13, cy + 13), fill=bg)
+        txt(d, th, (tx, cy + 56), "трансформация", f_s, th["mut"], a, anchor="ma")
+        # хранилище — таблица
+        d.rounded_rectangle((dx - 46, cy - 40, dx + 46, cy + 40), radius=12, outline=blue(1.0), width=4)
+        for r_ in range(3):
+            yy = cy - 20 + r_ * 20
+            d.line([(dx - 30, yy), (dx + 30, yy)], fill=blue(0.9), width=3)
+        d.line([(dx - 12, cy - 28), (dx - 12, cy + 30)], fill=blue(0.9), width=3)
+        d.line([(dx + 12, cy - 28), (dx + 12, cy + 30)], fill=blue(0.9), width=3)
+        txt(d, th, (dx, cy + 56), "хранилище", f_s, th["mut"], a, anchor="ma")
+        for seg in range(2):
+            ta = t0 + 0.8 + seg * 1.5
+            ap = reveal(t, ta, 0.5)
+            if ap <= 0.01:
+                continue
+            xa = (sx + 46 if seg == 0 else tx + 46) + 10
+            xb = (tx - 46 if seg == 0 else dx - 46) - 10
+            tip = xa + (xb - xa) * ease(ap)
+            d.line([(xa, cy), (tip - 12, cy)], fill=acc(1.0), width=5)
+            d.polygon([(tip, cy), (tip - 15, cy - 10), (tip - 15, cy + 10)], fill=acc(1.0))
+            if ap >= 0.99:
+                p = ((t - ta) * 0.55 + seg * 0.5) % 1.0
+                px_ = xa + (xb - xa) * p
+                d.ellipse((px_ - 5, cy - 5, px_ + 5, cy + 5), fill=acc(1.0))
+    elif kind == "elt":
+        sx = x0 + 66
+        wx0 = x0 + w - 360
+        wx1 = x0 + w - 30
+        d.rounded_rectangle((sx - 46, cy - 40, sx + 46, cy + 40), radius=12, outline=blue(1.0), width=4)
+        d.rectangle((sx - 16, cy - 16, sx + 16, cy + 18), outline=blue(0.9), width=3)
+        d.ellipse((sx - 16, cy - 24, sx + 16, cy - 8), outline=blue(0.9), width=3)
+        txt(d, th, (sx, cy + 56), "источник", f_s, th["mut"], a, anchor="ma")
+        # хранилище с шестерёнкой внутри
+        d.rounded_rectangle((wx0, cy - 72, wx1, cy + 72), radius=14, outline=blue(1.0), width=4)
+        gx_ = (wx0 + wx1) // 2
+        d.polygon(_gear_poly(gx_, cy, 40, 8, t * 1.2), fill=acc(1.0))
+        d.ellipse((gx_ - 13, cy - 13, gx_ + 13, cy + 13), fill=bg)
+        txt(d, th, ((wx0 + wx1) // 2, cy + 104), "трансформация внутри хранилища", f_s, th["mut"], a, anchor="ma")
+        ta = t0 + 0.8
+        ap = reveal(t, ta, 0.5)
+        if ap > 0.01:
+            xa = sx + 56
+            xb = wx0 - 10
+            tip = xa + (xb - xa) * ease(ap)
+            d.line([(xa, cy), (tip - 12, cy)], fill=acc(1.0), width=5)
+            d.polygon([(tip, cy), (tip - 15, cy - 10), (tip - 15, cy + 10)], fill=acc(1.0))
+            if ap >= 0.99:
+                p = ((t - ta) * 0.55) % 1.0
+                px_ = xa + (xb - xa) * p
+                d.ellipse((px_ - 5, cy - 5, px_ + 5, cy + 5), fill=acc(1.0))
+
+
 def sc_chain(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
     title(d, th, sc["header"], t)
-    steps = sc.get("data", {}).get("steps", [])
+    data = sc.get("data", {})
+    steps = data.get("steps", [])
     n = len(steps)
+    icons = data.get("icons", [])
     avail = W - 2 * ML
     arrow_w = 70
-    # подбор кегля: сначала 64, потом 44; если всё равно не влезает — 34
-    for size in (64, 44, 34):
+    # подбор кегля: сначала 64 (или 56 с иконками), потом меньше
+    for size in ((56, 40, 32) if icons else (64, 44, 34)):
         fnt = font("bold", size)
         ws = [d.textlength(s, font=fnt) for s in steps]
         total = sum(ws) + arrow_w * (n - 1)
         if total <= avail:
             break
+    xs = []
     x = (W - total) / 2
-    cy = 560
+    for w_ in ws:
+        xs.append(x)
+        x += w_ + arrow_w
+    cy = 640 if icons else 560
+    # общая базовая линия: центр прописной буквы «Н» ровно на cy, поэтому
+    # все слова и стрелки стоят на одной высоте (без «лесенки» от выносных)
+    ref = d.textbbox((0, 0), "Н", font=fnt, anchor="ls")
+    base_y = int(round(cy - (ref[1] + ref[3]) / 2))
     times = _chain_times(sc, win, D, _CUR[1])
     for i, s in enumerate(steps):
         t0 = times[i] if i < len(times) else D * 0.5
         a = reveal(t, t0, 0.5)
         dy = int(12 * (1 - a))
-        txt(d, th, (x, cy + dy), s, fnt, th["fg"], a)
-        # стрелка ровно по вертикальному центру текста (bbox), а не по cy+size//2
-        bb = d.textbbox((x, cy + dy), s, font=fnt)
-        acy = (bb[1] + bb[3]) // 2
-        if i < n - 1 and a > 0.5:
-            ax0 = x + ws[i] + 14
-            ax1 = ax0 + arrow_w - 28
-            aa = reveal(t, t0 + 0.3, 0.4)
-            c = mix(th["bg"], th["acc"], aa)
-            d.line([(ax0, acy), (ax1, acy)], width=5, fill=c)
-            d.polygon([(ax1, acy), (ax1 - 16, acy - 10), (ax1 - 16, acy + 10)], fill=c)
-        x += ws[i] + arrow_w
+        txt(d, th, (xs[i], base_y + dy), s, fnt, th["fg"], a, anchor="ls")
+        if icons and i < len(icons):
+            _draw_chain_icon(icons[i], d, th, xs[i] + ws[i] / 2, cy - 150, t, t0, a)
+    # стрелка появляется только когда видны оба её звена
+    for i in range(n - 1):
+        ta = max(times[i] if i < len(times) else 0.0,
+                 times[i + 1] if i + 1 < len(times) else 0.0)
+        ap = reveal(t, ta, 0.45)
+        if ap <= 0.01:
+            continue
+        ax0 = xs[i] + ws[i] + 14
+        ax1 = xs[i] + ws[i] + arrow_w - 16
+        tip = ax0 + (ax1 - ax0) * ease(ap)
+        c = mix(th["bg"], th["acc"], ap)
+        if tip - 18 > ax0:
+            d.line([(ax0, cy), (tip - 12, cy)], width=5, fill=c)
+        d.polygon([(tip, cy), (tip - 16, cy - 10), (tip - 16, cy + 10)], fill=c)
 
 def sc_summary(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
@@ -380,6 +708,14 @@ def sc_summary(img, d, sc, win, D, t, th):
         txt(d, th, (ML, y + dy), f"{i + 1:02d}", font("bold", 40), th["acc"], a)
         txt(d, th, (ML + 90, y + 4 + dy), s, font("reg", 36), th["fg"], a)
         rule(d, th, ML, W - MR, y + step - 16, p=clamp01((t - t0) / 0.4), h=2)
+    if win and points:
+        times = [win[i][0] if i < len(win) else win[-1][0] + 0.5 * i for i in range(n)]
+        ys = [y0 + i * step for i in range(n)]
+        my = _active_y(times, ys, t)
+        am = reveal(t, win[0][0], 0.5)
+        if am > 0.01 and my is not None:
+            d.rounded_rectangle((ML - 26, my + 2, ML - 14, my + 44), radius=5,
+                                fill=mix(th["bg"], th["acc"], am))
 
 def sc_axis(img, d, sc, win, D, t, th):
     header(d, th, "LearnToCode", f"{SCENES.index(_CUR[0]) + 1:02d} / {len(SCENES):02d}", t, D)
