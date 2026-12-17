@@ -299,6 +299,8 @@ def sc_cards(img, d, sc, win, D, t, th):
         # пиктограмма колонки (единый словарь) справа от её заголовка
         if col.get("icon"):
             _icon(col["icon"], d, th, x0 + colw - 58, 354, t, t0, a, sc=ICON_SC)
+        if col.get("code"):
+            _col_code_block(d, th, x0, max(y + 34, 540), colw, col["code"], t, t0, a)
         # иллюстрация/схема в нижней части колонки
         illu = col.get("illu")
         diagram = col.get("diagram")
@@ -1129,10 +1131,14 @@ def _code_line(d, th, x, y, line, fnt, lang, a, is_header=False):
     bg = th["bg"]
     def col(c, al=1.0):
         return mix(bg, c, a * al)
-    if lang == "csv":
+    if lang in ("csv", "tsv", "fixed"):
+        if lang == "fixed":
+            d.text((x, y), line, font=fnt, fill=col(th["blue"] if is_header else th["fg"]))
+            return
+        sep = "," if lang == "csv" else "→"
         cx = x
         for ch in line:
-            c = col(th["acc"]) if ch == "," else col(th["blue"] if is_header else th["fg"])
+            c = col(th["acc"]) if ch == sep else col(th["blue"] if is_header else th["fg"])
             d.text((cx, y), ch, font=fnt, fill=c)
             cx += d.textlength(ch, font=fnt)
         return
@@ -1157,6 +1163,44 @@ def _code_line(d, th, x, y, line, fnt, lang, a, is_header=False):
             fill = col(th["blue"]) if tk.startswith("<") else col(th["fg"])
         d.text((cx, y), tk, font=fnt, fill=fill)
         cx += d.textlength(tk, font=fnt)
+
+
+def _col_code_block(d, th, x0, y_top, colw, code, t, t0, a, y_bottom=1000):
+    """Небольшой блок-пример (CSV/TSV/fixed) внутри колонки cards."""
+    lines = code.get("lines", [])
+    if not lines:
+        return
+    lang = code.get("lang", "csv")
+    caption = code.get("caption", "")
+    bg = th["bg"]
+    pad = 20
+    cap_h = 34 if caption else 0
+    avail_w = colw - 2 * pad
+    avail_h = y_bottom - y_top - 2 * pad - cap_h
+    fs = 28
+    while fs > 12:
+        lh = int(fs * 1.34)
+        f = font("mono", fs)
+        cw = max(d.textlength(x, font=f) for x in lines)
+        if cw <= avail_w and len(lines) * lh <= avail_h:
+            break
+        fs -= 1
+    lh = int(fs * 1.34)
+    f = font("mono", fs)
+    ph = len(lines) * lh + 2 * pad + cap_h
+    aa = reveal(t, t0 - 0.1, 0.5) * a
+    if aa <= 0.01:
+        return
+    d.rounded_rectangle((x0, y_top, x0 + colw, y_top + ph), radius=14,
+                        fill=mix(bg, th["fg"], 0.05 * aa), outline=mix(bg, th["line"], aa), width=2)
+    for i, ln in enumerate(lines):
+        la = reveal(t, t0 + 0.10 * i, 0.35) * a
+        if la > 0.02:
+            _code_line(d, th, x0 + pad, y_top + pad + i * lh, ln, f, lang, la,
+                       is_header=(lang in ("csv", "tsv", "fixed") and i == 0))
+    if caption:
+        ca = reveal(t, t0 + 0.5 + 0.1 * len(lines), 0.5) * a
+        txt(d, th, (x0 + pad, y_top + ph - 32), caption, font("reg", 22), th["mut"], ca)
 
 
 def _draw_code_block(d, th, code, y_top, t, t0, a, y_bottom=1012):
