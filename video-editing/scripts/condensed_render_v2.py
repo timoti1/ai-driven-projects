@@ -16,6 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 V = "/media/timoti/Storage/Work/vidproj"
 EP = os.environ.get("VIDPROJ_EPISODE", "01-etl")
+EP_ID = os.path.basename(EP.rstrip("/"))
 E = f"{V}/episodes/{EP}"
 C = os.path.abspath(os.environ.get("CONDENSED_DIR", f"{E}/work/condensed"))
 R = os.path.abspath(os.environ.get("RENDER_DIR", f"{E}/render_condensed_v2"))
@@ -34,8 +35,11 @@ EP_TAG = {"01-etl": "ETL", "02-formats": "форматы", "03-metadata": "ме�
           "04-docs": "документы", "05-architecture": "архитектура",
           "06-load": "загрузка", "07-streaming": "стриминг", "08-vm": "виртуалки",
           "09-mongodb": "MongoDB", "10-mongodb": "MongoDB", "11-sql-mongo": "SQL и MongoDB",
-          "12-spark-rdd": "Spark RDD", "13-databricks": "Databricks"}.get(EP, EP)
-EP_TITLE = {"01-etl": "ETL: от хаоса к порядку"}.get(EP, f"LearnToCode · {EP}")
+          "12-spark-rdd": "Spark RDD", "13-databricks": "Databricks"}.get(EP_ID, EP_ID)
+EP_TITLE = {"01-etl": "ETL: от хаоса к порядку",
+            "02-formats": "Форматы данных: от CSV до Parquet",
+            "03-metadata": "Метаданные: паспорт данных",
+            "04-docs": "Документы: текст в данные"}.get(EP_ID, f"LearnToCode · {EP_ID}")
 
 # ---------------------------------------------------------------- палитра
 LIGHT = dict(bg=(0xEA, 0xEB, 0xF0), fg=(0x13, 0x17, 0x1D), mut=(0x59, 0x63, 0x6F),
@@ -279,6 +283,9 @@ def sc_cards(img, d, sc, win, D, t, th):
         for ln in rest:
             txt(d, th, (x0, y + dy), ln, font("reg", 30), th["mut"], a)
             y += 48
+        # пиктограмма колонки (единый словарь) справа от её заголовка
+        if col.get("icon"):
+            _icon(col["icon"], d, th, x0 + colw - 58, 354, t, t0, a, sc=ICON_SC)
         # иллюстрация/схема в нижней части колонки
         illu = col.get("illu")
         diagram = col.get("diagram")
@@ -624,6 +631,34 @@ def _icon(name, d, th, cx, cy, t, t0, a, sc=1.0):
         d.ellipse((cx - 0.3 * u - 0.28 * u, cy - 0.28 * u, cx - 0.3 * u + 0.28 * u, cy + 0.28 * u), fill=bg)
         d.polygon(_gear_poly(cx + 0.65 * u, cy + 0.5 * u, 0.5 * u, 6, -ang * 1.3), fill=acc())
         d.ellipse((cx + 0.65 * u - 0.15 * u, cy + 0.5 * u - 0.15 * u, cx + 0.65 * u + 0.15 * u, cy + 0.5 * u + 0.15 * u), fill=bg)
+    elif name == "rows":
+        for k in range(3):
+            yy = cy - 0.62 * u + k * 0.5 * u
+            d.rounded_rectangle((cx - 0.85 * u, yy, cx + 0.85 * u, yy + 0.3 * u), radius=int(0.1 * u), outline=blue(), width=wdt)
+    elif name == "columns":
+        for k in range(3):
+            xx = cx - 0.72 * u + k * 0.5 * u
+            d.rounded_rectangle((xx, cy - 0.8 * u, xx + 0.3 * u, cy + 0.8 * u), radius=int(0.1 * u),
+                                fill=acc() if k == 1 else None, outline=blue(), width=wdt)
+    elif name == "compress":
+        p = 0.5 + 0.5 * math.sin(t * 1.8)
+        for k in range(3):
+            yy = cy - 0.55 * u + k * 0.55 * u
+            half = (0.85 - 0.12 * k) * u * (0.75 + 0.25 * p)
+            d.rounded_rectangle((cx - half, yy - 0.1 * u, cx + half, yy + 0.18 * u), radius=int(0.08 * u), fill=blue(0.9))
+        for sx in (-1, 1):
+            d.line([(cx + sx * 0.95 * u, cy - 0.7 * u), (cx + sx * 0.95 * u, cy + 0.7 * u)], fill=acc(), width=wdt)
+            d.line([(cx + sx * 0.95 * u, cy), (cx + sx * 0.72 * u, cy)], fill=acc(), width=wdt)
+    elif name in ("quote", "escape", "binary", "code"):
+        glyph = {"quote": "«»", "escape": "\\n", "binary": "01", "code": "</>"}[name]
+        gsz = 86 if name == "quote" else 62
+        d.text((cx, cy - 0.02 * u), glyph, font=font("bold", int(gsz * sc)),
+               fill=blue() if name != "quote" else acc(), anchor="mm")
+        if name == "binary":
+            for k in range(4):
+                aa = 0.35 + 0.55 * ((t * 0.8 + k / 4.0) % 1.0)
+                d.ellipse((cx - 0.6 * u + k * 0.4 * u - 0.07 * u, cy + 0.62 * u - 0.07 * u,
+                           cx - 0.6 * u + k * 0.4 * u + 0.07 * u, cy + 0.62 * u + 0.07 * u), fill=acc(aa))
     elif name == "sum":
         d.text((cx - 0.2 * u, cy - 0.1 * u), "Σ", font=font("bold", int(62 * sc)), fill=blue(), anchor="mm")
         for k, hh in enumerate((0.3, 0.55, 0.8)):
@@ -1154,7 +1189,8 @@ def _card_mp4(path, draw_fn, dur):
     return out
 
 def draw_intro(img, d, t, dur, th):
-    header(d, th, "LearnToCode", "выпуск 01", t, dur)
+    num, _ordw, _t = _episode_meta()
+    header(d, th, "LearnToCode", f"выпуск {num:02d}", t, dur)
     title(d, th, EP_TITLE, t)
     a = reveal(t, 1.2, 0.8)
     txt(d, th, (ML, 320), "короткий пересказ лекции: одно видео — одна мысль", font("reg", 36), th["mut"], a)
