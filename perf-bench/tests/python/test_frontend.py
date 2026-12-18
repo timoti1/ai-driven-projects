@@ -34,7 +34,8 @@ class FrontendContractTests(unittest.TestCase):
     def test_history_features_are_present(self):
         for marker in ("HISTORY_COLUMNS", "historical", "DataTable", "Settings"):
             self.assertIn(marker, self.js if marker != "Settings" else self.html + self.js)
-        for marker in ("dt-filter", "dt-footer", "dt-pages"):
+        for marker in ("dt-filter", "dt-footer", "dt-pages", "autoFit",
+                       "applyWidths", "dt-measure", "dt-wrap"):
             self.assertIn(marker, self.table)
         # every DataTable header can be dragged to reorder columns (persisted)
         for marker in ("orderColumns", "bindColumnDrag", "moveColumn",
@@ -42,6 +43,10 @@ class FrontendContractTests(unittest.TestCase):
                        "columnOrder", 'draggable="true"'):
             self.assertIn(marker, self.table)
         self.assertIn("columnOrder", self.js)
+        # default column auto-fit keeps headers and cells on one line
+        self.assertIn("white-space: nowrap", self.css)
+        self.assertIn(".dt-measure", self.css)
+        self.assertIn(".data-table td.dt-wrap", self.css)
 
     def test_table_preferences_and_compare_controls_are_present(self):
         for marker in ("resetUiSettings", "DataTable", "label:",
@@ -75,6 +80,24 @@ class FrontendContractTests(unittest.TestCase):
         for marker in ("saveRunForm", "applyRunForm", "run_form",
                        "reattachLive", "state.liveJobId"):
             self.assertIn(marker, self.js)
+
+    def test_server_run_queue_is_present(self):
+        for marker in ("add-queue", "queue-card", "queue-list", "renderRunQueue",
+                       "loadRunQueue", "addToQueue", "queueItemLabel",
+                       "queueItemState", "/api/queue/add", "/api/queue/start",
+                       "/api/queue/clear", "/api/queue/remove"):
+            self.assertIn(marker, self.js, marker)
+        for marker in ("refreshBusy", "applyBusyButtons", "refreshToken",
+                       "/api/active", "data-needs-idle", "queue-row"):
+            self.assertIn(marker, self.js + self.css, marker)
+        self.assertIn(".queue-row", self.css)
+        with open(os.path.join(ROOT, "perfbench", "clients", "web", "server.py"),
+                  encoding="utf-8") as f:
+            server = f.read()
+        for marker in ("runqueue", 'parts == ["queue"]', 'parts == ["active"]',
+                       "queue_add", "queue_start", "active_state",
+                       "start_queue_worker", "queue_tick", "start_queue_batch"):
+            self.assertIn(marker, server, marker)
 
     def test_load_generator_metrics_and_persistence(self):
         for marker in ("HAMMER_COLS", "mountHammerTable", "startHammerLive",

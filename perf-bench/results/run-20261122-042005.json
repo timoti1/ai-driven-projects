@@ -1,0 +1,118 @@
+{
+ "run_id": "20261122-042005",
+ "tag": "dense-daisy-sp",
+ "rows": [
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 5725,
+   "metric": "decode_tps",
+   "value": 84.88,
+   "variant": "cur",
+   "engine": "b12615-6d9d54238 | IQ3_XXS - 3.0625 bpw",
+   "detail": "round=0 spread=0.1% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 5725,
+   "metric": "prefill_tps",
+   "value": 1082.72,
+   "variant": "cur",
+   "detail": "round=0 spread=0.4% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 5725,
+   "metric": "mtp_acc",
+   "value": 0.9338,
+   "variant": "cur",
+   "detail": "draft_per_out=0.786 acc_per_out=0.734"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 5728,
+   "metric": "decode_tps",
+   "value": 84.72,
+   "variant": "tuned",
+   "engine": "b12615-6d9d54238 | IQ3_XXS - 3.0625 bpw",
+   "detail": "round=0 spread=0.1% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 5728,
+   "metric": "prefill_tps",
+   "value": 1076.3,
+   "variant": "tuned",
+   "detail": "round=0 spread=0.2% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 5728,
+   "metric": "mtp_acc",
+   "value": 0.9338,
+   "variant": "tuned",
+   "detail": "draft_per_out=0.786 acc_per_out=0.734"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 5727,
+   "metric": "decode_tps",
+   "value": 84.69,
+   "variant": "tuned",
+   "engine": "b12615-6d9d54238 | IQ3_XXS - 3.0625 bpw",
+   "detail": "round=1 spread=0.2% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 5727,
+   "metric": "prefill_tps",
+   "value": 1077.42,
+   "variant": "tuned",
+   "detail": "round=1 spread=0.2% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 5727,
+   "metric": "mtp_acc",
+   "value": 0.9338,
+   "variant": "tuned",
+   "detail": "draft_per_out=0.786 acc_per_out=0.734"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 5727,
+   "metric": "decode_tps",
+   "value": 84.6,
+   "variant": "cur",
+   "engine": "b12615-6d9d54238 | IQ3_XXS - 3.0625 bpw",
+   "detail": "round=1 spread=0.2% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 5727,
+   "metric": "prefill_tps",
+   "value": 1075.04,
+   "variant": "cur",
+   "detail": "round=1 spread=0.2% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 5727,
+   "metric": "mtp_acc",
+   "value": 0.9338,
+   "variant": "cur",
+   "detail": "draft_per_out=0.786 acc_per_out=0.734"
+  }
+ ]
+}

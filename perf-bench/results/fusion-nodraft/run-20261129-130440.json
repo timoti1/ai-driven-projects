@@ -1,0 +1,51 @@
+{
+ "run_id": "20261129-130440",
+ "tag": "",
+ "rows": [
+  {
+   "test": "spec-decode/spec",
+   "depth": 9448,
+   "detail": "reps=3 gen=1024 src=server-timings calibrated=tokenize spread=0.5% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 1154.61,
+   "tag": "",
+   "run_id": "20261129-130440",
+   "target": "http://192.168.1.104:5895",
+   "model": "inkling",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  },
+  {
+   "test": "spec-decode/spec",
+   "depth": 9448,
+   "detail": "reps=3 gen=1024 src=server-timings calibrated=tokenize spread=0.1%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 56.41,
+   "tag": "",
+   "run_id": "20261129-130440",
+   "target": "http://192.168.1.104:5895",
+   "model": "inkling",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  },
+  {
+   "test": "spec-decode/spec",
+   "depth": 9448,
+   "detail": "no draft counters reported (speculative decoding off, or not exposed)",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0,
+   "tag": "",
+   "run_id": "20261129-130440",
+   "target": "http://192.168.1.104:5895",
+   "model": "inkling",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  }
+ ]
+}

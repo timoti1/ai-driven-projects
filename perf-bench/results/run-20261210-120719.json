@@ -1,0 +1,192 @@
+{
+ "schema_version": 2,
+ "run_id": "20261210-120719",
+ "tag": "",
+ "status": "completed",
+ "started_at": "2026-12-10T12:07:19+03:00",
+ "finished_at": "2026-12-10T12:08:47+03:00",
+ "meta": {
+  "client": "web",
+  "plan": {
+   "config": null,
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "ryzen5800",
+     "port": 8080,
+     "scheme": "http",
+     "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://ryzen5800:8080"
+    }
+   ],
+   "suites": [
+    "full"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/full.json"
+   ],
+   "tag": "",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 1,
+   "timeout": 600,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "full/ping",
+   "phase": "health",
+   "depth": 0,
+   "metric": "health_ok",
+   "value": 1,
+   "detail": "code=200 health_s=0.004 models=avalon-qwen3.8-flash-next,avalon-qwen3.8-flash-next-C2,daisyrose-27b-IQ3_XXS-DFlash2,daisyrose-27b-IQ3_XXS-ROCm,daisyrose-27b-IQ3_XXS-ROCm-Sapphire,fish-s2-pro-tts-Sapphire,hy4-fla",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  },
+  {
+   "test": "full/pp",
+   "phase": "prefill",
+   "depth": 380,
+   "metric": "prefill_tps",
+   "value": 190.6,
+   "detail": "target=512 prompt_tokens=380 cache_n=0 elapsed=24.82s src=server",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  },
+  {
+   "test": "full/pp",
+   "phase": "prefill",
+   "depth": 1352,
+   "metric": "prefill_tps",
+   "value": 825.6,
+   "detail": "target=2048 prompt_tokens=1352 cache_n=30 elapsed=-0.54s src=server",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  },
+  {
+   "test": "full/pp",
+   "phase": "prefill",
+   "depth": 5350,
+   "metric": "prefill_tps",
+   "value": 1001.9,
+   "detail": "target=8192 prompt_tokens=5350 cache_n=30 elapsed=5.72s src=server",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  },
+  {
+   "test": "full/tg",
+   "phase": "decode",
+   "depth": 1024,
+   "metric": "decode_tps",
+   "value": 59.2,
+   "first_token_s": 0.96,
+   "detail": "first_token_s=0.96 total_s=3.12 completion=128",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  },
+  {
+   "test": "full/tg",
+   "phase": "decode",
+   "depth": 8192,
+   "metric": "decode_tps",
+   "value": 65.0,
+   "first_token_s": 5.76,
+   "detail": "first_token_s=5.76 total_s=7.73 completion=128",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  },
+  {
+   "test": "full/tg",
+   "phase": "decode",
+   "depth": 32768,
+   "metric": "decode_tps",
+   "value": 71.2,
+   "first_token_s": 21.54,
+   "detail": "first_token_s=21.54 total_s=23.34 completion=128",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  },
+  {
+   "test": "full/cache",
+   "phase": "cache-cold-fill",
+   "depth": 5393,
+   "metric": "prefill_tps",
+   "value": 925.8,
+   "detail": "prefix_tokens=8192",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  },
+  {
+   "test": "full/cache",
+   "phase": "cache-hit",
+   "depth": 5393,
+   "metric": "cache_hit_tps",
+   "value": 4849.9,
+   "detail": "speedup_vs_cold=5.2x hits=3",
+   "target": "http://ryzen5800:8080",
+   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261210-120719",
+   "gpu_after": {}
+  }
+ ]
+}

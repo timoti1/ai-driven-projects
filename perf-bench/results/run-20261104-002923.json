@@ -1,0 +1,62 @@
+{
+ "run_id": "20261104-002923",
+ "tag": "ab27b-nmax-compare",
+ "rows": [
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9235,
+   "metric": "decode_tps",
+   "value": 65.32,
+   "variant": "n3",
+   "engine": "{\"default_generation_settings\":{\"params\":{\"seed\":4294967295,\"temperature\":1.0,\"dynatemp_range\":0.0,\"dynatemp_exponent\":1",
+   "detail": "round=0 spread=9.5% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 9235,
+   "metric": "prefill_tps",
+   "value": 861.85,
+   "variant": "n3",
+   "detail": "round=0 spread=9.6% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9235,
+   "metric": "mtp_acc",
+   "value": 0.5795,
+   "variant": "n3",
+   "detail": "draft_per_out=1.094 acc_per_out=0.634"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9234,
+   "metric": "decode_tps",
+   "value": 61.08,
+   "variant": "n4-pmin0.5",
+   "engine": "{\"default_generation_settings\":{\"params\":{\"seed\":4294967295,\"temperature\":1.0,\"dynatemp_range\":0.0,\"dynatemp_exponent\":1",
+   "detail": "round=0 spread=0.4% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 9234,
+   "metric": "prefill_tps",
+   "value": 868.68,
+   "variant": "n4-pmin0.5",
+   "detail": "round=0 spread=4.7% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9234,
+   "metric": "mtp_acc",
+   "value": 0.7573,
+   "variant": "n4-pmin0.5",
+   "detail": "draft_per_out=0.805 acc_per_out=0.609"
+  }
+ ]
+}

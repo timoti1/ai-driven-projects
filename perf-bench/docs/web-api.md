@@ -72,6 +72,12 @@ python3 web.py --config perf-bench.json --host 127.0.0.1 --port 8765
 | `POST` | `/api/models` | live model list using a literal key in the body |
 | `POST` | `/api/plan` | resolved plan (web equivalent of `--dry-run`) |
 | `POST` | `/api/runs` | start a benchmark or llama-bench job |
+| `GET` | `/api/active` | running/queued job plus the persistent run queue |
+| `GET` | `/api/queue` | persistent run queue state and item results |
+| `POST` | `/api/queue/add` | append `{run: ...}` (same body as `/api/runs`) to the queue |
+| `POST` | `/api/queue/remove` | drop a queued item by `id` (running items stay) |
+| `POST` | `/api/queue/clear` | empty the queue (running item stays) |
+| `POST` | `/api/queue/start` | arm the queue and start the first item when idle |
 | `GET` | `/api/jobs` | active and recent in-memory jobs |
 | `GET` | `/api/jobs/{id}` | job status, plan, counters |
 | `GET` | `/api/jobs/{id}/events` | server-sent event stream |
@@ -148,6 +154,28 @@ python3 web.py --config perf-bench.json --host 127.0.0.1 --port 8765
 
 The same registry drives `argparse`, so a field cannot be added to the API without
 appearing on the command line, and the reverse.
+
+## Run queue
+
+The run queue lives in `.run-queue.json` next to the repository (override with
+`PERF_BENCH_QUEUE`), so it survives a page refresh, navigation and a server
+restart. `POST /api/queue/add` validates the request like `/api/runs` and stores it
+privately; public items never include the request body (it may hold `api_key`).
+
+An item carries `id`, `model`, `target`, `tests`, `tag`, `note`, `job_id`, `run_id`,
+`state` (`queued`, `running`, `done`, `failed`), `decode_tps`, `prefill_tps`,
+`mtp_acc`, `health_ok`, `error`, `created`, `started`, `finished`.
+
+- `POST /api/queue/start` sets `active: true`, starts the first queued item when the
+  bench is idle and returns `started: false` when a job or external lock is holding
+  the bench (the queue stays armed). The backend worker thread ticks every 2 s: it
+  reconciles running items of finished jobs, marks items lost across a restart as
+  `failed · interrupted`, disarms once nothing is queued or running, and starts the
+  next queued item as soon as the bench is free.
+- One benchmark job runs at a time; each finished item records its metrics from the
+  run rows. Cancelling a benchmark job disarms the queue (queued items remain until
+  the user starts the queue again). `GET /api/active` returns `busy`, the active job
+  and the queue state so the UI can disable launch buttons and re-attach.
 
 ## UI settings
 

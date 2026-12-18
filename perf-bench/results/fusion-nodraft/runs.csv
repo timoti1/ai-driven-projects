@@ -1,0 +1,4 @@
+ts,tag,run_id,target,model,test,phase,depth,metric,value,first_token_s,detail,gpu_delta_mb,repeat,variant,engine
+2026-11-29T13:06:36,,20261129-130440,http://192.168.1.104:5895,inkling,spec-decode/spec,prefill-cold,9448,prefill_tps,1154.61,,reps=3 gen=1024 src=server-timings calibrated=tokenize spread=0.5% cache_bust=True,,1,,
+2026-11-29T13:06:36,,20261129-130440,http://192.168.1.104:5895,inkling,spec-decode/spec,decode-warm,9448,decode_tps,56.41,,reps=3 gen=1024 src=server-timings calibrated=tokenize spread=0.1%,,1,,
+2026-11-29T13:06:36,,20261129-130440,http://192.168.1.104:5895,inkling,spec-decode/spec,decode-warm,9448,mtp_acc,0,,"no draft counters reported (speculative decoding off, or not exposed)",,1,,

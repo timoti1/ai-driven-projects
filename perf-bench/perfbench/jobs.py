@@ -125,7 +125,8 @@ class JobManager:
                     raise locking.BenchmarkBusy(
                         {"client": "web", "run_id": job.run_id, "host": "local"})
 
-    def start_bench(self, plan, run_id: str | None = None) -> Job:
+    def start_bench(self, plan, run_id: str | None = None,
+                    on_start=None, on_done=None) -> Job:
         self._assert_idle()
         run_id = run_id or runner.results.new_run_id(plan.out_dir)
         job = Job(self._new_id(), run_id, plan.mode, plan, self.max_events)
@@ -162,7 +163,17 @@ class JobManager:
                 with self.lock:
                     if self.active_benchmark == job.job_id:
                         self.active_benchmark = None
+                if on_done is not None:
+                    try:
+                        on_done(job)
+                    except Exception:
+                        pass
 
+        if on_start is not None:
+            try:
+                on_start(job)
+            except Exception:
+                pass
         job.thread = threading.Thread(target=work, daemon=True,
                                       name=f"bench-{job.job_id}")
         job.thread.start()

@@ -1,11 +1,12 @@
 import { formatWhen, shortLabel, shortModel } from './format.js';
 import { DataTable, escapeHtml as esc, formatNumber as num } from './table.js';
 
-const TOKEN = document.querySelector('meta[name="pb-token"]')?.content || '';
+let TOKEN = document.querySelector('meta[name="pb-token"]')?.content || '';
 const ASSETS = document.querySelector('meta[name="pb-assets"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
 const state = { options: null, config: null, targets: [], suites: [], job: null, es: null,
-  uiSettings: { version: 1, tables: {} }, defaults: {} };
+  uiSettings: { version: 1, tables: {} }, defaults: {},
+  runQueue: { active: false, items: [] }, busy: false };
 
 function tablePrefs(key, defaults) {
   const entry = state.uiSettings?.tables?.[key] || {};
@@ -91,12 +92,27 @@ document.addEventListener('click', (e) => {
   }
 });
 
-async function api(path, opts = {}) {
+async function refreshToken() {
+  try {
+    const r = await api('/api/session', {}, true);
+    if (r?.token) TOKEN = r.token;
+  } catch { /* server unreachable */ }
+  return TOKEN;
+}
+
+async function api(path, opts = {}, retried = false) {
+  const method = opts.method || 'GET';
   const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-  if ((opts.method || 'GET') !== 'GET') headers['X-Perf-Bench-Token'] = TOKEN;
+  if (method !== 'GET') headers['X-Perf-Bench-Token'] = TOKEN;
   const res = await fetch(path, { ...opts, headers });
   const ctype = res.headers.get('content-type') || '';
   const data = ctype.includes('json') ? await res.json() : await res.text();
+  // an open tab across a server restart holds the previous request token
+  if (res.status === 403 && !retried && method !== 'GET') {
+    const before = TOKEN;
+    await refreshToken();
+    if (TOKEN && TOKEN !== before) return api(path, opts, true);
+  }
   if (!res.ok) throw new Error(data?.error?.message || data || res.statusText);
   return data;
 }
@@ -104,6 +120,67 @@ function toast(msg, bad = false) {
   const el = $('#toast'); el.textContent = msg; el.hidden = false;
   el.style.background = bad ? '#b91c1c' : '#18181b';
   clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, 5000);
+}
+
+// buttons marked data-needs-idle are disabled while a job is running
+function applyBusyButtons() {
+  const busy = Boolean(state.busy);
+  document.querySelectorAll('[data-needs-idle]').forEach((btn) => {
+    if (btn.dataset.idleTitle === undefined) btn.dataset.idleTitle = btn.getAttribute('title') || '';
+    btn.disabled = busy;
+    const base = btn.dataset.idleTitle;
+    btn.title = busy ? 'a job is executing — wait until it finishes' : base;
+  });
+  // Run stays usable while busy only when it will arm the queue instead of
+  // trying to start another job immediately
+  const runBtn = $('#run');
+  if (runBtn) {
+    const queued = (state.runQueue?.items || []).filter(i => i.state === 'queued').length;
+    runBtn.disabled = busy && !queued;
+    runBtn.title = runBtn.disabled
+      ? 'a job is executing — add to queue or wait until it finishes'
+      : (queued ? 'Start the queued benchmarks one after another' : '');
+  }
+}
+
+function pageName() {
+  return (location.hash.replace(/^#\/?/, '') || 'run').split('/')[0];
+}
+
+let busyRequest = false;
+async function refreshBusy() {
+  if (busyRequest) return;
+  busyRequest = true;
+  try {
+    const act = await api('/api/active');
+    state.busy = Boolean(act.busy);
+    applyBusyButtons();
+    const chip = $('#active-job');
+    if (chip) {
+      if (act.job) {
+        chip.hidden = false;
+        chip.textContent = `${act.job.mode} ${act.job.run_id}`;
+      } else if (!state.liveJobId && !state.abJobId && !state.hammerJobId) {
+        chip.hidden = true;
+      }
+    }
+    const next = act.queue || { active: false, items: [] };
+    const changed = JSON.stringify(next) !== JSON.stringify(state.runQueue);
+    state.runQueue = next;
+    if (changed && pageName() === 'run') renderRunQueue();
+    const job = act.job;
+    if (!job) return;
+    if (pageName() === 'run' && (job.mode === 'bench' || job.mode === 'llama-bench')
+        && state.liveJobId !== job.job_id) {
+      startLive(job);
+    } else if (pageName() === 'ab' && String(job.run_id || '').startsWith('ab-')
+               && state.abJobId !== job.job_id) {
+      mountAbLive(job);
+    } else if (pageName() === 'load' && job.mode === 'hammer' && state.hammerJobId !== job.job_id) {
+      startHammerLive(job);
+    }
+  } catch { /* server/health unavailable */ }
+  finally { busyRequest = false; }
 }
 
 function openModal(title, bodyHtml, onSubmit) {
@@ -157,6 +234,8 @@ async function boot() {
     route();
     checkAssetsVersion();
     setInterval(checkAssetsVersion, 4000);
+    refreshBusy();
+    setInterval(refreshBusy, 3000);
   } catch (e) { toast(`Failed to load options: ${e.message}`, true); }
 }
 
@@ -221,6 +300,7 @@ function runForm() {
   return `<div class="page-head"><div><h1>Run a benchmark</h1>
     <p>Measure prefill, decode, cache and speculative decoding. Every CLI option is available here; open Advanced for the less common ones.</p></div>
     <div class="row" style="flex:0 0 auto"><button class="btn" id="preview">Preview plan</button>
+    <button class="btn" id="add-queue" title="Remember these settings as the next entry of the run queue">Add to Queue</button>
     <button class="btn btn-primary" id="run">Run</button></div></div>
     <div id="form-error" class="card hidden" style="border-color:#fecaca;background:var(--danger-soft)"></div>
     <form id="run-form" class="card">
@@ -260,6 +340,12 @@ function runForm() {
         </div>
       </details>
     </form>
+    <div class="card" id="queue-card">
+      <div class="card-head"><h2 style="margin:0">Run queue <span class="muted" id="queue-count"></span></h2>
+        <button class="btn btn-sm" id="clear-queue" type="button">Clear queue</button></div>
+      <div id="queue-list"></div>
+      <p class="muted" id="queue-hint" style="margin:6px 0 0">Queue is stored on the server (survives a page refresh). Run starts every queued benchmark one after another; with no queued items Run starts the form above.</p>
+    </div>
     <div id="plan-panel" class="card hidden"><div class="card-head"><h2 style="margin:0">Resolved plan</h2></div><pre id="plan-out"></pre></div>
     <div id="live-panel" class="card hidden">
       <div class="card-head"><h2 style="margin:0" id="live-title">Running</h2><button class="btn btn-danger" id="cancel">Cancel</button></div>
@@ -336,7 +422,7 @@ async function route() {
   const parts = h.split('/').map(decodeURIComponent);
   setNav(parts[0]);
   const main = $('#main');
-  if (parts[0] === 'run') { main.innerHTML = runForm(); wireRun(); applyRunForm(); reattachLive(); }
+  if (parts[0] === 'run') { main.innerHTML = runForm(); wireRun(); applyRunForm(); renderRunQueue(); loadRunQueue(); reattachLive(); }
   else if (parts[0] === 'load') { loadView(); applyLoadForm(); reattachHammer(); }
   else if (parts[0] === 'history') { await historyView(); }
   else if (parts[0] === 'runs') { await detailView(parts[1], parts.slice(2).join('/')); }
@@ -348,6 +434,8 @@ async function route() {
   else if (parts[0] === 'about') { aboutView(); }
   else { main.innerHTML = `<div class="card"><h1>Not found</h1><p><a href="#/run">Start a benchmark</a></p></div>`; }
   main.focus();
+  applyBusyButtons();
+  refreshBusy();
 }
 
 function wireRun() {
@@ -387,18 +475,135 @@ function wireRun() {
       $('#plan-out').textContent = JSON.stringify(plan, null, 2);
     } catch (e) { showFormError(e.message); }
   };
-  $('#run').onclick = async () => {
+  $('#add-queue').onclick = addToQueue;
+  $('#clear-queue').onclick = async () => {
     try {
-      const res = await api('/api/runs', { method: 'POST', body: JSON.stringify(readRunForm()) });
-      startLive(res);
-    } catch (e) { showFormError(e.message); }
+      await api('/api/queue/clear', { method: 'POST', body: '{}' });
+      await loadRunQueue();
+      renderRunQueue();
+    } catch (e) { toast(e.message, true); }
   };
+  $('#run').onclick = startRun;
+}
+
+function queueItemLabel(item) {
+  const bits = [item.model || 'model'];
+  if (item.target) bits.push(item.target.replace(/^https?:\/\//, ''));
+  const tests = Array.isArray(item.tests) ? item.tests : [];
+  if (tests.length && tests.length < 8) bits.push(tests.join(','));
+  if (item.tag) bits.push(`tag ${item.tag}`);
+  if (item.run_id) bits.push(`run ${item.run_id}`);
+  if (item.note && item.note !== item.tag) bits.push(item.note);
+  return bits.join(' · ');
+}
+
+function queueItemState(item) {
+  if (item.state === 'done') {
+    const bits = [];
+    if (item.decode_tps != null) bits.push(`decode ${num(item.decode_tps)}`);
+    if (item.prefill_tps != null) bits.push(`prefill ${num(item.prefill_tps)}`);
+    if (item.mtp_acc != null) bits.push(`mtp ${num(item.mtp_acc, 3)}`);
+    return `done${bits.length ? ` · ${bits.join(' · ')}` : ''}`;
+  }
+  if (item.state === 'failed') return `failed${item.error ? ` · ${item.error}` : ''}`;
+  return item.state || 'queued';
+}
+
+async function loadRunQueue() {
+  try {
+    const data = await api('/api/queue');
+    const next = { active: Boolean(data.active), items: data.items || [] };
+    const changed = JSON.stringify(next) !== JSON.stringify(state.runQueue);
+    state.runQueue = next;
+    if (changed && pageName() === 'run') renderRunQueue();
+  } catch { /* queue unavailable */ }
+}
+
+function renderRunQueue() {
+  const host = $('#queue-list');
+  if (!host) return;
+  const items = state.runQueue?.items || [];
+  const queued = items.filter(i => i.state === 'queued').length;
+  const running = items.some(i => i.state === 'running');
+  const count = $('#queue-count');
+  if (count) {
+    const bits = [];
+    if (items.length) bits.push(String(items.length));
+    if (state.runQueue?.active && (queued || running)) bits.push('armed');
+    count.textContent = bits.length ? `· ${bits.join(' · ')}` : '';
+  }
+  const runBtn = $('#run');
+  if (runBtn) runBtn.textContent = queued ? `Run queue (${queued})` : 'Run';
+  applyBusyButtons();
+  if (!items.length) {
+    host.innerHTML = '<p class="muted" style="margin:0">Queue is empty.</p>';
+    return;
+  }
+  host.innerHTML = items.map((item, i) => `
+    <div class="queue-row">
+      <span class="muted">${i + 1}.</span>
+      <span class="queue-label" title="${esc(queueItemLabel(item))}">${esc(queueItemLabel(item))}</span>
+      <span class="badge ${item.state === 'failed' ? 'badge-danger' : item.state === 'running' ? 'badge-info' : item.state === 'done' ? 'badge-success' : ''}">${esc(queueItemState(item))}</span>
+      ${item.state === 'running' ? '' : `<button class="btn btn-sm" type="button" data-queue-remove="${esc(item.id)}" aria-label="Remove from queue">✕</button>`}
+    </div>`).join('');
+  host.querySelectorAll('[data-queue-remove]').forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        await api('/api/queue/remove', { method: 'POST',
+          body: JSON.stringify({ id: btn.dataset.queueRemove }) });
+        await loadRunQueue();
+        renderRunQueue();
+      } catch (e) { toast(e.message, true); }
+    };
+  });
+}
+
+async function addToQueue() {
+  const req = readRunForm();
+  if (!req.model) return showFormError('Pick a model first.');
+  $('#form-error').classList.add('hidden');
+  try {
+    await api('/api/queue/add', { method: 'POST', body: JSON.stringify({ run: req }) });
+    await loadRunQueue();
+    renderRunQueue();
+    status(`queued ${req.model} (${state.runQueue.items.length} in queue)`);
+  } catch (e) { toast(e.message, true); }
+}
+
+async function startRun() {
+  $('#form-error').classList.add('hidden');
+  try {
+    const queued = (state.runQueue.items || []).filter(i => i.state === 'queued');
+    if (queued.length) {
+      const res = await api('/api/queue/start', { method: 'POST', body: '{}' });
+      if (res.started === false) {
+        status('queue armed');
+        toast('queue armed — it starts when the current job finishes');
+        await loadRunQueue();
+        renderRunQueue();
+        return;
+      }
+      if (res.job) startLive(res.job);
+      await loadRunQueue();
+      renderRunQueue();
+      status(`queue started: ${res.queue?.items?.length || queued.length} run(s)`);
+      return;
+    }
+    const req = readRunForm();
+    if (!req.model) return showFormError('Pick a model first.');
+    const res = await api('/api/runs', { method: 'POST', body: JSON.stringify(req) });
+    startLive(res);
+  } catch (e) { showFormError(e.message); }
 }
 function showFormError(msg) { const el = $('#form-error'); el.textContent = msg; el.classList.remove('hidden'); }
 
 function startLive(res) {
+  if (state.liveJobId === res.job_id && state.job?.job_id === res.job_id
+      && state.es && state.es.readyState !== 2) return;
   state.job = res;
   state.liveJobId = res.job_id;
+  state.busy = true;
+  applyBusyButtons();
   $('#active-job').hidden = false;
   $('#active-job').textContent = `running ${res.run_id}`;
   $('#live-panel').classList.remove('hidden');
@@ -437,6 +642,8 @@ function startLive(res) {
     const d = JSON.parse(ev.data);
     finishLive(d.status, d.rows);
     es.close();
+    refreshBusy();
+    loadRunQueue();
   });
   es.addEventListener('error', ev => {
     let msg = 'job failed'; try { msg = JSON.parse(ev.data).message || msg; } catch {}
@@ -460,6 +667,9 @@ function finishLive(statusText, rows) {
   $('#live-title').textContent = `${statusText}${rows != null ? ` · ${rows} rows` : ''}`;
   updateLiveMeta();
   status(statusText);
+  state.busy = false;
+  applyBusyButtons();
+  setTimeout(refreshBusy, 300);
 }
 
 // after a refresh (or navigating back) re-attach to a job still running on
@@ -468,7 +678,8 @@ function finishLive(statusText, rows) {
 async function reattachLive() {
   try {
     const jobs = (await api('/api/jobs')).jobs || [];
-    const job = jobs.find(j => j.status === 'queued' || j.status === 'running');
+    const job = jobs.find(j => (j.status === 'queued' || j.status === 'running')
+      && (j.mode === 'bench' || j.mode === 'llama-bench'));
     if (job) startLive(job);
   } catch { /* job list unavailable */ }
 }
@@ -807,12 +1018,12 @@ async function abView() {
       <div class="row" style="margin-top:12px;gap:8px">
         <button class="btn" id="ab-preview" type="button">Preview spec</button>
         <button class="btn" id="ab-save" type="button">Save spec</button>
-        <button class="btn btn-primary" id="ab-start" type="button">Save &amp; run</button>
+        <button class="btn btn-primary" id="ab-start" type="button" data-needs-idle>Save &amp; run</button>
       </div>
     </form>
     <div id="ab-plan-panel" class="card hidden"><div class="card-head"><h2 style="margin:0">Generated spec</h2></div><pre id="ab-plan-out"></pre></div>
     ${specs.length ? `<div class="card"><div class="card-head"><h2 style="margin:0">Saved specs</h2></div>
-      <div class="row" style="flex-wrap:wrap;gap:6px">${specs.map(s => `<button class="btn btn-sm run-saved-spec" data-spec="${esc(s.name)}" type="button">${esc(s.name)} (${esc(s.mode)})</button>`).join('')}</div></div>` : ''}
+      <div class="row" style="flex-wrap:wrap;gap:6px">${specs.map(s => `<button class="btn btn-sm run-saved-spec" data-spec="${esc(s.name)}" type="button" data-needs-idle>${esc(s.name)} (${esc(s.mode)})</button>`).join('')}</div></div>` : ''}
     <div id="ab-live" class="card hidden">
       <div class="card-head"><h2 style="margin:0" id="ab-title">Running</h2><button class="btn btn-danger" id="ab-cancel" type="button">Cancel</button></div>
       <div class="progress"><span id="ab-progress"></span></div>
@@ -892,6 +1103,8 @@ async function startAbRun(specName) {
 
 function mountAbLive(res) {
   state.abJobId = res.job_id;
+  state.busy = true;
+  applyBusyButtons();
   $('#ab-live').classList.remove('hidden');
   const specPath = typeof res.spec === 'string' ? res.spec : (res.spec?.spec || '');
   $('#ab-title').textContent = `Running ${res.mode} · ${specPath.split('/').pop() || res.job_id}`;
@@ -949,6 +1162,7 @@ function mountAbLive(res) {
     $('#ab-cancel').classList.add('hidden');
     state.abJobId = null;
     es.close();
+    refreshBusy();
   });
   es.addEventListener('error', ev => {
     let msg = 'job failed'; try { msg = JSON.parse(ev.data).message || msg; } catch {}
@@ -997,7 +1211,7 @@ function loadView() {
     ${field('l-prefix','Path prefix','text',d.path_prefix)}${field('l-max','Max tokens','number',L.max_tokens ?? 512)}${field('l-conc','Concurrency','number',L.concurrency ?? 2)}${field('l-dur','Duration (s)','number',L.duration ?? 120)}${field('l-timeout','Timeout (s)','number',L.timeout ?? 900)}${field('l-temp','Temperature','number',L.temperature ?? 0.7)}
     <div class="field"><label for="l-poll">Poll interval</label><select id="l-poll">${[0,1,2,3,5,10].map(n => `<option value="${n}" ${n === 1 ? 'selected' : ''}>${n === 0 ? 'off' : n + ' s'}</option>`).join('')}</select></div></div>
     <div class="field"><label for="l-prompt">Prompt</label><textarea id="l-prompt">${esc(L.prompt || 'Write a long, detailed essay about distributed systems, cache coherence, and the failure modes of replicated logs.')}</textarea></div>
-    <button class="btn btn-primary" type="submit">Start</button></form>
+    <button class="btn btn-primary" id="load-start" type="submit" data-needs-idle>Start</button></form>
     <div id="load-live" class="card hidden">
       <div class="card-head"><h2 style="margin:0" id="load-title">Running</h2><button class="btn btn-danger" id="load-cancel" type="button">Cancel</button></div>
       <p class="muted" id="load-meta"></p>
@@ -1059,6 +1273,8 @@ function updateHammerMeta() {
 
 function startHammerLive(res) {
   state.hammerJobId = res.job_id;
+  state.busy = true;
+  applyBusyButtons();
   state.hammerProgress = {};
   $('#load-live').classList.remove('hidden');
   $('#load-title').textContent = `Running ${res.job_id}`;
@@ -1103,6 +1319,7 @@ function startHammerLive(res) {
     state.hammerJobId = null;
     $('#load-title').textContent = `Done: ${JSON.parse(ev.data).status}`;
     es.close();
+    refreshBusy();
   });
   es.addEventListener('error', ev => { clearInterval(state.hammerPoll); es.close(); });
 }

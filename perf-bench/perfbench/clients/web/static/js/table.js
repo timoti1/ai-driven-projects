@@ -91,6 +91,9 @@ export class DataTable {
     this.visible = new Set(stored);
     this.columns.filter(c => c.always).forEach(c => this.visible.add(c.key));
     this.widths = { ...(this.prefs.widths || {}) };
+    // widths the browser measured for columns the user has not resized yet
+    this.autoWidths = {};
+    this.fitPending = true;
     this.sortKey = this.prefs.sort || '';
     this.order = this.prefs.order === 'desc' ? 'desc' : 'asc';
     this.pageSize = [10, 20, 30, 50, 100].includes(Number(this.prefs.pageSize))
@@ -122,7 +125,6 @@ export class DataTable {
         <thead><tr data-dt-head></tr></thead><tbody data-dt-body></tbody>
       </table></div>
       <div class="dt-footer" data-dt-footer></div>`;
-    if (Object.keys(this.widths).length) this.el.querySelector('.dt-table').classList.add('fixed-layout');
     this.bindToolbar();
     this.renderAll();
   }
@@ -142,6 +144,7 @@ export class DataTable {
       this.columns.filter(c => c.always).forEach(c => this.visible.add(c.key));
       if (!this.visible.size && this.columns.length) this.visible.add(this.columns[0].key);
       this.savePrefs(this.key, { columns: [...this.visible] });
+      this.fitPending = true;
       this.renderAll();
     });
     this.el.querySelector('[data-dt-clear]').onclick = () => {
@@ -155,13 +158,84 @@ export class DataTable {
   renderAll() {
     this.renderHeader();
     this.renderBody();
+    if (this.fitPending) {
+      this.fitPending = false;
+      this.autoFit();
+    } else {
+      this.applyWidths();
+    }
+  }
+
+  // auto-fit columns to their single-line content unless the user set a width
+  autoFit() {
+    const table = this.el?.querySelector('.dt-table');
+    if (!table) return;
+    const cols = this.visibleColumns();
+    if (!cols.length) return;
+    if (typeof table.cloneNode !== 'function' || !document.body?.appendChild) {
+      this.applyWidths();
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'dt-measure';
+    const clone = table.cloneNode(true);
+    clone.classList.remove('fixed-layout');
+    clone.style.width = 'max-content';
+    clone.style.minWidth = '0';
+    clone.querySelectorAll('th').forEach(th => {
+      th.style.width = '';
+      th.style.minWidth = '';
+      th.style.whiteSpace = 'nowrap';
+    });
+    wrap.appendChild(clone);
+    document.body.appendChild(wrap);
+    const ths = Array.from(clone.querySelectorAll('thead th'));
+    const bodyEl = clone.querySelector('tbody');
+    const widths = [];
+    if (bodyEl) bodyEl.style.display = 'none';
+    ths.forEach((th, i) => { widths[i] = th.getBoundingClientRect().width; });
+    if (bodyEl) bodyEl.style.display = '';
+    const full = ths.map((th, i) => Math.max(widths[i] || 0, th.getBoundingClientRect().width));
+    wrap.remove();
+    cols.forEach((col, i) => {
+      let w = full[i];
+      if (!Number.isFinite(w) || w <= 0) w = 80;
+      if (String(col.cellClass || '').includes('dt-wrap')) {
+        w = Math.min(w, Math.max(widths[i] || 0, 360));
+      }
+      this.autoWidths[col.key] = Math.ceil(w) + 2;
+    });
+    this.applyWidths();
+  }
+
+  // write saved or auto widths onto the headers and size the table to their sum
+  applyWidths() {
+    const table = this.el?.querySelector('.dt-table');
+    if (!table) return;
+    const cols = this.visibleColumns();
+    const ths = table.querySelectorAll('thead th');
+    let total = 0;
+    cols.forEach((col, i) => {
+      const width = this.widths[col.key] || this.autoWidths[col.key];
+      if (typeof ths[i]?.style?.setProperty === 'function') {
+        if (width) {
+          ths[i].style.width = `${width}px`;
+          ths[i].style.minWidth = `${width}px`;
+        }
+      }
+      if (width) total += Number(width) || 0;
+    });
+    if (!total) return;
+    table.classList.add('fixed-layout');
+    table.style.width = '100%';
+    table.style.minWidth = `${total}px`;
   }
 
   renderHeader() {
     document.querySelectorAll('.dt-filter-popover').forEach(el => el.remove());
     const head = this.el.querySelector('[data-dt-head]');
     head.innerHTML = this.visibleColumns().map(col => {
-      const width = this.widths[col.key];
+      const width = this.widths[col.key] || this.autoWidths[col.key];
       const style = width ? ` style="width:${width}px;min-width:${width}px"` : '';
       const sortable = col.sortable !== false;
       const active = sortable && this.sortKey === col.key;
@@ -259,6 +333,7 @@ export class DataTable {
     const save = () => {
       this.widths[key] = Math.round(th.getBoundingClientRect().width);
       this.savePrefs(this.key, { widths: this.widths });
+      this.applyWidths();
     };
     handle.addEventListener('pointerdown', (ev) => {
       ev.preventDefault();
@@ -288,6 +363,7 @@ export class DataTable {
       th.style.minWidth = `${next}px`;
       this.widths[key] = Math.round(next);
       this.savePrefs(this.key, { widths: this.widths });
+      this.applyWidths();
     });
   }
 

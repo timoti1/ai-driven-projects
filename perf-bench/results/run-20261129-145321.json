@@ -1,0 +1,99 @@
+{
+ "schema_version": 2,
+ "run_id": "20261129-145321",
+ "tag": "",
+ "status": "completed",
+ "started_at": "2026-11-29T14:53:21+03:00",
+ "finished_at": "2026-11-29T14:53:21+03:00",
+ "meta": {
+  "client": "web",
+  "plan": {
+   "config": null,
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "127.0.0.1",
+     "port": 40515,
+     "scheme": "http",
+     "path_prefix": "",
+     "model": "fake-model",
+     "api_key_env": "",
+     "base": "http://127.0.0.1:40515"
+    }
+   ],
+   "suites": [
+    "health"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/health.json"
+   ],
+   "tag": "",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 3,
+   "timeout": 600,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "health/ping",
+   "phase": "health",
+   "depth": 0,
+   "metric": "health_ok",
+   "value": 1,
+   "detail": "code=200 health_s=0.002 models=fake-model",
+   "target": "http://127.0.0.1:40515",
+   "model": "fake-model",
+   "gpu": {},
+   "repeat": 1,
+   "tag": "",
+   "run_id": "20261129-145321",
+   "gpu_after": {}
+  },
+  {
+   "test": "health/ping",
+   "phase": "health",
+   "depth": 0,
+   "metric": "health_ok",
+   "value": 1,
+   "detail": "code=200 health_s=0.002 models=fake-model",
+   "target": "http://127.0.0.1:40515",
+   "model": "fake-model",
+   "gpu": {},
+   "repeat": 2,
+   "tag": "",
+   "run_id": "20261129-145321",
+   "gpu_after": {}
+  },
+  {
+   "test": "health/ping",
+   "phase": "health",
+   "depth": 0,
+   "metric": "health_ok",
+   "value": 1,
+   "detail": "code=200 health_s=0.001 models=fake-model",
+   "target": "http://127.0.0.1:40515",
+   "model": "fake-model",
+   "gpu": {},
+   "repeat": 3,
+   "tag": "",
+   "run_id": "20261129-145321",
+   "gpu_after": {}
+  }
+ ]
+}

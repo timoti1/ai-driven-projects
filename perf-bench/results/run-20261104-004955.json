@@ -1,0 +1,118 @@
+{
+ "run_id": "20261104-004955",
+ "tag": "ab27b-spec-sweep",
+ "rows": [
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9233,
+   "metric": "decode_tps",
+   "value": 63.43,
+   "variant": "n2",
+   "engine": "b11903-efaa60db0 | IQ3_XXS - 3.0625 bpw",
+   "detail": "round=0 spread=2.2% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 9233,
+   "metric": "prefill_tps",
+   "value": 872.6,
+   "variant": "n2",
+   "detail": "round=0 spread=4.1% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9233,
+   "metric": "mtp_acc",
+   "value": 0.6651,
+   "variant": "n2",
+   "detail": "draft_per_out=0.857 acc_per_out=0.57"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9234,
+   "metric": "decode_tps",
+   "value": 66.38,
+   "variant": "n3",
+   "engine": "b11903-efaa60db0 | IQ3_XXS - 3.0625 bpw",
+   "detail": "round=0 spread=0.6% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 9234,
+   "metric": "prefill_tps",
+   "value": 907.7,
+   "variant": "n3",
+   "detail": "round=0 spread=11.8% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9234,
+   "metric": "mtp_acc",
+   "value": 0.5819,
+   "variant": "n3",
+   "detail": "draft_per_out=1.091 acc_per_out=0.635"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9230,
+   "metric": "decode_tps",
+   "value": 61.52,
+   "variant": "n3-pmin0.5",
+   "engine": "b11903-efaa60db0 | IQ3_XXS - 3.0625 bpw",
+   "detail": "round=0 spread=1.2% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 9230,
+   "metric": "prefill_tps",
+   "value": 883.89,
+   "variant": "n3-pmin0.5",
+   "detail": "round=0 spread=2.0% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9230,
+   "metric": "mtp_acc",
+   "value": 0.8092,
+   "variant": "n3-pmin0.5",
+   "detail": "draft_per_out=0.722 acc_per_out=0.584"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9232,
+   "metric": "decode_tps",
+   "value": 57.42,
+   "variant": "n4-pmin0.5",
+   "engine": "b11903-efaa60db0 | IQ3_XXS - 3.0625 bpw",
+   "detail": "round=0 spread=8.4% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 9232,
+   "metric": "prefill_tps",
+   "value": 898.31,
+   "variant": "n4-pmin0.5",
+   "detail": "round=0 spread=1.4% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9232,
+   "metric": "mtp_acc",
+   "value": 0.7603,
+   "variant": "n4-pmin0.5",
+   "detail": "draft_per_out=0.803 acc_per_out=0.61"
+  }
+ ]
+}

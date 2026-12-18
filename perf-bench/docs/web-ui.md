@@ -166,8 +166,20 @@ Behavior:
 - `Preview plan` calls `POST /api/plan` and opens a side sheet with the resolved
   targets, suite names, parameters, output path and warnings. This is the visual
   equivalent of `--dry-run`.
-- `Run` validates the form locally, then posts. On `202` the page transitions to
-  the running state.
+- **Add to Queue** appends the current form settings to the server-side run queue
+  (`POST /api/queue/add`). The **Run queue** card lists every item with its target,
+  tests and tag, a state badge (`queued`, `running`, `done · decode … · prefill …`,
+  `failed · error`) and a remove button; **Clear queue** empties it. The queue lives
+  in `.run-queue.json` on the server and is loaded for every page open, so a refresh
+  or server restart never loses queued benchmarks.
+- `Run` starts queued items one after another when the queue is not empty (the
+  button shows `Run queue (N)`); while a job is already running the queue is armed
+  and starts on the next free moment. With an empty queue `Run` posts the form to
+  `/api/runs` as before.
+- A 3 s poll of `GET /api/active` keeps the top-bar job chip current, disables
+  launch controls marked `data-needs-idle` while busy and re-attaches the live panel
+  when the worker moves on to the next queued item. An open tab across a server
+  restart refreshes its request token from `/api/session` and retries once.
 - The form state is kept in `sessionStorage` while the tab is open. Values are
   written to `localStorage` only after a successful submission, never API keys.
 - A literal API key field is hidden behind "use a literal key instead" and displays
@@ -221,6 +233,12 @@ component in `js/table.js`:
   default `30`), first/previous/page-number/next/last controls.
 - The toolbar shows the row count, **Clear filters** and a **Columns** picker.
   Hidden columns are removed from header and body; the selection is persisted.
+- By default every column auto-fits its single-line content: an off-screen copy is
+  measured and the widths are applied (headers and cells stay on one line, sort and
+  filter icons stay inline with the label). Cells opt into wrapping with
+  `cellClass: 'dt-wrap'` and are capped at 360 px; the table scrolls horizontally
+  when the columns exceed the content width. Saved manual widths win over auto-fit.
+- Headers can be dragged sideways to reorder columns; the order persists per table.
 - Clicking a header sorts ascending, again descending. Column widths are resized by
   dragging the right edge or with keyboard arrows.
 - Columns, widths, sort, order and page size persist in `ui-settings.json`

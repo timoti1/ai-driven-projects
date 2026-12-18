@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from perfbench import config, engine, history, journal, locking, models, options
 from perfbench import plan as plan_mod
-from perfbench import profiles, results, summary, ui_settings
+from perfbench import profiles, results, runqueue, summary, ui_settings
 from perfbench.jobs import Job, JobManager
 
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -86,6 +86,7 @@ class App:
         self.lock = threading.Lock()
         self.presets = config.load_presets(cfg, HERE)
         self.recovered = self.jobs.recover()
+        self.queue_thread = None
 
     def root_path(self, name: str) -> str | None:
         for n, p in self.history.root_names().items():
@@ -127,6 +128,162 @@ class App:
             d = dict(options.DEFAULTS)
             d["out"] = self.roots[0]
             return d
+
+    def build_plan(self, body: dict):
+        allowed = {o.name for o in options.OPTIONS} | {"profile", "config"}
+        unknown = set(body) - allowed
+        if unknown:
+            raise ValueError(f"unknown field(s): {', '.join(sorted(unknown))}")
+        if body.get("api_key") and not self.allow_literal_key:
+            raise ValueError("literal api_key is disabled; use api_key_env or "
+                             "start the server with --allow-literal-key")
+        cfg = dict(self.cfg)
+        profile = body.get("profile") or body.get("config")
+        config_path = self.config_path
+        if profile:
+            path = profiles.resolve(str(profile), self.profile_roots)
+            if not path:
+                raise plan_mod.PlanError(f"unknown profile: {profile}", "profile")
+            config_path = path
+            cfg = config.load_config(path)
+        req = {k: v for k, v in body.items() if k not in ("profile", "config")}
+        plan = plan_mod.build(req, cfg, self.presets, root=HERE,
+                              config_path=config_path,
+                              out_root=self.roots[0])
+        if not body.get("out") and not cfg.get("out"):
+            plan.out_dir = self.roots[0]
+        swap_dir = config.llama_swap_dir(self.cfg)
+        if swap_dir:
+            for target in plan.targets:
+                target["llama_swap_dir"] = swap_dir
+        return plan
+
+    # ---- persistent run queue -------------------------------------------
+    def start_queue_worker(self, interval: float = 2.0) -> None:
+        def loop():
+            while True:
+                time.sleep(interval)
+                try:
+                    self.queue_tick()
+                except Exception as exc:
+                    self.error(exc, "queue_worker")
+
+        self.queue_thread = threading.Thread(target=loop, daemon=True, name="run-queue")
+        self.queue_thread.start()
+
+    def queue_tick(self) -> None:
+        """Reconcile dead queue jobs and start armed work when the bench is idle."""
+        for item in runqueue.running_items():
+            job = self.jobs.get(item.get("job_id") or "")
+            if job is not None and job.status not in TERMINAL:
+                continue
+            if job is not None:
+                self._queue_item_done(item["id"], job)
+            else:
+                runqueue.update(item["id"], state="failed", error="interrupted",
+                                finished=runqueue.now())
+        runqueue.finish_batch_if_done()
+        if runqueue.needs_start() and self.jobs.active_benchmark is None:
+            try:
+                self.start_queue_batch()
+            except locking.BenchmarkBusy:
+                pass
+
+    def start_queue_batch(self) -> dict:
+        """Start the first queued request as a benchmark job."""
+        while True:
+            queued = runqueue.queued_requests()
+            if not queued:
+                runqueue.finish_batch_if_done()
+                return {"started": False, "job": None, "queue": runqueue.state()}
+            item_id, request = queued[0]
+            try:
+                plan = self.build_plan(request)
+            except Exception as exc:
+                runqueue.update(item_id, state="failed", error=str(exc)[:300],
+                                finished=runqueue.now())
+                continue
+            try:
+                def on_start(job, iid=item_id):
+                    runqueue.update(iid, state="running", started=runqueue.now(),
+                                    job_id=job.job_id, run_id=job.run_id)
+
+                def on_done(job, iid=item_id):
+                    self._queue_item_done(iid, job)
+
+                job = self.jobs.start_bench(plan, on_start=on_start, on_done=on_done)
+            except locking.BenchmarkBusy:
+                raise
+            except Exception as exc:
+                runqueue.update(item_id, state="failed", error=str(exc)[:300],
+                                finished=runqueue.now())
+                continue
+            return {"started": True, "job": job.public(), "queue": runqueue.state()}
+
+    def _queue_item_done(self, item_id: str, job) -> None:
+        metrics = history.metrics(job.rows or [])
+        ok = job.status == "completed"
+        error = ""
+        if not ok:
+            error = (job.error or {}).get("message") or job.status or "failed"
+        runqueue.update(
+            item_id,
+            state="done" if ok else "failed",
+            run_id=job.run_id,
+            job_id=job.job_id,
+            finished=runqueue.now(),
+            decode_tps=metrics.get("decode_tps"),
+            prefill_tps=metrics.get("prefill_tps"),
+            mtp_acc=metrics.get("mtp_acc"),
+            health_ok=metrics.get("health_ok"),
+            error=error,
+        )
+
+    def queue_add(self, body: dict) -> dict:
+        req = body.get("run")
+        if not isinstance(req, dict):
+            raise ValueError("run must be an object")
+        req = dict(req)
+        if req.get("dry_run"):
+            raise ValueError("queued runs cannot be dry_run")
+        plan = self.build_plan(req)
+        pub = plan.public()
+        target_info = pub["targets"][0] if pub.get("targets") else {}
+        scheme = target_info.get("scheme", "http")
+        host = target_info.get("host", "")
+        port = target_info.get("port", "")
+        prefix = target_info.get("path_prefix", "") or ""
+        target = f"{scheme}://{host}:{port}{prefix}" if host else ""
+        item = runqueue.add(req, {
+            "model": str(target_info.get("model") or req.get("model") or ""),
+            "target": target,
+            "tests": list(pub.get("suites") or []),
+            "tag": plan.tag or req.get("tag") or "",
+            "note": str(req.get("note") or ""),
+        })
+        return {"item": item, **runqueue.state()}
+
+    def queue_start(self) -> dict:
+        if not runqueue.queued_requests():
+            raise ValueError("queue is empty")
+        runqueue.arm(True)
+        try:
+            res = self.start_queue_batch()
+        except locking.BenchmarkBusy:
+            return {"started": False, "armed": True, "job": None,
+                    "queue": runqueue.state()}
+        return {"started": bool(res.get("started")), "armed": True,
+                "job": res.get("job"), "queue": res.get("queue") or runqueue.state()}
+
+    def active_state(self) -> dict:
+        active = None
+        for job in sorted(self.jobs.jobs.values(), key=lambda j: j.created_at, reverse=True):
+            if job.status in ("queued", "running"):
+                active = job
+                break
+        return {"busy": active is not None,
+                "job": active.public() if active else None,
+                "queue": runqueue.state()}
 
     def public_config(self) -> dict:
         safe = _redact(self.cfg)
@@ -300,6 +457,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, self._build_plan(self._body()).public())
         if method == "POST" and parts == ["runs"]:
             return self._start_run(self._body())
+        if method == "GET" and parts == ["active"]:
+            return self._send(200, self.app.active_state())
+        if method == "GET" and parts == ["queue"]:
+            return self._send(200, runqueue.state())
+        if method == "POST" and parts == ["queue", "add"]:
+            return self._send(200, self.app.queue_add(self._body()))
+        if method == "POST" and parts == ["queue", "remove"]:
+            removed = runqueue.remove(str(self._body().get("id") or ""))
+            return self._send(200, {"removed": removed, **runqueue.state()})
+        if method == "POST" and parts == ["queue", "clear"]:
+            return self._send(200, runqueue.clear())
+        if method == "POST" and parts == ["queue", "start"]:
+            res = self.app.queue_start()
+            return self._send(202 if res.get("started") else 200, res)
         if method == "GET" and parts == ["jobs"]:
             return self._send(200, {"jobs": self.app.jobs.recent()})
         if method == "GET" and len(parts) == 2 and parts[0] == "jobs":
@@ -308,6 +479,9 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and len(parts) == 3 and parts[0] == "jobs" and parts[2] == "events":
             return self._events(parts[1])
         if method == "POST" and len(parts) == 3 and parts[0] == "jobs" and parts[2] == "cancel":
+            job = self.app.jobs.get(parts[1])
+            if job is not None and job.mode in ("bench", "llama-bench"):
+                runqueue.arm(False)
             ok = self.app.jobs.cancel(parts[1])
             return self._send(200, {"cancelled": ok}) if ok else self._error(404, "not_found", "job not found")
         if method == "GET" and parts == ["runs"]:
@@ -503,33 +677,7 @@ class Handler(BaseHTTPRequestHandler):
             base, key, float(body.get("timeout", 15)), body.get("path_prefix", ""))}
 
     def _build_plan(self, body: dict):
-        allowed = {o.name for o in options.OPTIONS} | {"profile", "config"}
-        unknown = set(body) - allowed
-        if unknown:
-            raise ValueError(f"unknown field(s): {', '.join(sorted(unknown))}")
-        if body.get("api_key") and not self.app.allow_literal_key:
-            raise ValueError("literal api_key is disabled; use api_key_env or "
-                             "start the server with --allow-literal-key")
-        cfg = dict(self.app.cfg)
-        profile = body.get("profile") or body.get("config")
-        config_path = self.app.config_path
-        if profile:
-            path = profiles.resolve(str(profile), self.app.profile_roots)
-            if not path:
-                raise plan_mod.PlanError(f"unknown profile: {profile}", "profile")
-            config_path = path
-            cfg = config.load_config(path)
-        req = {k: v for k, v in body.items() if k not in ("profile", "config")}
-        plan = plan_mod.build(req, cfg, self.app.presets, root=HERE,
-                                  config_path=config_path,
-                                  out_root=self.app.roots[0])
-        if not body.get("out") and not cfg.get("out"):
-            plan.out_dir = self.app.roots[0]
-        swap_dir = config.llama_swap_dir(self.app.cfg)
-        if swap_dir:
-            for target in plan.targets:
-                target["llama_swap_dir"] = swap_dir
-        return plan
+        return self.app.build_plan(body)
 
     def _model_info(self, body: dict) -> dict:
         base = (body.get("base")

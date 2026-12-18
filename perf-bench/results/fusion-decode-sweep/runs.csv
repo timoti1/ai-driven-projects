@@ -1,0 +1,13 @@
+ts,tag,run_id,target,model,test,phase,depth,metric,value,first_token_s,detail,gpu_delta_mb,repeat,variant,engine
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,8192,decode_tps,54.7,5.59,first_token_s=5.59 total_s=7.93 completion=128,,1,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,32768,decode_tps,53.2,21.02,first_token_s=21.02 total_s=23.42 completion=128,,1,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,65536,decode_tps,51.4,49.65,first_token_s=49.65 total_s=52.14 completion=128,,1,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,131072,decode_tps,47.0,122.27,first_token_s=122.27 total_s=124.76 completion=117,,1,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,8192,decode_tps,137.3,5.14,first_token_s=5.14 total_s=6.04 completion=123,,2,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,32768,decode_tps,53.1,22.47,first_token_s=22.47 total_s=24.88 completion=128,,2,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,65536,decode_tps,51.3,48.3,first_token_s=48.30 total_s=50.80 completion=128,,2,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,131072,decode_tps,46.6,122.2,first_token_s=122.20 total_s=124.95 completion=128,,2,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,8192,decode_tps,54.6,5.18,first_token_s=5.18 total_s=7.52 completion=128,,3,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,32768,decode_tps,53.1,21.04,first_token_s=21.04 total_s=23.21 completion=115,,3,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,65536,decode_tps,51.4,48.34,first_token_s=48.34 total_s=50.83 completion=128,,3,,
+2026-11-29T13:26:06,,20261129-131545,http://192.168.1.104:5895,inkling,decode/tg,decode,131072,decode_tps,47.1,122.1,first_token_s=122.10 total_s=124.82 completion=128,,3,,

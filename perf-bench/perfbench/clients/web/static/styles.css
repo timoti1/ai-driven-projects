@@ -70,7 +70,7 @@ textarea{min-height:90px;resize:vertical}
 .chip input{width:auto;margin:0}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--border);vertical-align:top}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted-2);background:var(--surface-2)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted-2);background:var(--surface-2);white-space:nowrap}
 tbody tr:hover{background:var(--surface-2)}
 .num{font-variant-numeric:tabular-nums;text-align:right;font-family:var(--mono);font-size:12px}
 .mono,pre,code{font-family:var(--mono);font-size:12px}
@@ -128,6 +128,13 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .col-menu input { width: auto; margin: 0; }
 .table-scroll { width: 100%; overflow-x: auto; }
 .data-table { width: 100%; table-layout: auto; }
+/* default auto-fit: fit content on one line, wrap only opt-in .dt-wrap cells */
+.data-table th, .data-table td { white-space: nowrap; }
+.data-table td.dt-wrap { white-space: normal; word-break: break-word; }
+/* off-screen copy used to measure single-line column widths */
+.dt-measure { position: absolute; left: -10000px; top: 0; visibility: hidden; pointer-events: none; }
+.dt-measure .data-table { width: max-content !important; min-width: 0 !important; table-layout: auto !important; }
+.dt-measure .dt-head-label { max-width: none; overflow: visible; text-overflow: clip; }
 .data-table th[hidden], .data-table td[hidden] { display: none; }
 .data-table .col-when { white-space: nowrap; min-width: 168px; width: 168px; }
 .data-table th.num, .data-table td.num { text-align: right; }
@@ -180,20 +187,21 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .dt-pages .btn { padding: 4px 8px; min-width: 30px; }
 .dt-pages .btn[disabled] { opacity: .45; cursor: default; }
 .dt-ellipsis { color: var(--muted-2); padding: 0 4px; }
-.dt-head-label { user-select: none; display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.dt-head-label { user-select: none; display: inline-block; white-space: nowrap; vertical-align: bottom; }
 
 /* sortable headers: whole cell is the click target */
 .data-table th.sortable { cursor: pointer; user-select: none; }
 .data-table th.sortable:hover { background: var(--surface-3); }
 .dt-sort-ind {
   display: inline-block; margin-left: 4px; font-size: 11px; line-height: 1;
-  color: var(--muted); opacity: .35; vertical-align: middle;
+  color: var(--muted); opacity: .35; vertical-align: middle; white-space: nowrap;
 }
 .data-table th.sortable:hover .dt-sort-ind { opacity: .8; }
 .dt-sort-ind.active { opacity: 1; color: var(--primary); font-size: 12px; }
 .dt-filter-btn {
   border: 0; background: transparent; color: var(--muted-2);
   cursor: pointer; font-size: 11px; padding: 0 2px; margin-left: 3px;
+  vertical-align: middle; white-space: nowrap;
 }
 .dt-filter-btn.active, .dt-filter-btn:hover { color: var(--primary); }
 .dt-filter-popover {
@@ -242,7 +250,12 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .data-table th.dt-drop-before { box-shadow: inset 3px 0 0 var(--primary); }
 .data-table th.dt-drop-after { box-shadow: inset -3px 0 0 var(--primary); }
 
-/* disabled action buttons (e.g. Cancel while a job is cancelling) */
+/* disabled action buttons while a job is running */
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .btn[disabled]:hover { background: #fff; }
 .btn-primary[disabled]:hover { background: var(--primary); }
+
+/* run queue list on the Run page */
+.queue-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.queue-row:last-child { border-bottom: 0; }
+.queue-label { flex: 1 1 auto; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

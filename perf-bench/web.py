@@ -48,6 +48,7 @@ def main() -> int:
               profile_dirs=args.profile_dir, max_sse_clients=args.max_sse_clients,
               max_body=args.max_body_bytes, job_buffer=args.job_buffer,
               ui_settings_path=args.ui_settings)
+    app.start_queue_worker()
     Handler.timeout = args.socket_timeout
     server = Server((args.host, args.port), Handler)
     server.app = app

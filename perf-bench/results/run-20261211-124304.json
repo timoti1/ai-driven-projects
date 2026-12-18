@@ -1,0 +1,55 @@
+{
+ "schema_version": 2,
+ "run_id": "20261211-124304",
+ "tag": "",
+ "status": "failed",
+ "started_at": "2026-12-11T12:43:04+03:00",
+ "finished_at": "2026-12-11T12:43:19+03:00",
+ "meta": {
+  "client": "web",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "ryzen5800",
+     "port": 8080,
+     "scheme": "http",
+     "model": "daisyrose-27b-IQ3_XXS-ROCm-Sapphire",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://ryzen5800:8080",
+     "llama_swap_dir": "/home/timoti/.config/perf-bench/config.yml"
+    }
+   ],
+   "suites": [
+    "full"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/full.json"
+   ],
+   "tag": "",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 3,
+   "timeout": 600,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  },
+  "error": "UnboundLocalError: cannot access local variable 'parts' where it is not associated with a value"
+ },
+ "rows": []
+}

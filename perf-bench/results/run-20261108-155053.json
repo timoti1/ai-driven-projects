@@ -1,0 +1,51 @@
+{
+ "run_id": "20261108-155053",
+ "tag": "",
+ "rows": [
+  {
+   "test": "spec-decode/spec",
+   "depth": 9230,
+   "detail": "reps=3 gen=1024 src=server-timings calibrated=tokenize spread=3.0% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 874.31,
+   "tag": "",
+   "run_id": "20261108-155053",
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen3.8-flash-next",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  },
+  {
+   "test": "spec-decode/spec",
+   "depth": 9230,
+   "detail": "reps=3 gen=1024 src=server-timings calibrated=tokenize spread=6.8%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 84.28,
+   "tag": "",
+   "run_id": "20261108-155053",
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen3.8-flash-next",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  },
+  {
+   "test": "spec-decode/spec",
+   "depth": 9230,
+   "detail": "draft_tokens=3009 draft_per_out=0.979 acc_per_out=0.672",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.6856,
+   "tag": "",
+   "run_id": "20261108-155053",
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen3.8-flash-next",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  }
+ ]
+}

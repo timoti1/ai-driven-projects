@@ -30,6 +30,8 @@ class WebTests(unittest.TestCase):
         cls._real_ui_path = server_mod.ui_settings.default_path()
         server_mod.ui_settings.default_path = lambda: os.path.join(
             cls.tmp.name, "ui-settings.json")
+        cls._real_queue_env = os.environ.get("PERF_BENCH_QUEUE")
+        os.environ["PERF_BENCH_QUEUE"] = os.path.join(cls.tmp.name, ".run-queue.json")
         os.makedirs(os.path.join(cls.tmp.name, "tests"), exist_ok=True)
         os.makedirs(os.path.join(cls.tmp.name, "presets"), exist_ok=True)
         import glob, shutil
@@ -51,6 +53,10 @@ class WebTests(unittest.TestCase):
         import perfbench.clients.web.server as server_mod
         server_mod.HERE = cls._real_here
         server_mod.ui_settings.default_path = cls._real_ui_path
+        if cls._real_queue_env is None:
+            os.environ.pop("PERF_BENCH_QUEUE", None)
+        else:
+            os.environ["PERF_BENCH_QUEUE"] = cls._real_queue_env
         cls.tmp.cleanup()
 
     def _req(self, path, method="GET", body=None, token=False, headers=None):
@@ -284,6 +290,107 @@ class WebTests(unittest.TestCase):
         saved = json.loads(body)
         self.assertEqual(saved["tables"]["compare"]["columns"], ["test", "metric"])
         self.assertEqual(saved["tables"]["compare"]["widths"]["metric"], 140)
+
+    def _queue_state(self):
+        _, body, _ = self._req("/api/queue")
+        return json.loads(body)
+
+    def _wait_item(self, item_id, states=("done", "failed"), timeout=10):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            item = next((i for i in self._queue_state()["items"] if i["id"] == item_id), None)
+            if item and item["state"] in states:
+                return item
+            time.sleep(0.05)
+        self.fail(f"queue item {item_id} did not reach {states}: {self._queue_state()}")
+
+    def _queue_payload(self, tag="qt"):
+        return {"targets": [f"127.0.0.1:{self.fake.port}"], "model": "fake-model",
+                "tests": ["health"], "tag": tag}
+
+    def test_queue_add_persists_and_hides_request(self):
+        from perfbench import runqueue
+        payload = {**self._queue_payload("qtag"), "api_key": "super-secret"}
+        allowed = self.app.allow_literal_key
+        self.app.allow_literal_key = True
+        try:
+            code, body, _ = self._req("/api/queue/add", "POST", {"run": payload}, token=True)
+        finally:
+            self.app.allow_literal_key = allowed
+        self.assertEqual(code, 200)
+        data = json.loads(body)
+        item = data["item"]
+        self.assertEqual(item["state"], "queued")
+        self.assertEqual(item["model"], "fake-model")
+        self.assertIn("127.0.0.1", item["target"])
+        self.assertEqual(item["tests"], ["health"])
+        self.assertEqual(item["tag"], "qtag")
+        self.assertNotIn("request", item)
+        self.assertNotIn("super-secret", body)
+        self.assertNotIn("api_key", body)
+        self.assertTrue(os.path.isfile(os.environ["PERF_BENCH_QUEUE"]))
+        with open(os.environ["PERF_BENCH_QUEUE"], encoding="utf-8") as f:
+            stored = json.load(f)
+        self.assertEqual(stored["items"][0]["request"]["api_key"], "super-secret")
+        state = self._queue_state()
+        self.assertEqual([i["id"] for i in state["items"]], [item["id"]])
+        code, body, _ = self._req("/api/queue/remove", "POST", {"id": item["id"]}, token=True)
+        self.assertTrue(json.loads(body)["removed"])
+        self.assertFalse(self._queue_state()["items"])
+
+    def test_queue_start_runs_items_one_by_one(self):
+        ids = []
+        for tag in ("q1", "q2"):
+            code, body, _ = self._req("/api/queue/add", "POST",
+                                      {"run": self._queue_payload(tag)}, token=True)
+            self.assertEqual(code, 200)
+            ids.append(json.loads(body)["item"]["id"])
+        code, body, _ = self._req("/api/queue/start", "POST", {}, token=True)
+        self.assertEqual(code, 202)
+        res = json.loads(body)
+        self.assertTrue(res["started"])
+        self.assertTrue(res["job"]["job_id"])
+        # only one benchmark runs at a time; the second waits in the queue
+        first = self._wait_item(ids[0])
+        self.assertEqual(first["state"], "done", first)
+        self.assertEqual(first["health_ok"], 1)
+        second = next(i for i in self._queue_state()["items"] if i["id"] == ids[1])
+        self.assertEqual(second["state"], "queued")
+        self.assertTrue(self._queue_state()["active"])
+        # the backend worker picks the next item once the bench is idle
+        self.app.queue_tick()
+        second = self._wait_item(ids[1])
+        self.assertEqual(second["state"], "done", second)
+        self.app.queue_tick()
+        self.assertFalse(self._queue_state()["active"])
+        code, body, _ = self._req("/api/queue/clear", "POST", {}, token=True)
+        self.assertEqual(code, 200)
+        self.assertFalse(json.loads(body)["items"])
+
+    def test_queue_worker_starts_armed_item_and_active_endpoint(self):
+        from perfbench import runqueue
+        code, body, _ = self._req("/api/queue/add", "POST",
+                                  {"run": self._queue_payload("armed")}, token=True)
+        item_id = json.loads(body)["item"]["id"]
+        runqueue.arm(True)
+        # no worker thread in this test: a tick plays its role
+        self.app.queue_tick()
+        item = self._wait_item(item_id)
+        self.assertEqual(item["state"], "done", item)
+        self.app.queue_tick()
+        self.assertFalse(self._queue_state()["active"])
+        _, body, _ = self._req("/api/active")
+        active = json.loads(body)
+        self.assertFalse(active["busy"])
+        self.assertIsNone(active["job"])
+        self.assertIn("queue", active)
+        self._req("/api/queue/clear", "POST", {}, token=True)
+
+    def test_queue_start_empty_is_rejected(self):
+        self._req("/api/queue/clear", "POST", {}, token=True)
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self._req("/api/queue/start", "POST", {}, token=True)
+        self.assertEqual(ctx.exception.code, 400)
 
     def test_models(self):
         code, body, _ = self._req(f"/api/models?host=127.0.0.1&port={self.fake.port}")

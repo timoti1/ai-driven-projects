@@ -1,0 +1,62 @@
+{
+ "run_id": "20261104-001737",
+ "tag": "ab27b-validate",
+ "rows": [
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9234,
+   "metric": "decode_tps",
+   "value": 66.28,
+   "variant": "n3",
+   "engine": "{\"default_generation_settings\":{\"params\":{\"seed\":4294967295,\"temperature\":1.0,\"dynatemp_range\":0.0,\"dynatemp_exponent\":1.0,\"top_k\":20,\"top_p\":0.949999988079071,\"min_p\":0.05000000074505806,\"top_n_sigma",
+   "detail": "round=0 spread=1.4% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 9234,
+   "metric": "prefill_tps",
+   "value": 870.7,
+   "variant": "n3",
+   "detail": "round=0 spread=4.3% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9234,
+   "metric": "mtp_acc",
+   "value": 0.5869,
+   "variant": "n3",
+   "detail": "mean_draft_len=1.08"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9235,
+   "metric": "decode_tps",
+   "value": 61.35,
+   "variant": "n4-pmin0.5",
+   "engine": "{\"default_generation_settings\":{\"params\":{\"seed\":4294967295,\"temperature\":1.0,\"dynatemp_range\":0.0,\"dynatemp_exponent\":1.0,\"top_k\":20,\"top_p\":0.949999988079071,\"min_p\":0.05000000074505806,\"top_n_sigma",
+   "detail": "round=0 spread=0.7% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 9235,
+   "metric": "prefill_tps",
+   "value": 905.25,
+   "variant": "n4-pmin0.5",
+   "detail": "round=0 spread=4.7% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 9235,
+   "metric": "mtp_acc",
+   "value": 0.7641,
+   "variant": "n4-pmin0.5",
+   "detail": "mean_draft_len=0.8"
+  }
+ ]
+}

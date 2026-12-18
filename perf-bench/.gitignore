@@ -3,18 +3,15 @@ presets/targets.json
 ab.*.json
 !ab.example.json
 perf-bench.*.json
-results/*.json
-results/runs.csv
-results/summary.md
 perf-bench.json
 
 # local run artefacts
 *.err
 
 # generated results, journals and locks
-results/
 .job-*.jsonl
 .perf-bench.lock
 .perf-bench.write.lock
 *.tmp
 web-server.log
+.run-queue.json

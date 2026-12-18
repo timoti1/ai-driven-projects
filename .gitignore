@@ -24,4 +24,3 @@ frames/
 
 # Test results
 perf-tuning/results/
-perf-bench/results/runs.csv

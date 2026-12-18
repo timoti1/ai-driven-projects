@@ -1,0 +1,51 @@
+{
+ "run_id": "20261121-232011",
+ "tag": "",
+ "rows": [
+  {
+   "test": "spec-decode/spec",
+   "depth": 11670,
+   "detail": "reps=3 gen=1024 src=server-timings calibrated=heuristic spread=0.2% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 989.16,
+   "tag": "",
+   "run_id": "20261121-232011",
+   "target": "http://192.168.1.104:8080",
+   "model": "inkling-2-mini-iq3xxs",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  },
+  {
+   "test": "spec-decode/spec",
+   "depth": 11670,
+   "detail": "reps=3 gen=1024 src=server-timings calibrated=heuristic spread=3.2%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 51.74,
+   "tag": "",
+   "run_id": "20261121-232011",
+   "target": "http://192.168.1.104:8080",
+   "model": "inkling-2-mini-iq3xxs",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  },
+  {
+   "test": "spec-decode/spec",
+   "depth": 11670,
+   "detail": "draft_tokens=6000 draft_per_out=1.953 acc_per_out=0.672",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.3442,
+   "tag": "",
+   "run_id": "20261121-232011",
+   "target": "http://192.168.1.104:8080",
+   "model": "inkling-2-mini-iq3xxs",
+   "gpu": {},
+   "repeat": 1,
+   "gpu_after": {}
+  }
+ ]
+}
