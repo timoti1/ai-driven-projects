@@ -1,0 +1,2 @@
+=== context window: CTX=200000 auto-detected from server for avalon-qwen3.8-flash-next (override with BENCH_CTX) ===
+!! model file not auto-resolved (no sshpass / unreachable ssh; set BENCH_SSH_TARGET/BENCH_SSH_PASS or BENCH_SKIP_FILE_LOOKUP=1); reports fall back to model_files.json

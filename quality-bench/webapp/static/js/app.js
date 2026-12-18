@@ -288,6 +288,7 @@ async function boot() {
   $('#status-version').textContent = 'quality-bench';
   $('#status-root').textContent = `root: ${(configData.roots?.runs || '').split('/').pop()}`;
   state.health = await api('/api/health').catch(() => null);
+  migrateLegacyQueue();
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => document.querySelectorAll('.dt-filter-popover').forEach(el => el.remove()));
   clearInterval(state.busyTicker);
@@ -759,6 +760,23 @@ function queueItemState(item) {
   }
   if (item.state === 'failed') return `failed${item.error ? ` · ${item.error}` : ''}`;
   return item.state || 'queued';
+}
+
+// earlier builds kept the queue only in localStorage: move those entries to the
+// server queue once, then forget the local copy
+async function migrateLegacyQueue() {
+  let legacy = null;
+  try {
+    legacy = JSON.parse(localStorage.getItem('qb.run.queue') || 'null');
+  } catch { legacy = null; }
+  if (!Array.isArray(legacy)) return;
+  for (const req of legacy) {
+    if (!req || !req.model) continue;
+    try {
+      await api('/api/queue/add', { method: 'POST', body: JSON.stringify({ run: req }) });
+    } catch { /* server unavailable */ }
+  }
+  try { localStorage.removeItem('qb.run.queue'); } catch { /* storage blocked */ }
 }
 
 async function loadRunQueue() {

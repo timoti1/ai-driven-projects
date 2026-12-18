@@ -1,0 +1,9 @@
+{
+ "model": "daisyrose-27b-IQ3_XXS-DFlash2",
+ "model_file": "RadixArk_DaisyRose-27B-IQ3_XXS",
+ "context_size": "90000",
+ "seed": "1234",
+ "endpoint": "192.168.1.104:8080",
+ "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,humaneval,terminal,terminal_hard",
+ "created": "2026-12-16T02:29:57"
+}

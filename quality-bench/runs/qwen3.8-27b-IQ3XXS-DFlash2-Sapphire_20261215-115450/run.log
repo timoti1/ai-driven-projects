@@ -1,0 +1,2 @@
+=== context window: CTX=90000 auto-detected from server for qwen3.8-27b-IQ3XXS-DFlash2-Sapphire (override with BENCH_CTX) ===
+=== model file: Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-MTP (auto-resolved from llama-swap config) ===

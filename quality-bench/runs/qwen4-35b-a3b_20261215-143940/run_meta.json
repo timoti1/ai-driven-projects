@@ -1,0 +1,9 @@
+{
+ "model": "qwen4-35b-a3b",
+ "model_file": "qwen4-abiray-trunk40",
+ "context_size": "200000",
+ "seed": "1234",
+ "endpoint": "192.168.1.104:8080",
+ "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,humaneval,terminal,terminal_hard",
+ "created": "2026-12-15T14:39:41"
+}

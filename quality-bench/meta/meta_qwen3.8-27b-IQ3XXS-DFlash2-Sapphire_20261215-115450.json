@@ -1,0 +1,33 @@
+{
+ "context_size": 90000,
+ "seed": 1234,
+ "model_file": "Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-MTP",
+ "compactions": 2,
+ "params": {
+  "key": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
+  "engine": "llama-server",
+  "ctx": 90000,
+  "kv": "q4_0/q4_0",
+  "draft_kv": "q4_0/q4_0",
+  "spec": "draft-dflash",
+  "draft_tokens": 5,
+  "draft_model": "Qwen3.8-27B-DFlash2-Q4_K_M",
+  "reasoning_effort": "low",
+  "reasoning_budget": 4096,
+  "reasoning_preserve": false,
+  "temp": 0.6,
+  "top_k": 20,
+  "top_p": 0.95,
+  "min_p": 0.0,
+  "batch": 2048,
+  "ubatch": 1024,
+  "parallel": 1,
+  "ngl": 99,
+  "threads": 8,
+  "draft_ngl": 99,
+  "cache_ram": 0,
+  "flash_attn": "on",
+  "device": "ROCm0",
+  "jinja": true
+ }
+}

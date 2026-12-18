@@ -7,6 +7,7 @@ import collections
 import datetime as dt
 import json
 import os
+import queue as queue_mod
 import re
 import signal
 import socket
@@ -291,17 +292,49 @@ class JobManager:
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, bufsize=1, start_new_session=True)
         job.proc = proc
-        for line in proc.stdout:
-            job.emit("log", {"message": line.rstrip()})
-            self._track(job, line)
+        lines = queue_mod.Queue()
+
+        def reader():
+            try:
+                for line in proc.stdout:
+                    lines.put(line)
+            except (OSError, ValueError):
+                pass
+            finally:
+                lines.put(None)
+
+        reader_thread = threading.Thread(target=reader, daemon=True)
+        reader_thread.start()
+        # poll for cancel between lines: a quiet command must not block cancelling
+        while True:
             if job.cancel_event.is_set():
                 self._terminate(proc)
                 break
+            try:
+                line = lines.get(timeout=0.2)
+            except queue_mod.Empty:
+                if proc.poll() is not None and lines.empty():
+                    break
+                continue
+            if line is None:
+                break
+            job.emit("log", {"message": line.rstrip()})
+            self._track(job, line)
         try:
             proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
             self._terminate(proc)
             proc.wait()
+        reader_thread.join(timeout=2)
+        while True:
+            try:
+                line = lines.get_nowait()
+            except queue_mod.Empty:
+                break
+            if line is None:
+                continue
+            job.emit("log", {"message": line.rstrip()})
+            self._track(job, line)
         job.proc = None
         return proc.returncode
 

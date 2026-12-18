@@ -1,0 +1,17 @@
+{
+ "context_size": 64000,
+ "seed": 1234,
+ "model_file": "Qwen3.6-35B-A3B-UD-Q4_K_XL",
+ "params": {
+  "key": "qwen3.6-35b-a3b-ud-q4_k_xl-cpu",
+  "engine": "llama-server",
+  "ctx": 64000,
+  "spec": "mtp:n_max=2,p_min=0.2",
+  "parallel": 1,
+  "ngl": 0,
+  "threads": 8,
+  "flash_attn": "on",
+  "jinja": true
+ },
+ "compactions": 5
+}

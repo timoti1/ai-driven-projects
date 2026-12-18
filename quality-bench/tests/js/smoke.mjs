@@ -147,6 +147,12 @@ let LAST_QUEUE_POST = null;
 let LAST_QUEUE_CALL = null;
 globalThis.fetch = async (path, opts = {}) => {
   const clean = String(path).split('?')[0];
+  if (clean === '/api/queue/add' && (opts.method || 'GET') === 'POST') {
+    LAST_QUEUE_CALL = clean + ':' + JSON.stringify(JSON.parse(opts.body || '{}').run || {}).slice(0, 60);
+    const ok = { item: { id: 'q-legacy', state: 'queued' }, active: false, items: [] };
+    return { ok: true, status: 200, headers: { get: () => 'application/json' },
+      json: async () => ok, text: async () => JSON.stringify(ok) };
+  }
   if (clean === '/api/queue/start' && (opts.method || 'GET') === 'POST') {
     LAST_QUEUE_POST = JSON.parse(opts.body || '{}');
     const job = { job_id: 'j-queue', run_name: 'm1_ts', mode: 'run',
@@ -204,6 +210,9 @@ globalThis.fetch = async (path, opts = {}) => {
 const failures = [];
 function fail(msg) { failures.push(msg); }
 
+// an old browser-local queue (qb.run.queue) must be migrated into the server queue
+storage.set('qb.run.queue', JSON.stringify([{ model: 'legacy-model', benches: ['gsm8k'] }]));
+
 await import('../../webapp/static/js/app.js');
 await new Promise(r => setTimeout(r, 50));
 
@@ -233,6 +242,10 @@ for (const route of ROUTES) {
 
 // the run queue lives on the server: loaded on page open (a refresh keeps it),
 // Run starts the queued items via /api/queue/start
+if (storage.get('qb.run.queue') !== undefined) fail('legacy localStorage queue was not cleared after migration');
+if (String(LAST_QUEUE_CALL || '').indexOf('legacy-model') === -1) {
+  fail('legacy localStorage queue was not migrated to /api/queue/add: ' + LAST_QUEUE_CALL);
+}
 LAST_QUEUE_POST = null;
 LAST_QUEUE_CALL = null;
 globalThis.location.hash = '#/run';

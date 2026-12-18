@@ -5,6 +5,7 @@ import shutil
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -357,6 +358,7 @@ class RunScriptTests(unittest.TestCase):
         self.assertIn('exec > "$LOG_TMP" 2>&1', text)
         self.assertIn('exec >> "$RUNDIR/run.log" 2>&1', text)
         self.assertIn("tail -n +1 -f", text)
+        self.assertIn("stdbuf -oL tail -n +1 -f", text)
         self.assertIn("MIRROR_PID", text)
         # never rename a log file held open by tail (broken entry on 9p mounts)
         self.assertNotIn('mv -f "$LOG_TMP"', text)
@@ -432,6 +434,17 @@ class JobTests(unittest.TestCase):
         finally:
             store.RUNS, store.RESULTS, store.META = saved
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_cancel_interrupts_a_silent_job(self):
+        manager = jobs.JobManager(poll_interval=0.1)
+        step = {"run_name": "quiet", "command": [sys.executable, "-c", "import time; time.sleep(30)"],
+                "env": dict(os.environ), "cwd": store.HERE, "benches": None}
+        job = manager.start_steps([step], mode="score", kind="raw")
+        time.sleep(0.4)
+        self.assertTrue(manager.cancel(job.job_id))
+        job.thread.join(10)
+        self.assertFalse(job.thread.is_alive(), "cancel must not wait for output")
+        self.assertEqual(job.status, "cancelled")
 
     def test_step_hook_reports_start_and_done(self):
         tmp = tempfile.mkdtemp()

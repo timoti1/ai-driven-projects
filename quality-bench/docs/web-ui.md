@@ -69,7 +69,9 @@ queue* card below the form is rendered from `GET /api/queue` (polled with the 3 
 tick and refreshed on every queue step), so the queue survives a page refresh, a
 navigation and a `web.py` restart. Each row shows the model/settings, a state badge
 (`queued`, `running`, `done · 94.1%`, `failed · exit code 2`) and a ✕ for anything not
-currently running; *Clear queue* empties it. The Run button shows `Run queue (N)` when
+currently running; *Clear queue* empties it. Entries left in the old browser-local key
+`qb.run.queue` by earlier builds are migrated into the server queue on first load and
+the local key is removed. The Run button shows `Run queue (N)` when
 items are waiting.
 
 **Run** with queued items calls `POST /api/queue/start`: the queue is armed and, when

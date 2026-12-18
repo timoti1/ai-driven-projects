@@ -49,8 +49,13 @@ class FrontendContractTests(unittest.TestCase):
                        "renderLiveMeta", "setLiveBench", "dashboard-card", "mountDashboard",
                        "renderDashboard", "charts.js", "runName"):
             self.assertIn(marker, self.js)
-        for marker in ("dt-filter", "dt-footer", "dt-pages", "defaultColumns"):
+        for marker in ("dt-filter", "dt-footer", "dt-pages", "defaultColumns",
+                       "autoFit", "applyWidths", "dt-measure", "dt-wrap"):
             self.assertIn(marker, self.table)
+        # default auto-fit keeps headers and cells on one line
+        self.assertIn("white-space: nowrap", self.css)
+        self.assertIn(".dt-measure", self.css)
+        self.assertIn(".data-table td.dt-wrap", self.css)
         # every table shares the drag-to-reorder headers
         for marker in ("orderColumns", "bindColumnDrag", "moveColumn",
                        "dragover", "drop", "dt-dragging", "dt-drop-before",

@@ -1,0 +1,25 @@
+{
+ "context_size": 200000,
+ "seed": 1234,
+ "params": {
+  "key": "avalon-qwen4-35b-a3b-avalon-iq4k",
+  "engine": "llama-server",
+  "ctx": 200000,
+  "kv": "q8_0/q4_0",
+  "draft_kv": "q8_0/q4_0",
+  "spec": "draft-mtp",
+  "mtp": true,
+  "draft_tokens": 3,
+  "draft_model": "mtp-Qwen4-35B-A3B-shared-Q8_0",
+  "reasoning_effort": "low",
+  "reasoning_preserve": false,
+  "temp": 0.6,
+  "batch": 4096,
+  "ubatch": 4096,
+  "parallel": 1,
+  "flash_attn": "on",
+  "moe_overlap": "auto",
+  "jinja": true
+ },
+ "compactions": 0
+}

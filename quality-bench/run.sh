@@ -54,7 +54,9 @@ LOG_TMP="$BENCH_DIR/.stage/.log-$RUN_NAME.tmp"
 : > "$LOG_TMP"
 exec 3>&1
 exec > "$LOG_TMP" 2>&1
-tail -n +1 -f -s 0.2 "$LOG_TMP" >&3 2>/dev/null &
+# stdbuf keeps the mirror line-buffered: a pipe-buffered tail would hold the live
+# log back by kilobytes and leave the web console silent between preflight lines
+stdbuf -oL tail -n +1 -f -s 0.2 "$LOG_TMP" >&3 2>/dev/null &
 MIRROR_PID=$!
 cleanup_log() {
     [[ -n "${MIRROR_PID:-}" ]] && kill "$MIRROR_PID" 2>/dev/null || true
@@ -162,7 +164,7 @@ exec >> "$RUNDIR/run.log" 2>&1
 kill "$MIRROR_PID" 2>/dev/null || true
 rm -f "$LOG_TMP"
 LOG_TMP=""
-tail -n 0 -f -s 0.2 "$RUNDIR/run.log" >&3 2>/dev/null &
+stdbuf -oL tail -n 0 -f -s 0.2 "$RUNDIR/run.log" >&3 2>/dev/null &
 MIRROR_PID=$!
 
 # --- run identity guard -------------------------------------------------------------------
