@@ -81,9 +81,30 @@ def rule(d, th, x0, x1, y, p=1.0, col=None, h=3):
     x = x0 + int((x1 - x0) * clamp01(p))
     d.rectangle((x0, y, x, y + h), fill=mix(th["bg"], col or th["line"], 1.0))
 
+def txt_tracked(d, th, xy, s, fnt, col, alpha=1.0, tracking=2.0, uppercase=True):
+    """Текст с разрядкой (как мелкие uppercase-лейблы в референсе)."""
+    if alpha <= 0.01:
+        return
+    if uppercase:
+        s = s.upper()
+    x, y = xy
+    c = mix(th["bg"], col, alpha)
+    for ch in s:
+        d.text((x, y), ch, font=fnt, fill=c)
+        x += d.textlength(ch, font=fnt) + tracking
+
+
 def header(d, th, label, meta, t, D):
     d.rectangle((ML, 76, ML + 28, 92), fill=th["acc"])
     txt(d, th, (ML + 44, 70), label, font("bold", 30), th["fg"])
+    # мелкий трекнутый контекст выпуска (как брендовая строка референса)
+    bw = d.textlength(label, font=font("bold", 30))
+    try:
+        num = int(EP_ID.split("-")[0])
+    except Exception:
+        num = 1
+    kick = f"{EP_TAG} · выпуск {num:02d}"
+    txt_tracked(d, th, (ML + 44 + bw + 30, 79), kick, font("semi", 23), th["mut"], 1.0, tracking=2.6)
     txt(d, th, (W - MR, 74), meta, font("reg", 28), th["mut"], anchor="ra")
     d.rectangle((ML, 117, W - MR, 120), fill=th["line"])
     fw = int((W - ML - MR) * clamp01(t / D))
@@ -91,9 +112,13 @@ def header(d, th, label, meta, t, D):
         d.rectangle((ML, 116, ML + fw, 121), fill=th["acc"])
 
 def title(d, th, s, t):
-    """заголовок «машинописью» за 0.9 с"""
+    """заголовок «машинописью» за 0.9 с + акцентная линия, растущая под ним"""
     shown = s if t >= 1.0 else s[:int(len(s) * clamp01((t - 0.1) / 0.9))]
     d.text((ML, 168), shown, font=font("bold", 96), fill=th["fg"])
+    p = reveal(t, 0.55, 0.65)
+    if p > 0.01:
+        bl = int(150 * ease(p))
+        d.rectangle((ML, 292, ML + bl, 299), fill=th["acc"])
 
 def caption(d, th, s, t, t0=0.8):
     a = reveal(t, t0, 0.8)
@@ -242,7 +267,7 @@ def sc_table(img, d, sc, win, D, t, th):
     y = 320
     a = reveal(t, win[0][0] + 0.3, 0.6)
     for j, h in enumerate(heads):
-        txt(d, th, (ML + j * cw, y), h, font("bold", 32), th["fg"], a)
+        txt_tracked(d, th, (ML + j * cw, y + 4), h, font("semi", 27), th["mut"], a, tracking=2.4)
     rule(d, th, ML, W - MR, y + 52, p=a, h=3)
     y += 76
     # строки появляются строго сверху вниз и синхронно с речью (data.cues —
@@ -293,8 +318,15 @@ def sc_cards(img, d, sc, win, D, t, th):
         lines = col.get("lines", [])
         big = bool(lines) and len(lines[0]) <= 12
         if big:
-            txt(d, th, (x0, 400 + dy), lines[0], font("bold", 96), th["acc"], a)
-            y = 560
+            f_big = font("bold", 96)
+            txt(d, th, (x0, 400 + dy), lines[0], f_big, th["acc"], a)
+            # акцентная линия растёт под крупным значением (моушн как в референсе)
+            bp = reveal(t, t0 + 0.25, 0.5)
+            if bp > 0.01:
+                bw_ = d.textlength(lines[0], font=f_big)
+                d.rectangle((x0, 528, x0 + int(bw_ * ease(bp)), 534),
+                            fill=mix(th["bg"], th["acc"], min(1.0, 0.85 * bp)))
+            y = 568
             rest = lines[1:]
         else:
             y = 410
@@ -1021,32 +1053,41 @@ def sc_chain(img, d, sc, win, D, t, th):
     n = len(steps)
     icons = data.get("icons", [])
     avail = W - 2 * ML
-    arrow_w = 70
-    # подбор кегля: сначала 64 (или 56 с иконками), потом меньше
-    for size in ((56, 40, 32) if icons else (64, 44, 34)):
+    arrow_w = 58
+    pad_x = 26
+    # подбор кегля: шаги в боксах (flow-диаграмма как в референсе)
+    for size in ((50, 42, 36, 30) if icons else (56, 46, 38, 32)):
         fnt = font("bold", size)
-        ws = [d.textlength(s, font=fnt) for s in steps]
-        total = sum(ws) + arrow_w * (n - 1)
+        tw = [d.textlength(s, font=fnt) for s in steps]
+        bws = [t_ + 2 * pad_x for t_ in tw]
+        total = sum(bws) + arrow_w * (n - 1)
         if total <= avail:
             break
+    box_h = size + 46
+    cy = 640 if icons else 580
     xs = []
     x = (W - total) / 2
-    for w_ in ws:
+    for w_ in bws:
         xs.append(x)
         x += w_ + arrow_w
-    cy = 640 if icons else 560
-    # общая базовая линия: центр прописной буквы «Н» ровно на cy, поэтому
-    # все слова и стрелки стоят на одной высоте (без «лесенки» от выносных)
-    ref = d.textbbox((0, 0), "Н", font=fnt, anchor="ls")
-    base_y = int(round(cy - (ref[1] + ref[3]) / 2))
     times = _chain_times(sc, win, D, _CUR[1])
     for i, s in enumerate(steps):
         t0 = times[i] if i < len(times) else D * 0.5
-        a = reveal(t, t0, 0.5)
-        dy = int(12 * (1 - a))
-        txt(d, th, (xs[i], base_y + dy), s, fnt, th["fg"], a, anchor="ls")
+        a = reveal(t, t0, 0.45)
+        if a <= 0.01:
+            continue
+        dy = int(14 * (1 - a))
+        x0 = xs[i]; x1 = xs[i] + bws[i]
+        y0b = cy - box_h / 2 + dy; y1b = cy + box_h / 2 + dy
+        # лёгкая акцентная вспышка рамки в момент появления -> спокойная линия
+        flash = clamp01((t - t0) / 0.9)
+        bcol = mix(mix(th["bg"], th["acc"], 1.0), mix(th["bg"], th["line"], 1.0), flash)
+        d.rounded_rectangle((x0, y0b, x1, y1b), radius=16,
+                            fill=mix(th["bg"], th["fg"], 0.045 * a),
+                            outline=mix(th["bg"], bcol, a), width=3)
+        txt(d, th, ((x0 + x1) / 2, cy - 2 + dy), s, fnt, th["fg"], a, anchor="mm")
         if icons and i < len(icons):
-            _draw_chain_icon(icons[i], d, th, xs[i] + ws[i] / 2, cy - 150, t, t0, a)
+            _draw_chain_icon(icons[i], d, th, (x0 + x1) / 2, cy - box_h / 2 - 96, t, t0, a)
     # стрелка появляется только когда видны оба её звена
     for i in range(n - 1):
         ta = max(times[i] if i < len(times) else 0.0,
@@ -1054,8 +1095,8 @@ def sc_chain(img, d, sc, win, D, t, th):
         ap = reveal(t, ta, 0.45)
         if ap <= 0.01:
             continue
-        ax0 = xs[i] + ws[i] + 14
-        ax1 = xs[i] + ws[i] + arrow_w - 16
+        ax0 = xs[i] + bws[i] + 12
+        ax1 = xs[i] + bws[i] + arrow_w - 12
         tip = ax0 + (ax1 - ax0) * ease(ap)
         c = mix(th["bg"], th["acc"], ap)
         if tip - 18 > ax0:
@@ -1074,23 +1115,27 @@ def sc_summary(img, d, sc, win, D, t, th):
     cues = data.get("cues")
     frags = _sentence_times(sc.get("paras", []), _CUR[1], D) if cues else None
     times = _row_times(n, win, D, cues, frags)
+    f_num = font("bold", 60)
+    num_x = ML + 64
     for i, s in enumerate(points):
         t0 = times[i]
         a = reveal(t, t0, 0.5)
         y = y0 + i * step
+        cy_row = y + step / 2 - 16
         dy = int(12 * (1 - a))
-        txt(d, th, (ML, y + dy), f"{i + 1:02d}", font("bold", 40), th["acc"], a)
+        # крупная акцентная цифра со счётчиком (как KPI-числа референса)
+        cnt = int(round((i + 1) * ease(clamp01((t - t0) / 0.45))))
+        txt(d, th, (num_x, cy_row + 2 + dy), f"{cnt:02d}", f_num, th["acc"], a, anchor="mm")
         # кегль подбирается под свободную ширину (не залезать на иконку справа)
-        avail = (ICON_X - 58) - (ML + 90)
-        f_i = font("reg", 36)
-        for sz in (36, 33, 30, 27, 24):
+        avail = (ICON_X - 58) - (ML + 150)
+        f_i = font("reg", 35)
+        for sz in (35, 32, 29, 26, 23):
             f_i = font("reg", sz)
             if d.textlength(s, font=f_i) <= avail:
                 break
-        yoff = 4 + (36 - f_i.size) // 3
-        txt(d, th, (ML + 90, y + yoff + dy), s, f_i, th["fg"], a)
+        txt(d, th, (ML + 150, cy_row - f_i.size * 0.62 + dy), s, f_i, th["fg"], a)
         if i < len(icons):
-            _icon(icons[i], d, th, ICON_X, y + step / 2 - 16, t, t0, a, sc=ICON_SC)
+            _icon(icons[i], d, th, ICON_X, cy_row, t, t0, a, sc=ICON_SC)
         rule(d, th, ML, W - MR, y + step - 16, p=clamp01((t - t0) / 0.4), h=2)
 
 def sc_axis(img, d, sc, win, D, t, th):
@@ -1350,7 +1395,7 @@ def _card_mp4(path, draw_fn, dur):
 
 def draw_intro(img, d, t, dur, th):
     num, _ordw, _t = _episode_meta()
-    header(d, th, "LearnToCode", f"выпуск {num:02d}", t, dur)
+    header(d, th, "LearnToCode", "вступление", t, dur)
     title(d, th, EP_TITLE, t)
     a = reveal(t, 1.2, 0.8)
     txt(d, th, (ML, 320), "короткий пересказ лекции: одно видео — одна мысль", font("reg", 36), th["mut"], a)
