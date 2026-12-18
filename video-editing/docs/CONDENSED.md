@@ -575,3 +575,20 @@ outro с номером + оригинальным названием YouTube + 
 - ep01 v6: «название» → «имя» (голос + таблица s2_structured + cues),
   переозвучка (513.6 с), новый конвейер std3, рендер
   `render_condensed_v2_gemini_whole_enceladus_v6` (8:47).
+
+## Episodes 03–06 (2026-12-17, по RULES)
+
+- Основные видео: main_cards_v2 для 03-metadata, 04-docs, 05-architecture, 06-load
+  (`render/final_v2.mp4` → `deliver/epNN-…-main.mp4`); старые карточки заменены
+  на v2-стиль, лекция не перекодировалась.
+- Condensed: скрипты русифицированы (термины/аббревиатуры по правилам; экран
+  латиницей), добавлены `cues`/`icons`, итоги переписаны под голос + «Итоги
+  выпуска» произносится; Gemini Enceladus одним запросом (одна попытка ep03 и
+  ep05 отбракована по длительности, ретраи чистые); align → refine_cuts →
+  правка `para_offsets` при аномалиях (ep03 s8_summary, ep04 s7_summary/
+  s7_versioning, ep05 s7_summary) → scenes TEMPO 1.0 → render.
+  Длительности: ep03 6:18, ep04 6:08, ep05 5:51, ep06 9:36.
+- Исправлен «тофу»-глиф `↔` → `→` в ep04/ep05 (нет в Manrope).
+- `make_deliver_md.py`: на каждый выпуск — `deliver/<ep>-main.md` и
+  `<ep>-condensed.md` (название, описание, главы, ссылки, теги). Готовы
+  ep01–ep06 (12 mp4 + 12 md).
