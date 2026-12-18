@@ -168,8 +168,14 @@ def sc_agenda(img, d, sc, win, D, t, th):
     ncol = 2 if two_col else 1
     per = math.ceil(n / ncol)
     step = min(52, (770 - y0) / per)
-    f_it = font("reg", min(34, max(24, int(step * 0.62))))
     colw = (W - 2 * ML - 80) // 2 if two_col else W - 2 * ML
+    # авто-фит: самый длинный пункт обязан влезть в колонку (иначе наложение
+    # текста на соседнюю колонку — так было в ep03 lead)
+    fs = min(34, max(24, int(step * 0.62)))
+    avail_w = colw - 40
+    while fs > 18 and any(d.textlength(it_, font=font("reg", fs)) > avail_w for it_ in items):
+        fs -= 1
+    f_it = font("reg", fs)
     for i, item in enumerate(items):
         t_i = e0 + span * pos[i]
         a = reveal(t, t_i, 0.5)
@@ -1124,7 +1130,7 @@ def sc_axis(img, d, sc, win, D, t, th):
         aa = reveal(t, win[0][0] + 3.0 + i * 0.8, 0.5)
         txt(d, th, (x1, ax_y + 60 + i * 52), s, f_c, th["fg"], aa, anchor="ra")
         d.rectangle((x1 + 14, ax_y + 70 + i * 52, x1 + 26, ax_y + 82 + i * 52), fill=mix(th["bg"], th["fg"], aa))
-    caption(d, th, "крайности шкалы тоже данные: их извлекают и кладут в хранилище", t, win[-1][0] if win else 2.0)
+    caption(d, th, data.get("caption", "крайности шкалы тоже данные: их извлекают и кладут в хранилище"), t, win[-1][0] if win else 2.0)
 
 def _code_line(d, th, x, y, line, fnt, lang, a, is_header=False):
     """Строка моноширинного кода с подсветкой токенов."""
