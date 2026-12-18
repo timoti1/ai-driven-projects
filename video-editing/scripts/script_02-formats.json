@@ -413,7 +413,7 @@
        "повторы → индексы",
        "колонка «страна» = КБ"
       ],
-      "icon": "json"
+      "icon": "doc"
      },
      {
       "title": "RLE + zstd",
@@ -492,7 +492,7 @@
      }
     ],
     "icons": [
-     "validate",
+     "table",
      "gears",
      "check"
     ]
