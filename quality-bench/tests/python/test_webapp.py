@@ -325,6 +325,30 @@ models:
             store.RUNS, store.RESULTS, store.META = saved
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_scored_results_backfill_missing_answers_and_times(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_scored"
+        os.makedirs(os.path.join(store.RUNS, run))
+        os.makedirs(store.RESULTS)
+        with open(os.path.join(store.RESULTS, f"results_{run}.json"), "w") as f:
+            json.dump({"model": run, "per_benchmark": {
+                "TermHard": {"correct": 50, "total": 50, "acc": 100.0, "time_s": 270.6},
+                "MMLU": {"correct": 184, "total": 200, "acc": 92.0, "time_s": 357.3}},
+                "overall": {"correct": 234, "total": 250, "acc": 93.6, "time_s": 627.9}}, f)
+        try:
+            entry = store.run_entry(run)
+            self.assertEqual(entry["per_bench"]["terminal_hard"]["answered"], 50)
+            self.assertEqual(entry["per_bench"]["mmlu"]["answered"], 184)
+            self.assertEqual(entry["times"]["terminal_hard"], 270.6)
+            self.assertEqual(entry["times"]["mmlu"], 357.3)
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_math_equivalence_is_reused(self):
         self.assertTrue(store._equal(bench="math", mine="1/4", expected="\\frac{1}{4}"))
         self.assertFalse(store._equal(bench="mmlu", mine="A", expected="B"))

@@ -397,6 +397,12 @@ def run_times(run_name, run_dir=None):
         value = scorer.load_time(run_dir, key)
         if value is not None:
             out[key] = value
+    results = read_results(run_name)
+    for label, key in SCORE_KEY_TO_BENCH.items():
+        if key not in out:
+            value = ((results.get("per_benchmark") or {}).get(label) or {}).get("time_s")
+            if value is not None:
+                out[key] = value
     return out
 
 
@@ -412,11 +418,37 @@ def run_files(run_name, run_dir=None):
     return out
 
 
+def _merge_scored_answers(progress, results):
+    """A scored bench cannot have fewer answers than it has correct ones; keep
+    the answered counts consistent with results if files are transiently absent."""
+    per = progress["per_bench"]
+    ok_any = False
+    for label, key in SCORE_KEY_TO_BENCH.items():
+        cell = per.get(key) or {"answered": 0, "total": 0}
+        entry = (results.get("per_benchmark") or {}).get(label) or {}
+        correct = entry.get("correct")
+        if correct is None:
+            continue
+        cell["answered"] = min(cell.get("total", 0),
+                               max(cell.get("answered", 0), int(correct)))
+        per[key] = cell
+        ok_any = True
+    if not ok_any:
+        return progress
+    answered = sum(min(v["answered"], v["total"]) for v in per.values())
+    total = sum(v["total"] for v in per.values())
+    return {**progress, "per_bench": per, "answered": answered, "total": total,
+            "status": "complete" if total and answered >= total else
+            ("partial" if answered else "raw")}
+
+
 def run_entry(run_name):
     run_dir = os.path.join(RUNS, run_name)
     meta = read_meta(run_name)
     results = read_results(run_name)
     progress = run_progress(run_name)
+    if results:
+        progress = _merge_scored_answers(progress, results)
     times = run_times(run_name)
     created = os.path.getmtime(run_dir) if os.path.isdir(run_dir) else None
     if created is None:

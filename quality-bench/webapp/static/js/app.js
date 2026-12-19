@@ -668,7 +668,7 @@ function stopProgressPolling() {
 // rendered pi event stream for runs started before run.log existed
 async function refreshDiskLog(runName) {
   try {
-    const data = await api(`/api/runs/${encodeURIComponent(runName)}/log?limit=300`);
+    const data = await api(`/api/runs/${encodeURIComponent(runName)}/log?limit=1000`);
     const el = $('#live-log');
     if (!el) return;
     const text = (data.lines || []).join('\n');
@@ -835,7 +835,7 @@ function mountLive(job) {
   state.diskRun = null;
   state.diskRunDone = false;
   state.inactivePolls = 0;
-  state.logPoll = false;
+  state.logPoll = job.mode === 'run' && Boolean(job.run_name);
   state.liveBench = '';
   state.queueRuns = [];
   $('#active-job').hidden = false;
@@ -860,7 +860,9 @@ function mountLive(job) {
   if (state.es) state.es.close();
   const es = new EventSource(`/api/jobs/${job.job_id}/events`);
   state.es = es;
-  es.addEventListener('log', ev => appendLog(JSON.parse(ev.data).message));
+  es.addEventListener('log', ev => {
+    if (!state.logPoll) appendLog(JSON.parse(ev.data).message);
+  });
   es.addEventListener('progress', ev => {
     const d = JSON.parse(ev.data);
     setLiveBench(`bench ${d.index}/${d.total}: ${d.label || d.bench}`);
@@ -878,6 +880,7 @@ function mountLive(job) {
   es.addEventListener('step', ev => {
     const d = JSON.parse(ev.data);
     if (!state.job) return;
+    const prevName = state.job.run_name;
     for (const done of d.queue?.done || []) addDashRun(done);
     state.job.run_name = d.run_name;
     state.job.queue = d.queue;
@@ -888,6 +891,15 @@ function mountLive(job) {
     if (open) open.href = `#/runs/${encodeURIComponent(d.run_name)}`;
     const chip = $('#active-job');
     if (chip) chip.textContent = `${state.job.mode} ${d.run_name}`;
+    if (state.job.mode === 'run' && prevName !== d.run_name) {
+      const log = $('#live-log');
+      if (log) log.textContent = '';
+      state.liveT0 = Date.now();
+      state.inactivePolls = 0;
+      state.logPoll = Boolean(d.run_name);
+      startProgressPolling(d.run_name);
+      refreshDiskLog(d.run_name);
+    }
     if (state.liveDash) {
       saveLiveDash(d.run_name);
       refreshLiveDash(d.run_name);
@@ -1025,6 +1037,7 @@ function attachDiskRun(snap, live = true) {
     created_at: new Date().toISOString() };
   state.diskRunDone = false;
   state.inactivePolls = 0;
+  state.logPoll = Boolean(live);
   restoreLiveDash(live ? snap.run_name : '');
   if ($('#live-dashboard')) $('#live-dashboard').hidden = !live;
   state.liveT0 = live ? Date.now() : null;
@@ -1042,6 +1055,7 @@ function attachDiskRun(snap, live = true) {
     status('partial');
     refreshDiskLog(snap.run_name);
   }
+  if (live) refreshDiskLog(snap.run_name);
   applyQuestions(snap);
   applyQuestionsMeta(snap);
 }
