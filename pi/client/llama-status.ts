@@ -112,7 +112,7 @@ interface StatsGpu {
   gpu: number;
   alias?: string;
   tg: Agg & { display: number; session_max: number };
-  pp: Agg & { display: number; progress: number; eta_s: number | null };
+  pp: Agg & { display: number; session_max?: number; progress: number; eta_s: number | null };
   mtp: number;
   mtp_valid: boolean;
   temp_mu: number;
@@ -124,7 +124,7 @@ interface StatsGpu {
 interface CpuStats {
   model: string;
   tg: Agg & { display: number; session_max: number };
-  pp: Agg & { display: number; progress: number; eta_s: number | null };
+  pp: Agg & { display: number; session_max?: number; progress: number; eta_s: number | null };
   mtp: number;
   mtp_valid: boolean;
 }
@@ -214,8 +214,8 @@ function speedColor(tps: number, text: string, theme: any): string {
   return theme.fg("error", text);
 }
 
-function gauge(tps: number, theme: any, sessionMax: number): string {
-  const scale = Math.max(sessionMax, GAUGE_FLOOR);
+function gauge(tps: number, theme: any, sessionMax: number, floor: number = GAUGE_FLOOR): string {
+  const scale = Math.max(sessionMax, floor);
   let frac = scale > 0 ? tps / scale : 0;
   frac = Math.min(1, Math.max(0, frac));
   const eighths = Math.round(frac * GAUGE_LEN * 8);
@@ -272,7 +272,7 @@ function statsFor(theme: any, agg: Agg, colorFor: (tps: number, text: string) =>
 function buildSections(theme: any, st?: StatsGpu | CpuStats): { tg: string; pp: string } {
   const dim = (s: string) => theme.fg("dim", s);
   const tg = st?.tg ?? { hist: [], hist_w: 10, n: 0, mu: 0, p95: 0, display: 0, session_max: 1 };
-  const pp = st?.pp ?? { hist: [], hist_w: 100, n: 0, mu: 0, p95: 0, display: 0, progress: 0, eta_s: null };
+  const pp = st?.pp ?? { hist: [], hist_w: 100, n: 0, mu: 0, p95: 0, display: 0, session_max: 1, progress: 0, eta_s: null };
   const tgColor = (v: number, t: string) => speedColor(v, t, theme);
   const ppColor = (v: number, t: string) => perfBand(theme, t, v, 300, 500);
 
@@ -293,18 +293,19 @@ function buildSections(theme: any, st?: StatsGpu | CpuStats): { tg: string; pp: 
     if (pp.eta_s != null) inner += `, ETA ${Math.round(pp.eta_s)} s`;
     prog = ` (${inner})`;
   }
-  const ppProg = padVisible(prog, 18);
+  const ppGauge = gauge(pp.display, theme, pp.session_max ?? 0, 100);
+  const ppProg = prog;
   const ppSpeed = padVisible(speedText(pp.display, theme, ppColor), 9);
   const ppHist = pp.hist.length ? histBars(theme, pp, ppColor) : dim(TRACK.repeat(9) + "900+");
   const ppStats = statsFor(theme, pp, ppColor, [6, 8, 10]);
-  const ppSec = `${dim("[PP]")} ${ppProg} ${ppSpeed}${ppHist} ${ppStats}`;
+  const ppSec = `${dim("[PP]")} ${ppGauge} ${ppSpeed}${ppProg}${ppHist} ${ppStats}`;
 
   return { tg: tgSec, pp: ppSec };
 }
 
-function buildPerfRow(theme: any, alias: string, sec: { tg: string; pp: string }, width: number, maxTg: number, maxPp: number): string {
+function buildPerfRow(theme: any, alias: string, sec: { tg: string; pp: string }, width: number, maxTg: number, maxPp: number, labelWidth: number): string {
   const { tg, pp } = sec;
-  const label = `${alias}: `;
+  const label = padVisible(alias, labelWidth) + ": ";
   const minGap = 2;
   const used = visibleWidth(label) + maxTg + maxPp;
   const pad = Math.max(minGap, width - used);
@@ -418,15 +419,18 @@ function buildLines(theme: any, width: number): string[] {
   const gpus = state.gpu?.gpus ?? [];
   const cpus = state.stats?.cpus ?? [];
   // One lane per card + one per cpu-only model; widths shared so every row lines up.
+  // CPU lanes are labeled "CPU" (not the model id) and padded to the shared label
+  // width so the colon and the TG/PP columns align with the GPU rows.
   const lanes: { label: string; sec: { tg: string; pp: string } }[] = [
     ...gpus.map((g, i) => ({
       label: g.alias || `GPU ${i}`,
       sec: buildSections(theme, state.stats?.gpus.find(x => x.gpu === i)),
     })),
-    ...cpus.map(c => ({ label: c.model, sec: buildSections(theme, c) })),
+    ...cpus.map(c => ({ label: "CPU", sec: buildSections(theme, c) })),
   ];
   const maxTg = Math.max(...lanes.map(l => visibleWidth(l.sec.tg)), 0);
   const maxPp = Math.max(...lanes.map(l => visibleWidth(l.sec.pp)), 0);
+  const maxLabelW = Math.max(...lanes.map(l => visibleWidth(l.label)), 0);
   const hwStats = gpus.map((g, i) => buildHwStats(theme, g, state.stats?.gpus.find(x => x.gpu === i)));
   const maxStatW = hwStats[0]?.map((_, j) =>
     Math.max(...hwStats.map(s => visibleWidth(s[j] ?? "")), 0)
@@ -434,8 +438,8 @@ function buildLines(theme: any, width: number): string[] {
   for (let i = 0; i < gpus.length; i++) {
     if (i > 0) L.push("");
     const alias = gpus[i].alias || `GPU ${i}`;
-    L.push(truncateToWidth(buildPerfRow(theme, alias, lanes[i].sec, width, maxTg, maxPp), width));
-    const label = `${alias}: `;
+    L.push(truncateToWidth(buildPerfRow(theme, alias, lanes[i].sec, width, maxTg, maxPp, maxLabelW), width));
+    const label = padVisible(alias, maxLabelW) + ": ";
     const statsLine = hwStats[i].map((s, j) => padVisible(s, maxStatW[j])).join("  ");
     L.push(truncateToWidth(label + statsLine, width));
   }
@@ -444,7 +448,7 @@ function buildLines(theme: any, width: number): string[] {
   for (let j = 0; j < cpus.length; j++) {
     const i = gpus.length + j;
     L.push("");
-    L.push(truncateToWidth(buildPerfRow(theme, lanes[i].label, lanes[i].sec, width, maxTg, maxPp), width));
+    L.push(truncateToWidth(buildPerfRow(theme, lanes[i].label, lanes[i].sec, width, maxTg, maxPp, maxLabelW), width));
   }
 
   // Live rates the server could not charge to any card: shown, never guessed onto one.

@@ -23,7 +23,7 @@ CPU  util 0%  61°C  RAM 40.1G/62.7G  30W                                       
 
 - **[TG]** — token generation: live tok/s, MTP draft-acceptance %, a 90 tok/s
   histogram of the session, and n / mean / p95 aggregates.
-- **[PP]** — prompt processing: live t/s, prefill progress with ETA, a
+- **[PP]** — prompt processing: live t/s, a speed gauge, prefill progress with ETA, a
   900 t/s histogram, and n / mean / p95 aggregates.
 - **Hardware line** — util, chip temp (session max), session-mean chip/hotspot
   temps, VRAM temp, VRAM used/total, power, session-mean power, fan.
