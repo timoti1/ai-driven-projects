@@ -758,6 +758,13 @@ RE_NC_HTTP = re.compile(
     r"\[nc-http\]\s+#(\d+)\s+(\S+)\s+pp=(\d+)\s+\(([\d.]+)\s+tok/s\)\s+"
     r"tg=(\d+)\s+\(([\d.]+)\s+tok/s\)\s+hit=([\d.]+)%\s+mtp=([\d.]+)%\s+finish=(\S+)")
 _request_log = deque(maxlen=300)
+RE_TASK = re.compile(r"\btask\s+(\d+)\b")
+RE_LAUNCH = re.compile(r"launch_slot_:.*?\btask\s+(\d+)\b")
+RE_RELEASE = re.compile(r"\brelease:.*?\btask\s+(\d+)\b.*?\btruncated\s*=\s*(\d+)")
+RE_PROMPT_EVAL_DETAIL = re.compile(
+    r"prompt eval time\s*=\s*[\d.]+\s*ms\s*/\s*(\d+)\s*tokens\s*\(.*?([\d.]+)\s+tokens per second\)")
+RE_EVAL_DETAIL = re.compile(
+    r"(?<!prompt )eval time\s*=\s*[\d.]+\s*ms\s*/\s*(\d+)\s*tokens\s*\(.*?([\d.]+)\s+tokens per second\)")
 PP_HISTORY_S = 30.0
 
 
@@ -808,6 +815,7 @@ def new_model_state():
         "tg_seq": 0, "tg_samples": deque(maxlen=500),
         "pp_seq": 0, "pp_samples": deque(maxlen=500),
         "last_activity": 0, "strata_pp_prev": None, "model_id": None,
+        "llama_task": None,
     }
 
 
@@ -904,6 +912,42 @@ def parse_nemochonk(line, js):
         _request_log.append(rec)
 
 
+def _llama_task(js, line, now, new=False):
+    m = RE_TASK.search(line)
+    if not m:
+        return None
+    tid = int(m.group(1))
+    cur = js.get("llama_task")
+    if new or cur is None or cur.get("task") != tid:
+        cur = {
+            "task": tid, "ts": now,
+            "pp_tokens": 0, "pp_tps": 0.0, "tg_tokens": 0, "tg_tps": 0.0,
+            "mtp": 0.0, "finish": "stop",
+        }
+        js["llama_task"] = cur
+    return cur
+
+
+def _finish_llama_task(js, line):
+    m = RE_RELEASE.search(line)
+    if not m:
+        return
+    tid = int(m.group(1))
+    cur = js.get("llama_task")
+    if cur is None or cur.get("task") != tid:
+        return
+    cur["finish"] = "truncated" if int(m.group(2)) else "stop"
+    rec = {
+        "ts": now_ms(), "model": js.get("model_id"), "req": tid, "kind": "slot",
+        "pp_tokens": cur.get("pp_tokens", 0), "pp_tps": cur.get("pp_tps", 0.0),
+        "tg_tokens": cur.get("tg_tokens", 0), "tg_tps": cur.get("tg_tps", 0.0),
+        "hit": None, "mtp": cur.get("mtp", 0.0), "finish": cur["finish"],
+    }
+    with _lock:
+        _request_log.append(rec)
+    js["llama_task"] = None
+
+
 def parse_line(line, js):
     """Parse one engine log line into this model's state (per-model stream = no cross-talk)."""
     if "[strata]" in line:
@@ -912,10 +956,17 @@ def parse_line(line, js):
     if "[nc-http]" in line:
         parse_nemochonk(line, js)
         return
+    if "release:" in line:
+        _finish_llama_task(js, line)
+        return
+    now = now_ms()
+    if "launch_slot_" in line:
+        _llama_task(js, line, now, new=True)
+        return
     if not any(k in line for k in ("print_timing", "eval time", "tg =",
                                    "draft acceptance", "prompt processing")):
         return
-    now = now_ms()
+    cur = _llama_task(js, line, now)
     m = RE_TG.search(line)
     if m:
         v = float(m.group(2) if m.group(2) is not None else m.group(1))
@@ -957,6 +1008,10 @@ def parse_line(line, js):
             _sample_pp(js, js["pp_final"])
             js["last_activity"] = now
             js["pp_hist"] = []
+            md = RE_PROMPT_EVAL_DETAIL.search(line)
+            if md and cur is not None:
+                cur["pp_tokens"] = int(md.group(1))
+                cur["pp_tps"] = float(md.group(2))
             return
     if "eval time" in line:
         m = RE_EVAL.search(line)
@@ -969,12 +1024,18 @@ def parse_line(line, js):
             js["gen_final"] = v; js["gen_final_at"] = now
             _sample_tg(js, v)
             js["last_activity"] = now
+            md = RE_EVAL_DETAIL.search(line)
+            if md and cur is not None:
+                cur["tg_tokens"] = int(md.group(1))
+                cur["tg_tps"] = float(md.group(2))
             return
     if "draft acceptance" in line:
         m = RE_DRAFT.search(line)
         if m:
             js["mtp"] = float(m.group(1)) * 100.0
             js["mtp_valid"] = True; js["mtp_at"] = now
+            if cur is not None:
+                cur["mtp"] = js["mtp"]
 
 
 # ====================== PER-MODEL LOG STREAM FOLLOWER ======================
@@ -1595,10 +1656,11 @@ def build_stats():
             tg_s = _agg(s["tg"], 10) if s else _agg(deque(), 10)
             pp_s = _agg(s["pp"], 100) if s else _agg(deque(), 100)
             out.append({
-                "gpu": idx, "alias": g.get("alias"),
+                "gpu": idx, "alias": g.get("alias"), "model": r.get("model"),
                 "tg": dict(tg_s, display=round(gen_disp, 1),
                            session_max=_gauge_scale(s["tg"]) if s else 1.0),
                 "pp": dict(pp_s, display=round(pp_disp, 1),
+                           session_max=_gauge_scale(s["pp"]) if s else 1.0,
                            progress=r.get("pp_progress", 0.0), eta_s=r.get("pp_eta")),
                 "mtp": r.get("mtp", 0.0), "mtp_valid": r.get("mtp_valid", False),
                 "temp_mu": round(sum(s["temp"]) / len(s["temp"]), 1) if s and s["temp"] else 0.0,
@@ -1621,6 +1683,7 @@ def build_stats():
                 "tg": dict(tg_s, display=round(gen_disp, 1),
                            session_max=_gauge_scale(s["tg"]) if s else 1.0),
                 "pp": dict(pp_s, display=round(pp_disp, 1),
+                           session_max=_gauge_scale(s["pp"]) if s else 1.0,
                            progress=r.get("pp_progress", 0.0), eta_s=r.get("pp_eta")),
                 "mtp": r.get("mtp", 0.0), "mtp_valid": r.get("mtp_valid", False),
             })

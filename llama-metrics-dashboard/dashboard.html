@@ -2,45 +2,119 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>llama-metrics</title>
 <style>
-:root{color-scheme:dark;--bg:#11151c;--card:#1a202b;--line:#2a3342;--fg:#e6edf3;--mut:#8b98a8;--ok:#3fb950;--warn:#d29922;--acc:#58a6ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#11151c;--card:#1a202b;--line:#2a3342;--fg:#e6edf3;--mut:#8b98a8;--ok:#3fb950;--warn:#d29922;--err:#f85149;--acc:#58a6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
 header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
-h1{font-size:18px;margin:0}h2{font-size:14px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
-.big{font-size:30px;font-weight:650}.mut{color:var(--mut)}.ok{color:var(--ok)}.warn{color:var(--warn)}.acc{color:var(--acc)}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:last-child{text-align:left}th{color:var(--mut);font-weight:500}
-.bar{height:8px;background:#0d1117;border-radius:4px;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;background:var(--acc)}
+h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;container-type:inline-size}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.big{font-size:30px;font-weight:650;line-height:1.2}.big .v{font-size:30px;font-weight:650}.big small{font-size:16px;font-weight:500;color:var(--mut)}
+.mut{color:var(--mut)}.green{color:var(--ok)}.yellow{color:var(--warn)}.red{color:var(--err)}.acc{color:var(--acc)}
+.v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.num{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.k{color:var(--mut)}
+.metrics{display:grid;grid-template-columns:1fr;gap:12px;margin-top:4px}
+.metric-row{min-width:0;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.metric-row:first-of-type{border-top:0;padding-top:0;margin-top:0}
+@container (min-width:560px){
+ .metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+ .metric-row{margin-top:0;padding-top:0;border-top:0}
+ .metric-row+.metric-row{border-left:1px solid var(--line);padding-left:16px}
+}
+.speedline{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
+.speedline .k,.speedline .big,.mtpline{flex:0 0 auto;white-space:nowrap}
+.speedline .big{font-size:27px}
+.histline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:15px}
+.gauge{position:relative;display:inline-block;width:96px;height:18px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#0d1117;vertical-align:middle;flex:0 1 96px;min-width:56px}
+.gauge-fill{display:block;height:100%;background:currentColor;border-radius:3px 0 0 3px;transition:width .25s ease}
+.gauge-seg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,transparent calc(100% - 1px),#11151c 0);background-size:11.1111% 100%}
+.hist{display:inline-flex;align-items:flex-end;gap:2px;width:96px;height:24px}
+.histwrap{display:inline-flex;align-items:center;gap:6px}.histcell{text-align:left}th.histhead{text-align:left}
+.hbar{display:block;flex:1 1 0;min-width:3px;background:currentColor;border-radius:2px 2px 0 0;transition:height .25s ease,background-color .25s ease}
+.stats{white-space:nowrap}.stats .v{font-size:15px}
+.hw{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:last-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:14px}
 .scroll{overflow:auto;max-height:460px}code{color:var(--acc)}
+#stats th,#stats td{padding:7px 10px}
+#stats .grp-start{border-left:1px solid #3b4758;padding-left:20px}
+#stats .grp-end{padding-right:18px}
+#stats th.grp-start{border-left-color:#4a586c}
 </style></head><body>
-<header><h1>llama-metrics</h1><span id="model" class="acc"></span><span id="upd" class="mut"></span></header>
+<header><h1>llama-metrics</h1><span class="mut">loaded:</span><span id="model" class="acc"></span><span id="upd" class="mut"></span></header>
 <main>
 <section class="card"><h2>Live inference</h2><div class="grid">
-<div><div class="mut">Token generation</div><div class="big ok"><span id="gen">0</span> <small>tok/s</small></div></div>
-<div><div class="mut">Prompt processing</div><div class="big acc"><span id="pp">0</span> <small>tok/s</small></div></div>
-<div><div class="mut">MTP acceptance</div><div class="big"><span id="mtp">-</span> <small>%</small></div></div>
+<div><div class="mut">Headline model</div><div id="headline" class="acc" style="word-break:break-all"></div></div>
+<div><div class="mut">Token generation</div><div class="big"><span id="gen" class="v">0.0</span> <small>tok/s</small></div></div>
+<div><div class="mut">Prompt processing</div><div class="big"><span id="pp" class="v">0.0</span> <small>tok/s</small></div></div>
+<div><div class="mut">MTP acceptance</div><div class="big"><span id="mtp" class="v">-</span> <small>%</small></div></div>
 <div><div class="mut">Source</div><div class="big" id="source" style="font-size:18px"></div></div>
 </div></section>
 <section><div class="grid" id="gpus"></div></section>
-<section class="card"><h2>Session aggregates</h2><div class="scroll"><table id="stats"><thead><tr><th>GPU</th><th>Model</th><th>TG n</th><th>TG mean</th><th>TG p95</th><th>PP n</th><th>PP mean</th><th>PP p95</th><th>MTP %</th></tr></thead><tbody></tbody></table></div></section>
+<section class="card"><h2>Session aggregates</h2><div class="scroll"><table id="stats"><thead><tr><th>GPU</th><th class="grp-end">Model</th><th class="histhead grp-start">TG hist</th><th>TG n</th><th>TG mean</th><th>TG p95</th><th class="grp-end">MTP %</th><th class="histhead grp-start">PP hist</th><th>PP n</th><th>PP mean</th><th>PP p95</th></tr></thead><tbody></tbody></table></div></section>
 <section class="card"><h2>Recent requests</h2><div class="scroll"><table id="reqs"><thead><tr><th>Time</th><th>Model</th><th>#</th><th>PP tok</th><th>PP tok/s</th><th>TG tok</th><th>TG tok/s</th><th>VRAM hit %</th><th>MTP %</th><th>Finish</th></tr></thead><tbody></tbody></table></div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id), fmt=(v,d=1)=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fmtPi=v=>{const n=Number(v||0);return n<10?n.toFixed(1):n.toFixed(0)};
+const BLOCKS=['▁','▂','▃','▄','▅','▆','▇','█'],HBLOCKS=[' ','▏','▎','▍','▌','▋','▊','▉'],GAUGE_LEN=9,GAUGE_FLOOR=40;
+const bandCls=(v,mid,high)=>v>=high?'red':v>=mid?'yellow':'green';
+const perfCls=(v,low,high)=>v<low?'red':v<high?'yellow':'green';
+const speedCls=t=>!t||t<=0?'mut':(t>=50?'green':t>=20?'yellow':'red');
+const ppCls=t=>!t||t<=0?'mut':perfCls(t,300,500);
+const mtpCls=(v,ok)=>ok&&v>0?perfCls(v,50,75):'mut';
+const hitCls=v=>v==null?'mut':perfCls(v,50,80);
 function ago(ts){if(!ts)return '';const s=Math.max(0,(Date.now()-ts)/1000);return s<1?'now':s<60?Math.round(s)+'s ago':Math.round(s/60)+'m ago'}
 async function get(p){const r=await fetch(p,{cache:'no-store'});return r.ok?r.json():null}
+function gaugeHtml(tps,sessionMax,clsFn,floor=GAUGE_FLOOR){
+ const scale=Math.max(sessionMax||0,floor),frac=scale>0?Math.min(1,Math.max(0,tps/scale)):0;
+ const w=(frac*100).toFixed(1);
+ return `<span class="gauge" title="${fmt(tps)} / ${fmt(scale)} tok/s"><span class="gauge-fill ${clsFn(tps)}" style="width:${w}%"></span><span class="gauge-seg"></span></span>`;
+}
+function histHtml(agg,clsFn){
+ const bins=agg.hist||[],w=agg.hist_w||10,nb=bins.length||9,right=`${nb*w}+`;
+ if(!agg.n||!bins.length){
+  const empty=Array.from({length:nb},()=>'<span class="hbar mut" style="height:2px"></span>').join('');
+  return `<span class="histwrap"><span class="hist">${empty}</span><span class="mut">${right}</span></span>`;
+ }
+ const max=Math.max(...bins,1);
+ const bars=bins.map((count,i)=>{
+  const center=(i+0.5)*w,cls=clsFn(center),hpct=Math.max(3,Math.round((count/max)*100));
+  return `<span class="hbar ${cls}" style="height:${hpct}%" title="${Math.round(center)} tok/s: ${count}"></span>`;
+ }).join('');
+ return `<span class="histwrap"><span class="hist">${bars}</span><span class="mut">${right}</span></span>`;
+}
+function statsHtml(agg,clsFn){
+ let out=`<span class="mut">n ${agg.n||0}</span>`;
+ if(agg.mu>0)out+=` <span class="mut">μ</span> <span class="v ${clsFn(agg.mu)}">${fmtPi(agg.mu)}</span>`;
+ if(agg.p95>0&&fmtPi(agg.p95)!==fmtPi(agg.mu))out+=` <span class="mut">p95</span> <span class="v ${clsFn(agg.p95)}">${fmtPi(agg.p95)}</span>`;
+ return out;
+}
 async function tick(){
  const [perf,stats,gpu,sys,req]=await Promise.all([get('/perf'),get('/stats'),get('/gpu'),get('/sys'),get('/requests')]);
- if(perf){const r=perf.realtime||{};$('model').textContent=perf.model||'';$('gen').textContent=fmt(r.gen||perf.gen);$('pp').textContent=fmt(r.pp||perf.pp);$('mtp').textContent=(r.mtp_valid??perf.mtp_valid)?fmt(r.mtp??perf.mtp):'-';$('source').textContent=perf.source||'';$('upd').textContent='updated '+ago(perf.updated_at)}
+ if(perf){const r=perf.realtime||{},tg=r.gen||perf.gen||0,pp=r.pp||perf.pp||0,mtpOk=(r.mtp_valid??perf.mtp_valid),mtp=mtpOk?(r.mtp??perf.mtp):0;
+  const loaded=[...new Set((perf.instances||[]).map(x=>x.model).filter(Boolean))];
+  $('model').textContent=loaded.length?loaded.join(' · '):(perf.model||'-');$('headline').textContent=perf.model||'-';
+  $('gen').textContent=fmt(tg);$('gen').className='v '+speedCls(tg);
+  $('pp').textContent=fmt(pp);$('pp').className='v '+ppCls(pp);
+  $('mtp').textContent=mtpOk?fmt(mtp):'-';$('mtp').className='v '+mtpCls(mtp,mtpOk);
+  $('source').textContent=perf.source||'';$('upd').textContent='updated '+ago(perf.updated_at)}
  if(gpu&&stats){const gs=gpu.gpus||[],ss=stats.gpus||[];let h='',rows='';
-  gs.forEach((g,i)=>{const st=ss[i]||{},tg=st.tg||{},pp=st.pp||{};const vp=(g.vram_used/1073741824).toFixed(1)+' / '+(g.vram_total/1073741824).toFixed(1)+' GiB';
-   h+=`<div class="card"><h2>${g.alias||g.name||('GPU '+i)}</h2><div class="big">${fmt(tg.display)} <small>TG tok/s</small></div><div class="mut">PP ${fmt(pp.display)} tok/s · MTP ${st.mtp_valid?fmt(st.mtp):'-'}%</div><div class="bar"><i style="width:${Math.min(100,g.util||0)}%"></i></div><div class="mut" style="margin-top:8px">util ${fmt(g.util,0)}% · ${fmt(g.temp,0)}°C (hot ${fmt(g.temp_hotspot,0)}°C) · VRAM ${vp} · ${fmt(g.power,0)}W · fan ${fmt(g.fan,0)}%</div></div>`;
-   rows+=`<tr><td>${g.alias||g.name||i}</td><td>${(perf&&perf.model)||''}</td><td>${tg.n||0}</td><td>${fmt(tg.mu)}</td><td>${fmt(tg.p95)}</td><td>${pp.n||0}</td><td>${fmt(pp.mu)}</td><td>${fmt(pp.p95)}</td><td>${st.mtp_valid?fmt(st.mtp):'-'}</td></tr>`});
+  gs.forEach((g,i)=>{const st=ss[i]||{},tg=st.tg||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1},pp=st.pp||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1,progress:0,eta_s:null};
+   const vp=(g.vram_used/1073741824).toFixed(1)+' / '+(g.vram_total/1073741824).toFixed(1)+' GiB',vramPct=g.vram_total>0?100*g.vram_used/g.vram_total:0;
+   const mtpText=(tg.display>0&&st.mtp_valid&&st.mtp>0)?`<span class="mtpline"><span class="mut">MTP</span> <span class="v ${mtpCls(st.mtp,st.mtp_valid)}">${fmt(st.mtp)}%</span></span>`:'';
+   let ppProgLabel='';if(pp.progress>0&&(pp.progress<1||pp.display>0)){const inner=`${Math.round(pp.progress*100)}%${pp.eta_s!=null?`, ETA ${Math.round(pp.eta_s)} s`:''}`;ppProgLabel=`<span class="mut">(${inner})</span>`}
+   h+=`<div class="card"><h2>${g.alias||g.name||('GPU '+i)}</h2><div class="acc" style="margin-bottom:8px;word-break:break-all">${st.model||'not loaded'}</div>
+    <div class="metrics">
+    <div class="metric-row"><div class="speedline"><span class="k">[TG]</span> ${gaugeHtml(tg.display,tg.session_max,speedCls)} <span class="big"><span class="${speedCls(tg.display)}">${fmt(tg.display)}</span> <small>tok/s</small></span> ${mtpText}</div></div>
+    <div class="metric-row"><div class="speedline"><span class="k">[PP]</span> ${gaugeHtml(pp.display,pp.session_max,ppCls,100)} <span class="big"><span class="${ppCls(pp.display)}">${fmt(pp.display)}</span> <small>tok/s</small></span> ${ppProgLabel}</div></div>
+    </div>
+    <div class="hw mut"><span class="k">util</span> <span class="v ${bandCls(g.util||0,50,80)}">${fmt(g.util,0)}%</span> · <span class="k">temp</span> <span class="v ${bandCls(g.temp||0,60,80)}">${fmt(g.temp,0)}°C</span> (hot <span class="v ${bandCls(g.temp_hotspot||g.temp_max||0,60,80)}">${fmt(g.temp_hotspot||g.temp_max||0,0)}°C</span>) · <span class="k">VRAM</span> <span class="v ${bandCls(vramPct,50,80)}">${vp}</span> · <span class="k">power</span> <span class="v ${bandCls(g.power||0,100,200)}">${fmt(g.power,0)}W</span> · <span class="k">fan</span> <span class="v ${bandCls(g.fan||0,50,80)}">${fmt(g.fan,0)}%</span></div></div>`;
+   rows+=`<tr><td>${g.alias||g.name||i}</td><td class="grp-end">${st.model||'-'}</td><td class="histcell grp-start">${histHtml(tg,speedCls)}</td><td class="num">${tg.n||0}</td><td class="num ${speedCls(tg.mu)}">${fmt(tg.mu)}</td><td class="num ${speedCls(tg.p95)}">${fmt(tg.p95)}</td><td class="num grp-end ${mtpCls(st.mtp,st.mtp_valid)}">${st.mtp_valid?fmt(st.mtp):'-'}</td><td class="histcell grp-start">${histHtml(pp,ppCls)}</td><td class="num">${pp.n||0}</td><td class="num ${ppCls(pp.mu)}">${fmt(pp.mu)}</td><td class="num ${ppCls(pp.p95)}">${fmt(pp.p95)}</td></tr>`});
   $('gpus').innerHTML=h;$('stats').querySelector('tbody').innerHTML=rows;
-  if(sys){const cpuCard=document.createElement('div');cpuCard.className='card';cpuCard.innerHTML=`<h2>System</h2><div class="big">${fmt(sys.cpu,0)}% <small>CPU</small></div><div class="mut">${fmt((sys.ram_used||0)/1073741824)} / ${fmt((sys.ram_total||0)/1073741824)} GiB RAM · CPU ${fmt(sys.cpu_temp)}°C · ${fmt(sys.cpu_power)}W</div>`;$('gpus').appendChild(cpuCard)}
+  if(sys){const ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;const cpuCard=document.createElement('div');cpuCard.className='card';cpuCard.innerHTML=`<h2>System</h2><div class="big"><span class="${bandCls(sys.cpu||0,50,80)}">${fmt(sys.cpu,0)}%</span> <small>CPU</small></div><div class="mut" style="margin-top:8px"><span class="k">RAM</span> <span class="v ${bandCls(ramPct,50,80)}">${fmt((sys.ram_used||0)/1073741824)} / ${fmt((sys.ram_total||0)/1073741824)} GiB</span> · <span class="k">CPU temp</span> <span class="v ${bandCls(sys.cpu_temp||0,60,80)}">${fmt(sys.cpu_temp)}°C</span> · <span class="k">power</span> <span class="v ${bandCls(sys.cpu_power||0,100,200)}">${fmt(sys.cpu_power)}W</span></div>`;$('gpus').appendChild(cpuCard)}
  }
- if(req){const rows=(req.requests||[]).slice().reverse().map(x=>`<tr><td>${new Date(x.ts).toLocaleTimeString()}</td><td>${x.model||''}</td><td>${x.req}</td><td>${x.pp_tokens}</td><td>${fmt(x.pp_tps)}</td><td>${x.tg_tokens}</td><td>${fmt(x.tg_tps)}</td><td>${fmt(x.hit)}</td><td>${fmt(x.mtp)}</td><td>${x.finish}</td></tr>`).join('');$('reqs').querySelector('tbody').innerHTML=rows||'<tr><td colspan="10" class="mut">No requests recorded yet</td></tr>'}
+ if(req){const rows=(req.requests||[]).slice().reverse().map(x=>`<tr><td>${new Date(x.ts).toLocaleTimeString()}</td><td>${x.model||''}</td><td class="num">${x.req}</td><td class="num">${x.pp_tokens}</td><td class="num ${ppCls(x.pp_tps)}">${fmt(x.pp_tps)}</td><td class="num">${x.tg_tokens}</td><td class="num ${speedCls(x.tg_tps)}">${fmt(x.tg_tps)}</td><td class="num ${hitCls(x.hit)}">${x.hit==null?'—':fmt(x.hit)}</td><td class="num ${x.mtp==null?'mut':mtpCls(x.mtp,true)}">${x.mtp==null?'—':fmt(x.mtp)}</td><td>${x.finish||''}</td></tr>`).join('');$('reqs').querySelector('tbody').innerHTML=rows||'<tr><td colspan="10" class="mut">No requests recorded yet</td></tr>'}
 }
 tick();setInterval(tick,1000);
 </script></body></html>
