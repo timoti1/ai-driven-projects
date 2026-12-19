@@ -371,30 +371,33 @@ def math_equal_answer(my, expected_values, question=""):
 
 def score_math(answers, truth, key="answer", questions=None):
     questions = questions or {}
+    valid = [t for t in truth if not t.get("invalid")]
     correct = 0
-    for t in truth:
+    for t in valid:
         tid = str(t["id"])
         q = questions.get(tid, {})
         qtext = q.get("question", "") if isinstance(q, dict) else str(q or "")
         if math_equal_answer(answers.get(tid), accepted_values(t, key), qtext):
             correct += 1
-    return correct, len(truth)
+    return correct, len(valid)
 
 # ---------- per-benchmark scorers ----------
 def score_mc(answers, truth, key="answer"):
+    valid = [t for t in truth if not t.get("invalid")]
     correct = 0
-    for t in truth:
+    for t in valid:
         tid = str(t["id"])
         my = answers.get(tid)
         if my is None:
             continue
         if any(norm_str(my) == norm_str(g) for g in accepted_values(t, key)):
             correct += 1
-    return correct, len(truth)
+    return correct, len(valid)
 
 def score_numeric(answers, truth, key="answer"):
+    valid = [t for t in truth if not t.get("invalid")]
     correct = 0
-    for t in truth:
+    for t in valid:
         tid = str(t["id"])
         my = answers.get(tid)
         if my is None:
@@ -408,7 +411,7 @@ def score_numeric(answers, truth, key="answer"):
                 ok = True; break
         if ok:
             correct += 1
-    return correct, len(truth)
+    return correct, len(valid)
 
 def score_terminal(out_dir, truth):
     """Terminal-agent benchmark. We verify the ACTUAL artifact:

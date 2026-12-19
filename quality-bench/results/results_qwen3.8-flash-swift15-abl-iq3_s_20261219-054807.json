@@ -2,9 +2,9 @@
   "model": "qwen3.8-flash-swift15-abl-iq3_s_20261219-054807",
   "per_benchmark": {
     "MMLU": {
-      "correct": 191,
-      "total": 200,
-      "acc": 95.5,
+      "correct": 186,
+      "total": 198,
+      "acc": 93.94,
       "time_s": 357.3
     },
     "GSM8K": {
@@ -32,9 +32,9 @@
       "time_s": 54.8
     },
     "WinoGrande": {
-      "correct": 190,
+      "correct": 186,
       "total": 200,
-      "acc": 95.0,
+      "acc": 93.0,
       "time_s": 255.4
     },
     "BBH": {
@@ -63,9 +63,9 @@
     }
   },
   "overall": {
-    "correct": 1185,
-    "total": 1230,
-    "acc": 96.34,
+    "correct": 1176,
+    "total": 1228,
+    "acc": 95.77,
     "time_s": 2173.0
   }
 }

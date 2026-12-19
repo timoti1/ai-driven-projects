@@ -50,6 +50,11 @@ class MathScoringTests(unittest.TestCase):
                  {"id": "2", "answer": "2", "accept": ["1"]}]
         self.assertEqual(score.score_mc({"1": 1, "2": "1"}, truth), (2, 2))
 
+    def test_invalid_items_are_excluded(self):
+        truth = [{"id": "1", "answer": 3},
+                 {"id": "2", "answer": 1, "invalid": True}]
+        self.assertEqual(score.score_mc({"1": 3, "2": 0}, truth), (1, 1))
+
 
 if __name__ == "__main__":
     unittest.main()

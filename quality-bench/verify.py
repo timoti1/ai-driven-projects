@@ -19,7 +19,8 @@ def score_bench(bench, answers, truth):
     if os.path.exists(qpath):
         with open(qpath) as f:
             questions = {str(q["id"]): q for q in json.load(f)}
-    missing = [qid for qid in by_id if qid not in answers]
+    missing = [qid for qid, item in by_id.items()
+               if not item.get("invalid") and qid not in answers]
     if bench == "math":
         correct, total = score.score_math(answers, truth, questions=questions)
     elif bench in ("gsm8k",):

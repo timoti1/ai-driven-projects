@@ -109,7 +109,9 @@
   },
   {
     "id": 2999,
-    "answer": 2
+    "answer": 1,
+    "invalid": true,
+    "audit": "MMLU-Redux: bad_question_clarity; original stem missing \"except\"; excluded"
   },
   {
     "id": 11688,
@@ -125,7 +127,9 @@
   },
   {
     "id": 239,
-    "answer": 0
+    "answer": 3,
+    "invalid": true,
+    "audit": "Malformed option D is self-referential (\"A and D\"); excluded"
   },
   {
     "id": 8242,
@@ -265,10 +269,7 @@
   },
   {
     "id": 5464,
-    "answer": 3,
-    "accept": [
-      1
-    ]
+    "answer": 3
   },
   {
     "id": 2355,
@@ -428,10 +429,7 @@
   },
   {
     "id": 9225,
-    "answer": 2,
-    "accept": [
-      3
-    ]
+    "answer": 2
   },
   {
     "id": 6327,
@@ -639,17 +637,12 @@
   },
   {
     "id": 13892,
-    "answer": 2,
-    "accept": [
-      3
-    ]
+    "answer": 2
   },
   {
     "id": 13770,
-    "answer": 0,
-    "accept": [
-      1
-    ]
+    "answer": 1,
+    "audit": "MMLU-Redux: wrong_groundtruth; correct SARS (B)"
   },
   {
     "id": 11798,
@@ -681,7 +674,8 @@
   },
   {
     "id": 1286,
-    "answer": 0
+    "answer": 0,
+    "audit": "MMLU-Redux: wrong_groundtruth; correct Anal (0)"
   },
   {
     "id": 6475,
@@ -805,11 +799,7 @@
   },
   {
     "id": 13410,
-    "answer": 3,
-    "accept": [
-      1,
-      2
-    ]
+    "answer": 3
   },
   {
     "id": 13067,

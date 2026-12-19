@@ -2,9 +2,9 @@
   "model": "nanbeige4.3-3b-q4km-rdna_20261219-214810",
   "per_benchmark": {
     "MMLU": {
-      "correct": 115,
-      "total": 200,
-      "acc": 57.5
+      "correct": 112,
+      "total": 198,
+      "acc": 56.57
     },
     "GSM8K": {
       "correct": 0,
@@ -58,9 +58,9 @@
     }
   },
   "overall": {
-    "correct": 481,
-    "total": 1230,
-    "acc": 39.11,
+    "correct": 478,
+    "total": 1228,
+    "acc": 38.93,
     "time_s": 2737.5
   }
 }

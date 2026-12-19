@@ -2,9 +2,9 @@
   "model": "muse-glimmer-1.5-30b-iq3xxs-Sapphire-rdna_20261219-170312",
   "per_benchmark": {
     "MMLU": {
-      "correct": 174,
-      "total": 200,
-      "acc": 87.0,
+      "correct": 169,
+      "total": 198,
+      "acc": 85.35,
       "time_s": 162.9
     },
     "GSM8K": {
@@ -20,9 +20,9 @@
       "time_s": 149.9
     },
     "ARC-Chall": {
-      "correct": 195,
+      "correct": 194,
       "total": 200,
-      "acc": 97.5,
+      "acc": 97.0,
       "time_s": 115.3
     },
     "MATH": {
@@ -32,9 +32,9 @@
       "time_s": 419.2
     },
     "WinoGrande": {
-      "correct": 185,
+      "correct": 181,
       "total": 200,
-      "acc": 92.5,
+      "acc": 90.5,
       "time_s": 111.4
     },
     "BBH": {
@@ -63,9 +63,9 @@
     }
   },
   "overall": {
-    "correct": 1164,
-    "total": 1230,
-    "acc": 94.63,
+    "correct": 1154,
+    "total": 1228,
+    "acc": 93.97,
     "time_s": 1557.9
   }
 }

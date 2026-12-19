@@ -2,9 +2,9 @@
   "model": "mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810",
   "per_benchmark": {
     "MMLU": {
-      "correct": 183,
-      "total": 200,
-      "acc": 91.5,
+      "correct": 178,
+      "total": 198,
+      "acc": 89.9,
       "time_s": 834.2
     },
     "GSM8K": {
@@ -20,9 +20,9 @@
       "time_s": 1033.8
     },
     "ARC-Chall": {
-      "correct": 193,
+      "correct": 192,
       "total": 200,
-      "acc": 96.5,
+      "acc": 96.0,
       "time_s": 278.2
     },
     "MATH": {
@@ -32,9 +32,9 @@
       "time_s": 1025.5
     },
     "WinoGrande": {
-      "correct": 172,
+      "correct": 170,
       "total": 200,
-      "acc": 86.0,
+      "acc": 85.0,
       "time_s": 324.8
     },
     "BBH": {
@@ -63,9 +63,9 @@
     }
   },
   "overall": {
-    "correct": 1141,
-    "total": 1230,
-    "acc": 92.76,
+    "correct": 1133,
+    "total": 1228,
+    "acc": 92.26,
     "time_s": 4439.5
   }
 }

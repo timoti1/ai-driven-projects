@@ -2,9 +2,9 @@
   "model": "avalon-qwen3.8-flash-next_20261215-213044",
   "per_benchmark": {
     "MMLU": {
-      "correct": 194,
-      "total": 200,
-      "acc": 97.0,
+      "correct": 189,
+      "total": 198,
+      "acc": 95.45,
       "time_s": 522.2
     },
     "GSM8K": {
@@ -20,9 +20,9 @@
       "time_s": 256.8
     },
     "ARC-Chall": {
-      "correct": 196,
+      "correct": 195,
       "total": 200,
-      "acc": 98.0,
+      "acc": 97.5,
       "time_s": 147.9
     },
     "MATH": {
@@ -32,9 +32,9 @@
       "time_s": 360.1
     },
     "WinoGrande": {
-      "correct": 193,
+      "correct": 189,
       "total": 200,
-      "acc": 96.5,
+      "acc": 94.5,
       "time_s": 171.3
     },
     "BBH": {
@@ -63,9 +63,9 @@
     }
   },
   "overall": {
-    "correct": 1192,
-    "total": 1230,
-    "acc": 96.91,
+    "correct": 1182,
+    "total": 1228,
+    "acc": 96.25,
     "time_s": 2326.3
   }
 }

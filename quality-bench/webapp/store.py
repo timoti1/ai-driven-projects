@@ -570,7 +570,8 @@ def question_rows(run_name, bench, limit=500, offset=0, only_missing=False):
             qtext = item.get("question", "")
             rows.append({"id": qid, "answer": mine,
                          "truth": expected.get("answer"),
-                         "correct": mine is not None and _equal(
+                         "invalid": bool(expected.get("invalid")),
+                         "correct": (not expected.get("invalid")) and mine is not None and _equal(
                              bench=bench, mine=mine,
                              expected=expected.get("answer"),
                              accept=expected.get("accept"), question=qtext),
@@ -780,6 +781,8 @@ def _walk_answers(run_name):
                 if mine is None:
                     continue
                 titem = truth.get(qid, {})
+                if titem.get("invalid"):
+                    continue
                 expected = titem.get("answer")
                 ok = _equal(bench=key, mine=mine, expected=expected,
                             accept=titem.get("accept"), question=item.get("question", ""))
