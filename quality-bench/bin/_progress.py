@@ -7,8 +7,19 @@ import subprocess
 import sys
 import time
 
-LOOP_LIMIT = 10       # same tool command OR assistant text this many times in a row
+LOOP_LIMIT = 10       # same tool call OR assistant text this many times in a row
 IDLE_LIMIT = 8 * 60   # no stream event for this many seconds (a 16k-token turn at 40 tok/s is ~7 min)
+
+
+def tool_key(e):
+    """Identity of one tool call: command for bash, path/args for everything else."""
+    tool = str(e.get("toolName") or "")
+    args = e.get("args") or {}
+    if tool == "bash":
+        detail = str(args.get("command") or "")
+    else:
+        detail = json.dumps(args, sort_keys=True, default=str)
+    return tool, detail
 
 
 def render(e):
@@ -71,14 +82,14 @@ def main(name, run_name=None, bench=None):
         except ValueError:
             continue
         if e.get("type") == "tool_execution_start":
-            cmd = str((e.get("args") or {}).get("command", ""))
-            if cmd == last_cmd:
+            key = tool_key(e)
+            if key == last_cmd:
                 cmd_repeats += 1
             else:
                 cmd_repeats = 1
-                last_cmd = cmd
+                last_cmd = key
             if cmd_repeats >= LOOP_LIMIT:
-                kill(name, f"LOOP: same command repeated {cmd_repeats}x: {cmd[:80]}", run_name, bench)
+                kill(name, f"LOOP: same {key[0] or 'tool'} call repeated {cmd_repeats}x: {key[1][:80]}", run_name, bench)
                 return 1
             text_repeats = 0
         elif e.get("type") == "message_end" and (e.get("message") or {}).get("role") == "assistant":
@@ -113,6 +124,9 @@ if __name__ == "__main__":
         ]
         lines = [render(e) for e in sample]
         assert lines == ["-> bash: ls -la\npwd", "Reading batch 1.", "!! bash failed", "=== agent finished ==="], lines
+        reads = [tool_key({"toolName": "read", "args": {"path": f"/tasks/x{i}/task.md"}}) for i in range(10)]
+        assert len(set(reads)) == 10, "distinct read calls must not look like a loop"
+        assert tool_key({"toolName": "bash", "args": {"command": "pwd"}}) == ("bash", "pwd")
         print("selftest ok")
     else:
         args = sys.argv[1:]
