@@ -2,9 +2,9 @@
   "model": "qwen4-35b-a3b_run1",
   "per_benchmark": {
     "MMLU": {
-      "correct": 182,
-      "total": 200,
-      "acc": 91.0,
+      "correct": 184,
+      "total": 198,
+      "acc": 92.93,
       "time_s": 1618.1
     },
     "GSM8K": {
@@ -26,9 +26,9 @@
       "time_s": 274.0
     },
     "MATH": {
-      "correct": 70,
+      "correct": 100,
       "total": 100,
-      "acc": 70.0,
+      "acc": 100.0,
       "time_s": 674.1
     },
     "WinoGrande": {
@@ -63,9 +63,9 @@
     }
   },
   "overall": {
-    "correct": 1146,
-    "total": 1230,
-    "acc": 93.17,
+    "correct": 1178,
+    "total": 1228,
+    "acc": 95.93,
     "time_s": 4382.5
   }
 }

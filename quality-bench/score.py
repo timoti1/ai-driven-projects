@@ -438,7 +438,16 @@ def score_humaneval(solutions_path, truth):
         return [(t["id"], False, "no solutions file") for t in truth]
     spec = importlib.util.spec_from_file_location("mysol", solutions_path)
     mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    # typing names used in per-problem prompts may be missing from the combined file
+    import typing
+    for _n in ("Any", "List", "Dict", "Tuple", "Set", "Optional", "Union", "Callable",
+               "Iterable", "Sequence", "Mapping", "Iterator"):
+        mod.__dict__[_n] = getattr(typing, _n)
+    try:
+        spec.loader.exec_module(mod)
+    except Exception as exc:
+        return [(t["id"], False, f"solutions import error: {type(exc).__name__}: {exc}")
+                for t in truth]
     # module-level functions the model defined (helpers included by prompt, e.g.
     # HumanEval/38's encode_cyclic) — tests may reference them, so keep them in scope
     helpers = {n: o for n, o in vars(mod).items()
@@ -453,7 +462,7 @@ def score_humaneval(solutions_path, truth):
             results.append((t["id"], False, "function not defined"))
             continue
         with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as f:
-            f.write("from typing import List\n")
+            f.write("from typing import Any, List, Dict, Tuple, Set, Optional, Union, Callable, Iterable, Sequence, Mapping, Iterator\n")
             f.write(inspect.getsource(fn))
             f.write("\n\n")
             for n, o in helpers.items():

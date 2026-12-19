@@ -55,6 +55,20 @@ class MathScoringTests(unittest.TestCase):
                  {"id": "2", "answer": 1, "invalid": True}]
         self.assertEqual(score.score_mc({"1": 3, "2": 0}, truth), (1, 1))
 
+    def test_humaneval_common_typing_imports(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            sol = os.path.join(td, "solutions.py")
+            with open(sol, "w") as f:
+                f.write("from typing import List\n\n"
+                        "def keep_ints(values: List[Any]) -> List[int]:\n"
+                        "    return [v for v in values if isinstance(v, int)]\n")
+            truth = [{"id": "HumanEval/0", "entry_point": "keep_ints",
+                      "test": "def check(candidate):\n"
+                              "    assert candidate([1, 'x', 2]) == [1, 2]"}]
+            res = score.score_humaneval(sol, truth)
+            self.assertEqual(res, [("HumanEval/0", True, "")])
+
 
 if __name__ == "__main__":
     unittest.main()
