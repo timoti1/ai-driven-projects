@@ -1,26 +1,31 @@
 #!/usr/bin/env python3
 """Host-side verification: compares model answers against truth. Never runs in sandbox."""
-import json, sys, os, glob
+import json, sys, os, glob, importlib.util
 
 DIR = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("qb_score", os.path.join(DIR, "score.py"))
+score = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(score)
 
 def load_truth(bench):
     path = os.path.join(DIR, "truth", f"truth_{bench}.json")
     with open(path) as f:
-        return {str(item["id"]): item["answer"] for item in json.load(f)}
+        return json.load(f)
 
-def score_bench(answers, truth):
-    correct = 0
-    total = len(truth)
-    missing = []
-    for qid, expected in truth.items():
-        if qid not in answers:
-            missing.append(qid)
-            continue
-        ans_str = str(answers[qid]).strip()
-        exp_str = str(expected).strip()
-        if ans_str.lower() == exp_str.lower() or ans_str in exp_str:
-            correct += 1
+def score_bench(bench, answers, truth):
+    by_id = {str(item["id"]): item for item in truth}
+    questions = {}
+    qpath = os.path.join(DIR, "questions", f"questions_{bench}.json")
+    if os.path.exists(qpath):
+        with open(qpath) as f:
+            questions = {str(q["id"]): q for q in json.load(f)}
+    missing = [qid for qid in by_id if qid not in answers]
+    if bench == "math":
+        correct, total = score.score_math(answers, truth, questions=questions)
+    elif bench in ("gsm8k",):
+        correct, total = score.score_numeric(answers, truth)
+    else:
+        correct, total = score.score_mc(answers, truth)
     return correct, total, missing
 
 def main():
@@ -49,7 +54,7 @@ def main():
                 print(f"  {bench}: MISSING (no answers)")
                 continue
             truth = load_truth(bench)
-            correct, total, missing = score_bench(all_answers[bench], truth)
+            correct, total, missing = score_bench(bench, all_answers[bench], truth)
             total_correct += correct
             total_questions += total
             status = "OK" if not missing else f"{len(missing)} missing"
@@ -60,7 +65,7 @@ def main():
         truth = load_truth(bench)
         correct = 0
         total = len(truth)
-        for item in json.load(open(os.path.join(DIR, "truth", f"truth_{bench}.json"))):
+        for item in truth:
             task_id = item["id"]
             task = task_id.split("/", 1)[1]
             out_file = os.path.join(run_dir, sub, f"{task}.txt")

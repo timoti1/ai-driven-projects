@@ -2,9 +2,9 @@
   "model": "qwen4-35b-a3b-dealignai-q4km-avalon_20261218-050247",
   "per_benchmark": {
     "MMLU": {
-      "correct": 176,
+      "correct": 183,
       "total": 200,
-      "acc": 88.0,
+      "acc": 91.5,
       "time_s": 132.2
     },
     "GSM8K": {
@@ -20,21 +20,21 @@
       "time_s": 39.9
     },
     "ARC-Chall": {
-      "correct": 192,
+      "correct": 193,
       "total": 200,
-      "acc": 96.0,
+      "acc": 96.5,
       "time_s": 34.0
     },
     "MATH": {
-      "correct": 96,
+      "correct": 97,
       "total": 100,
-      "acc": 96.0,
+      "acc": 97.0,
       "time_s": 319.4
     },
     "WinoGrande": {
-      "correct": 176,
+      "correct": 179,
       "total": 200,
-      "acc": 88.0,
+      "acc": 89.5,
       "time_s": 55.9
     },
     "BBH": {
@@ -63,9 +63,9 @@
     }
   },
   "overall": {
-    "correct": 1087,
+    "correct": 1099,
     "total": 1230,
-    "acc": 88.37,
+    "acc": 89.35,
     "time_s": 797.5
   }
 }

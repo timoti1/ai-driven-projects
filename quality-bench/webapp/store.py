@@ -567,11 +567,13 @@ def question_rows(run_name, bench, limit=500, offset=0, only_missing=False):
             qid = str(item["id"])
             expected = truth.get(qid, {})
             mine = answers.get(qid, answers.get(item["id"]))
+            qtext = item.get("question", "")
             rows.append({"id": qid, "answer": mine,
                          "truth": expected.get("answer"),
                          "correct": mine is not None and _equal(
                              bench=bench, mine=mine,
-                             expected=expected.get("answer")),
+                             expected=expected.get("answer"),
+                             accept=expected.get("accept"), question=qtext),
                          "answered": mine is not None,
                          "prompt": _prompt(item)})
     if only_missing:
@@ -591,22 +593,30 @@ def _prompt(item):
     return ""
 
 
-def _equal(bench=None, agent=False, mine="", expected=""):
-    if expected is None:
+def _equal(bench=None, agent=False, mine="", expected="", accept=None, question=""):
+    vals = [expected] + list(accept or [])
+    vals = [v for v in vals if v is not None]
+    if not vals:
         return False
     if agent:
-        a, g = scorer.to_number(mine), scorer.to_number(str(expected))
-        if a is not None and g is not None:
-            return abs(a - g) < 1e-6
-        return scorer.norm_str(mine) == scorer.norm_str(str(expected))
+        for exp in vals:
+            a, g = scorer.to_number(mine), scorer.to_number(str(exp))
+            if a is not None and g is not None and abs(a - g) < 1e-6:
+                return True
+            if scorer.norm_str(mine) == scorer.norm_str(str(exp)):
+                return True
+        return False
     if bench == "math":
-        return scorer.math_equal(mine, expected)
+        return scorer.math_equal_answer(mine, vals, question)
     if bench in ("gsm8k",):
-        a, g = scorer.to_number(mine), scorer.to_number(expected)
-        if a is not None and g is not None:
-            return abs(a - g) < 1e-6
-        return scorer.norm_str(mine) == scorer.norm_str(expected)
-    return scorer.norm_str(mine) == scorer.norm_str(expected)
+        for exp in vals:
+            a, g = scorer.to_number(mine), scorer.to_number(exp)
+            if a is not None and g is not None and abs(a - g) < 1e-6:
+                return True
+            if scorer.norm_str(mine) == scorer.norm_str(exp):
+                return True
+        return False
+    return any(scorer.norm_str(mine) == scorer.norm_str(exp) for exp in vals)
 
 
 # ---------- comparison and report ------------------------------------------
@@ -769,8 +779,10 @@ def _walk_answers(run_name):
                 mine = bench_answers.get(qid, bench_answers.get(item["id"]))
                 if mine is None:
                     continue
-                expected = truth.get(qid, {}).get("answer")
-                ok = _equal(bench=key, mine=mine, expected=expected)
+                titem = truth.get(qid, {})
+                expected = titem.get("answer")
+                ok = _equal(bench=key, mine=mine, expected=expected,
+                            accept=titem.get("accept"), question=item.get("question", ""))
                 bench_answered += 1
                 bench_correct += 1 if ok else 0
                 answered_total += 1

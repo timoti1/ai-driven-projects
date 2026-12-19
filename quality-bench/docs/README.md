@@ -12,6 +12,7 @@ is no database and no authentication layer.
 | [web-api.md](web-api.md) | HTTP endpoints, request bodies, SSE events, errors |
 | [web-ui.md](web-ui.md) | Screens, components, design tokens |
 | [parity.md](parity.md) | One action, two clients: the CLI command and the web path |
+| [question-audit.md](question-audit.md) | Question-key and scorer audit (ambiguous/flawed items, MATH equivalence) |
 
 ## Decisions at a glance
 

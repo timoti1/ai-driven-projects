@@ -1,0 +1,9 @@
+{
+ "model": "mistral5-nano-95b-a7b-strata-mxfp4",
+ "model_file": "NemoChonk-Nano-95B-A7B-Preview-MXFP4",
+ "context_size": "131072",
+ "seed": "1234",
+ "endpoint": "192.168.1.104:8080",
+ "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,humaneval,terminal,terminal_hard",
+ "created": "2026-12-19T23:11:56"
+}

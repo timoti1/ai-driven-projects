@@ -108,6 +108,12 @@ def _norm_math(s):
     s = s.replace("\\%", "%").replace("\\times", "*").replace("\\cdot", "*")
     s = s.replace("\\pi", " pi ")
     s = re.sub(r"\\infty", " inf ", s)
+    s = s.replace("∞", " inf ")
+    s = re.sub(r"\b(?:infinity|infty|oo|inf)\b", " inf ", s, flags=re.I)
+    s = re.sub(r"\\cup\b", " ∪ ", s)
+    s = s.replace("∪", " ∪ ")
+    s = re.sub(r"\bunion\b", " ∪ ", s, flags=re.I)
+    s = re.sub(r"(?<=[\)\]])\s*[uU]\s*(?=[\(\[])", " ∪ ", s)
 
     def pm_repl(m):
         body = m.group(2)
@@ -323,11 +329,54 @@ def math_equal(my, g):
     return _canon(ta) == _canon(tb)
 
 
-def score_math(answers, truth, key="answer"):
+def accepted_values(t, key="answer"):
+    """Expected answer plus optional audit-approved alternatives in `accept`."""
+    vals = [t.get(key)]
+    extra = t.get("accept")
+    if isinstance(extra, (list, tuple)):
+        vals.extend(extra)
+    return [v for v in vals if v is not None]
+
+
+def _math_choice_map(question):
+    """Extract (A)..(E) answer choices embedded in a MATH problem statement."""
+    if not question:
+        return {}
+    clean = re.sub(r"\\textbf\{([^{}]*)\}", r"\1", str(question))
+    marks = list(re.finditer(r"\(([A-E])\)\s*(?:(?:\\[a-zA-Z]+|\\\s))*", clean))
+    out = {}
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(clean)
+        val = clean[m.end():end]
+        val = re.sub(r"\\(?:qquad|quad|,|;|!|\s)+", " ", val).strip()
+        val = re.sub(r"\s+", " ", val)
+        if val:
+            out[m.group(1)] = val
+    return out
+
+
+def math_equal_answer(my, expected_values, question=""):
+    """Compare a MATH answer against expected values; map A-E letters when choices exist."""
+    if my is None:
+        return False
+    candidates = [my]
+    if isinstance(my, str):
+        m = re.fullmatch(r"\(?([A-E])\)?", my.strip())
+        if m and question:
+            choice = _math_choice_map(question).get(m.group(1))
+            if choice:
+                candidates.append(choice)
+    return any(math_equal(c, g) for c in candidates for g in expected_values)
+
+
+def score_math(answers, truth, key="answer", questions=None):
+    questions = questions or {}
     correct = 0
     for t in truth:
         tid = str(t["id"])
-        if math_equal(answers.get(tid), t[key]):
+        q = questions.get(tid, {})
+        qtext = q.get("question", "") if isinstance(q, dict) else str(q or "")
+        if math_equal_answer(answers.get(tid), accepted_values(t, key), qtext):
             correct += 1
     return correct, len(truth)
 
@@ -339,7 +388,7 @@ def score_mc(answers, truth, key="answer"):
         my = answers.get(tid)
         if my is None:
             continue
-        if norm_str(my) == norm_str(t[key]):
+        if any(norm_str(my) == norm_str(g) for g in accepted_values(t, key)):
             correct += 1
     return correct, len(truth)
 
@@ -350,10 +399,14 @@ def score_numeric(answers, truth, key="answer"):
         my = answers.get(tid)
         if my is None:
             continue
-        m, g = to_number(my), to_number(t[key])
-        if m is not None and g is not None and abs(m - g) < 1e-6:
-            correct += 1
-        elif norm_str(my) == norm_str(t[key]):
+        ok = False
+        for g in accepted_values(t, key):
+            m, gn = to_number(my), to_number(g)
+            if m is not None and gn is not None and abs(m - gn) < 1e-6:
+                ok = True; break
+            if norm_str(my) == norm_str(g):
+                ok = True; break
+        if ok:
             correct += 1
     return correct, len(truth)
 
@@ -514,7 +567,12 @@ def main():
     c, n = score_mc(A.get("arc", {}), load("truth_arc.json"))
     report("ARC-Chall", c, n, "MC", "arc")
     # MATH (LaTeX-aware equivalence; plain numeric fallback kept for other benches)
-    c, n = score_math(A.get("math", {}), load("truth_math.json"))
+    qpath = os.path.join(OUT, "questions", "questions_math.json")
+    math_q = {}
+    if os.path.exists(qpath):
+        with open(qpath) as qf:
+            math_q = {str(q["id"]): q for q in json.load(qf)}
+    c, n = score_math(A.get("math", {}), load("truth_math.json"), questions=math_q)
     report("MATH", c, n, "math", "math")
     # WinoGrande
     c, n = score_mc(A.get("winogrande", {}), load("truth_winogrande.json"))

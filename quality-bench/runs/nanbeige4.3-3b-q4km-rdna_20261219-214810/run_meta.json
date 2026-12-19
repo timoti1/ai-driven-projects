@@ -1,0 +1,9 @@
+{
+ "model": "nanbeige4.3-3b-q4km-rdna",
+ "model_file": "Nanbeige4.3-3B-Q4_K_M",
+ "context_size": "200000",
+ "seed": "1234",
+ "endpoint": "192.168.1.104:8080",
+ "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,humaneval,terminal,terminal_hard",
+ "created": "2026-12-19T21:48:12"
+}

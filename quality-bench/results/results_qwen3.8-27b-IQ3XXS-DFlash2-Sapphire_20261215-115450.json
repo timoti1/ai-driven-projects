@@ -2,9 +2,9 @@
   "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire_20261215-115450",
   "per_benchmark": {
     "MMLU": {
-      "correct": 173,
+      "correct": 181,
       "total": 200,
-      "acc": 86.5,
+      "acc": 90.5,
       "time_s": 1104.1
     },
     "GSM8K": {
@@ -20,21 +20,21 @@
       "time_s": 1155.9
     },
     "ARC-Chall": {
-      "correct": 194,
+      "correct": 195,
       "total": 200,
-      "acc": 97.0,
+      "acc": 97.5,
       "time_s": 228.6
     },
     "MATH": {
-      "correct": 94,
+      "correct": 96,
       "total": 100,
-      "acc": 94.0,
+      "acc": 96.0,
       "time_s": 1827.2
     },
     "WinoGrande": {
-      "correct": 185,
+      "correct": 189,
       "total": 200,
-      "acc": 92.5,
+      "acc": 94.5,
       "time_s": 539.5
     },
     "BBH": {
@@ -63,9 +63,9 @@
     }
   },
   "overall": {
-    "correct": 1157,
+    "correct": 1172,
     "total": 1230,
-    "acc": 94.07,
+    "acc": 95.28,
     "time_s": 6267.9
   }
 }

@@ -1,0 +1,29 @@
+{
+ "context_size": 150000,
+ "seed": 1234,
+ "model_file": "Muse-Glimmer-1.5-30B-IQ3_XXS",
+ "params": {
+  "key": "muse-glimmer-1.5-30b-iq3xxs-Sapphire-rdna",
+  "engine": "llama-server",
+  "ctx": 150000,
+  "kv": "q8_0/q4_0",
+  "spec": "draft-dflash",
+  "draft_tokens": 5,
+  "draft_model": "dflash-Muse-Glimmer-1.5-30B-Q4_0",
+  "reasoning_effort": "xhigh",
+  "reasoning_preserve": false,
+  "temp": 1.0,
+  "top_k": 64,
+  "top_p": 0.95,
+  "batch": 2048,
+  "ubatch": 2048,
+  "parallel": 1,
+  "ngl": 99,
+  "threads": 8,
+  "draft_ngl": 99,
+  "flash_attn": "on",
+  "device": "ROCm0",
+  "jinja": true
+ },
+ "compactions": 0
+}
