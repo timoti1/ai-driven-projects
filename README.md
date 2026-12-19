@@ -7,6 +7,7 @@ isolation. `master` holds all folders merged together.
 | Folder / branch | What it is |
 |---|---|
 | `llama-metrics` | Telemetry/status server for local llama.cpp + pi sessions |
+| `llama-metrics-dashboard` | Browser dashboard page served by llama-metrics |
 | `llama-swap` | Multi-GPU llama.cpp router/swap service |
 | `perf-bench` | LLM inference benchmark harness |
 | `pi` | pi client + llama-metrics extension |

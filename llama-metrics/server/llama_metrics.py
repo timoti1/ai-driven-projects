@@ -753,6 +753,11 @@ RE_STRATA_SERVE = re.compile(
     r"strata serve: prompt [\d,]+ tokens = [\d,]+ reused \+ (\d[\d,]*) read in ([\d.]+) ms"
     r" \(([\d.]+) tok/s\), (\d[\d,]*) generated in ([\d.]+) ms \(([\d.]+) tok/s\),"
     r" drafts accepted (\d[\d,]*) of (\d[\d,]*)")
+# Nemochonk HTTP summary: one line per completed request with pp, tg and MTP acceptance.
+RE_NC_HTTP = re.compile(
+    r"\[nc-http\]\s+#(\d+)\s+(\S+)\s+pp=(\d+)\s+\(([\d.]+)\s+tok/s\)\s+"
+    r"tg=(\d+)\s+\(([\d.]+)\s+tok/s\)\s+hit=([\d.]+)%\s+mtp=([\d.]+)%\s+finish=(\S+)")
+_request_log = deque(maxlen=300)
 PP_HISTORY_S = 30.0
 
 
@@ -802,7 +807,7 @@ def new_model_state():
         "mtp": 0.0, "mtp_valid": False, "mtp_at": 0,
         "tg_seq": 0, "tg_samples": deque(maxlen=500),
         "pp_seq": 0, "pp_samples": deque(maxlen=500),
-        "last_activity": 0, "strata_pp_prev": None,
+        "last_activity": 0, "strata_pp_prev": None, "model_id": None,
     }
 
 
@@ -876,10 +881,36 @@ def parse_strata(line, js):
         js["gen_line"] = line[:140]
 
 
+def parse_nemochonk(line, js):
+    m = RE_NC_HTTP.search(line)
+    if not m:
+        return
+    now = now_ms()
+    js["pp"] = _num(m.group(4)); js["pp_at"] = now
+    js["pp_final"] = js["pp"]; js["pp_final_at"] = now
+    js["gen"] = _num(m.group(6)); js["gen_at"] = now
+    js["gen_final"] = js["gen"]; js["gen_final_at"] = now
+    js["mtp"] = _num(m.group(8)); js["mtp_valid"] = True; js["mtp_at"] = now
+    _sample_pp(js, js["pp"]); _sample_tg(js, js["gen"])
+    js["last_activity"] = now
+    js["gen_line"] = line[:140]
+    rec = {
+        "ts": now, "model": js.get("model_id"), "req": int(m.group(1)),
+        "kind": m.group(2), "pp_tokens": int(m.group(3)), "pp_tps": _num(m.group(4)),
+        "tg_tokens": int(m.group(5)), "tg_tps": _num(m.group(6)),
+        "hit": _num(m.group(7)), "mtp": _num(m.group(8)), "finish": m.group(9),
+    }
+    with _lock:
+        _request_log.append(rec)
+
+
 def parse_line(line, js):
     """Parse one engine log line into this model's state (per-model stream = no cross-talk)."""
     if "[strata]" in line:
         parse_strata(line, js)
+        return
+    if "[nc-http]" in line:
+        parse_nemochonk(line, js)
         return
     if not any(k in line for k in ("print_timing", "eval time", "tg =",
                                    "draft acceptance", "prompt processing")):
@@ -955,6 +986,7 @@ def _follow_model(model_id):
             if entry is None or entry["stop"].is_set():
                 return
             js = entry["js"]
+            js["model_id"] = model_id
             entry["conns"] = entry.get("conns", 0) + 1
         # Fresh progress state per connection: history replay must not double-count.
         js["pp_hist"] = []
@@ -1635,6 +1667,34 @@ def run_mcp():
 
 
 # ====================== HTTP ======================
+def _dashboard_path():
+    """Locate dashboard.html: env override, config key, installed copy, repo sibling."""
+    env = os.environ.get("LLAMA_METRICS_DASHBOARD")
+    if env:
+        return env
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        _CONFIG.get("dashboard_html"),
+        os.path.join(here, "dashboard.html"),
+        os.path.join(os.path.dirname(os.path.dirname(here)), "llama-metrics-dashboard", "dashboard.html"),
+    ]
+    for path in candidates:
+        if path and os.path.isfile(path):
+            return path
+    return None
+
+
+def dashboard_html():
+    path = _dashboard_path()
+    if not path:
+        return None
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except Exception:
+        return None
+
+
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
 
@@ -1660,7 +1720,16 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def _route(self, path):
-        if path == "/perf":
+        if path == "/":
+            page = dashboard_html()
+            if page is None:
+                self._send(404, b"dashboard.html not found\n", "text/plain")
+            else:
+                self._send(200, page.encode(), "text/html; charset=utf-8")
+        elif path == "/requests":
+            with _lock:
+                self._json({"updated_at": now_ms(), "requests": list(_request_log)})
+        elif path == "/perf":
             self._json(perf_snapshot())
         elif path == "/gpu":
             with _lock:
@@ -1705,7 +1774,7 @@ class Handler(BaseHTTPRequestHandler):
 def run_http():
     srv = ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), Handler)
     srv.daemon_threads = True
-    print(f"llama-metrics HTTP on :{HTTP_PORT} (/perf, /gpu, /sys), MCP on :{MCP_PORT}", flush=True)
+    print(f"llama-metrics HTTP on :{HTTP_PORT} (/, /perf, /gpu, /sys, /stats, /requests), MCP on :{MCP_PORT}", flush=True)
     srv.serve_forever()
 
 

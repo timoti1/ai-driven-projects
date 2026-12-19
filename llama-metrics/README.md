@@ -42,6 +42,11 @@ llama-metrics/
     └── llama-metrics.service   # systemd unit template
 ```
 
+The browser dashboard at `GET /` is maintained in the sibling
+[`llama-metrics-dashboard`](../llama-metrics-dashboard/) project. `install.sh`
+copies its `dashboard.html` next to `llama_metrics.py` and `deploy` stages it
+with the server.
+
 ## Tested environments
 
 - **Python** — 3.10 or newer. Tested on 3.12.3.

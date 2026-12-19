@@ -1,0 +1,47 @@
+# llama-metrics-dashboard
+
+Browser dashboard for the [`llama-metrics`](../llama-metrics/) service: live
+per-GPU generation and prompt-processing rates, MTP acceptance, hardware state,
+session aggregates and the recent request log.
+
+The page is a single self-contained HTML file served by `llama_metrics.py` at
+`http://<server>:8090/`. It has no build step, no npm dependencies and no
+external network requests; it polls the server's JSON endpoints once per
+second.
+
+## Layout
+
+```
+llama-metrics-dashboard/
+└── dashboard.html             # self-contained HTML + CSS + JS dashboard
+```
+
+## Data sources
+
+The dashboard consumes the same endpoints as the pi status-bar extension plus
+the request log:
+
+| Endpoint | Content |
+|----------|---------|
+| `GET /perf` | live generation / prompt tok/s, MTP %, active model, realtime state |
+| `GET /stats` | per-GPU session histograms and n / mean / p95 aggregates |
+| `GET /gpu` | GPU util, temperatures, VRAM, power, fan |
+| `GET /sys` | CPU load / temperature / power, RAM usage |
+| `GET /requests` | recent completed requests (model, request id, PP/TG tokens and tok/s, VRAM hit, MTP, finish) |
+
+## Deployment
+
+The dashboard is installed together with the metrics server:
+
+```bash
+cd ../llama-metrics
+./install.sh install
+./install.sh deploy --host 192.168.1.104 --user timoti
+```
+
+`install.sh` copies `dashboard.html` next to `llama_metrics.py`; the server
+looks for it in this order: `LLAMA_METRICS_DASHBOARD` env path, `dashboard_html`
+in `config.json`, the installed copy next to `llama_metrics.py`, then this
+sibling project directory when running from the repository checkout.
+
+Open `http://192.168.1.104:8090/` in a browser after deployment.

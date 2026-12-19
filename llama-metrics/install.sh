@@ -119,6 +119,20 @@ install() {
     run cp "$PREFIX/llama_metrics.py" "$PREFIX/llama_metrics.py.bak.$(date +%Y%m%d-%H%M%S)"
   fi
   run cp "$SERVER_DIR/llama_metrics.py" "$PREFIX/llama_metrics.py"
+  local dash_src=""
+  if [[ -f "$SCRIPT_DIR/dashboard.html" ]]; then
+    dash_src="$SCRIPT_DIR/dashboard.html"
+  elif [[ -f "$SCRIPT_DIR/../llama-metrics-dashboard/dashboard.html" ]]; then
+    dash_src="$SCRIPT_DIR/../llama-metrics-dashboard/dashboard.html"
+  fi
+  if [[ -n "$dash_src" ]]; then
+    if [[ -f "$PREFIX/dashboard.html" ]] && ! cmp -s "$dash_src" "$PREFIX/dashboard.html"; then
+      run cp "$PREFIX/dashboard.html" "$PREFIX/dashboard.html.bak.$(date +%Y%m%d-%H%M%S)"
+    fi
+    run cp "$dash_src" "$PREFIX/dashboard.html"
+  else
+    warn "dashboard.html not found (expected ../llama-metrics-dashboard/dashboard.html)"
+  fi
   if [[ ! -f "$PREFIX/config.json" ]]; then
     run cp "$SERVER_DIR/config.json" "$PREFIX/config.json"
   fi
@@ -216,6 +230,10 @@ deploy() {
   rsync -az --delete -e "${rsync_e[0]}" \
     --exclude '__pycache__' --exclude '*.bak*' --exclude 'srv.pid' \
     "$SERVER_DIR/" "$target:$stage/server/"
+  local dash_src="$SCRIPT_DIR/../llama-metrics-dashboard/dashboard.html"
+  if [[ -f "$dash_src" ]]; then
+    rsync -az -e "${rsync_e[0]}" "$dash_src" "$target:$stage/dashboard.html"
+  fi
 
   log "Running 'install.sh install --system' on $HOST"
   local remote_cmd="cd $stage_abs && ./install.sh install --system --prefix /home/$DEPLOY_USER/llama-metrics"
@@ -239,6 +257,14 @@ deploy() {
 check() {
   log "Checking llama-metrics server on $HOST:$PORT"
   local fail=0
+  local root_code
+  root_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 "http://$HOST:$PORT/" || echo 000)"
+  if [[ "$root_code" == "200" ]]; then
+    ok "/ -> 200 (dashboard)"
+  else
+    warn "/ -> $root_code (dashboard)"
+    fail=1
+  fi
   for ep in health perf gpu sys stats; do
     local code
     code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 4 "http://$HOST:$PORT/$ep" || echo 000)"
