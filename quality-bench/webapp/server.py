@@ -694,8 +694,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"rows": rows})
             return self._send(200, {"reports": [r for r in store.report_data()
                                                 if r["run_name"] == run_name]})
-        if len(parts) == 4 and parts[3] == "questions":
-            bench = parts[2]
+        if len(parts) == 5 and parts[3] == "questions":
+            bench = parts[4]
             if bench not in store.BENCH_KEYS:
                 raise ValueError(f"unknown bench: {bench}")
             rows, total = store.question_rows(
@@ -706,8 +706,10 @@ class Handler(BaseHTTPRequestHandler):
         entry = store.run_detail(name)
         active = store.active_run()
         entry["active"] = bool(active and active["run_name"] == name)
-        if len(parts) == 4 and parts[3] == "answers":
-            bench = parts[2]
+        if len(parts) == 5 and parts[3] == "answers":
+            bench = parts[4]
+            if bench not in store.BENCH_KEYS:
+                raise ValueError(f"unknown bench: {bench}")
             run_dir = os.path.join(store.RUNS, name)
             if bench == "humaneval":
                 path = os.path.join(run_dir, "solutions.py")

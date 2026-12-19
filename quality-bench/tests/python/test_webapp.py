@@ -44,6 +44,36 @@ class StoreTests(unittest.TestCase):
         self.assertLessEqual(len(rows), 5)
         self.assertEqual(total, 200)
 
+    def test_humaneval_counts_entry_points_not_extra_helpers(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_he"
+        rd = os.path.join(store.RUNS, run)
+        os.makedirs(rd)
+        try:
+            # HumanEval/38 prompt includes a given helper before the target;
+            # a top-level helper def must not count as an extra answer
+            with open(os.path.join(rd, "solutions.py"), "w") as f:
+                f.write("def encode_cyclic(s):\n    pass\n\ndef decode_cyclic(s):\n    pass\n")
+            counts = store.answered_counts(run)
+            self.assertEqual(counts["humaneval"], 1)
+            rows, total = store.question_rows(run, "humaneval")
+            self.assertEqual(total, 30)
+            row38 = next(r for r in rows if r["id"] == "HumanEval/38")
+            self.assertEqual(row38["entry_point"], "decode_cyclic")
+            self.assertTrue(row38["answered"])
+            rows, _ = store.question_rows(run, "humaneval", only_missing=True)
+            self.assertEqual(len(rows), 29)
+            self.assertNotIn("HumanEval/38", [r["id"] for r in rows])
+            progress = store.run_progress(run)
+            self.assertLessEqual(progress["per_bench"]["humaneval"]["answered"], 30)
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_progress_snapshot_reads_the_run_dir(self):
         tmp = tempfile.mkdtemp()
         saved = store.RUNS, store.RESULTS, store.META
@@ -611,6 +641,24 @@ class HttpTests(unittest.TestCase):
         self.assertIsInstance(queue["items"], list)
         _, removed = self.post("/api/queue/remove", {"id": "nope"})
         self.assertFalse(removed["removed"])
+
+    def test_bench_questions_and_answers_endpoints(self):
+        run_name = next((n for n in store.known_runs()
+                         if os.path.isdir(os.path.join(store.RUNS, n))), None)
+        self.assertIsNotNone(run_name)
+        status, q = self.get(f"/api/runs/{run_name}/questions/mmlu")
+        self.assertEqual(status, 200)
+        self.assertEqual(q["bench"], "mmlu")
+        self.assertEqual(q["total"], 200)
+        self.assertIn("rows", q)
+        self.assertIn("prompt", q["rows"][0])
+        status, a = self.get(f"/api/runs/{run_name}/answers/mmlu")
+        self.assertEqual(status, 200)
+        self.assertIsInstance(a["content"], str)
+        status, he = self.get(f"/api/runs/{run_name}/questions/humaneval")
+        self.assertEqual(status, 200)
+        self.assertEqual(he["total"], 30)
+        self.assertLessEqual(sum(1 for r in he["rows"] if r["answered"]), 30)
 
     def test_queue_persists_on_the_backend_and_runs_the_batch(self):
         self.post("/api/queue/clear", {})

@@ -1,0 +1,18 @@
+{
+ "context_size": 150000,
+ "seed": 1234,
+ "model_file": "Swift-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S",
+ "params": {
+  "key": "qwen3.8-flash-swift15-abl-iq3_s",
+  "engine": "strata",
+  "ctx": 150000,
+  "kv": "int8",
+  "spec": "mtp",
+  "mtp": true,
+  "draft_tokens": 4,
+  "kv_resident": 20480,
+  "expert_cache": "auto",
+  "prefill": "auto"
+ },
+ "compactions": 0
+}

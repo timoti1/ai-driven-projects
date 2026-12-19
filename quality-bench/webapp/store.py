@@ -147,9 +147,20 @@ def answered_counts(run_name, run_dir=None):
             counts[key] = len(answers.get(key, {}) or {})
         elif key == "humaneval":
             path = os.path.join(run_dir, "solutions.py")
-            counts[key] = (sum(1 for line in open(path, encoding="utf-8")
-                               if line.startswith("def "))
-                           if os.path.exists(path) else 0)
+            text = ""
+            if os.path.exists(path):
+                with open(path, encoding="utf-8") as f:
+                    text = f.read()
+            truth = {str(t["id"]): t for t in _load_bench_file("truth", key)}
+            questions = _load_bench_file("questions", key)
+            count = 0
+            for item in questions:
+                qid = str(item.get("id"))
+                ep = (truth.get(qid) or {}).get("entry_point") \
+                    or _entry_point(item.get("prompt", ""))
+                if ep and re.search(rf"def {re.escape(ep)}\(", text):
+                    count += 1
+            counts[key] = min(count, len(questions))
         else:
             counts[key] = len(glob.glob(os.path.join(run_dir, key, "*.txt")))
     return counts
@@ -489,14 +500,18 @@ def question_rows(run_name, bench, limit=500, offset=0, only_missing=False):
     rows = []
     if bench == "humaneval":
         path = os.path.join(run_dir, "solutions.py")
-        text = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+        text = ""
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                text = f.read()
+        truth_map = {str(t["id"]): t for t in truth.values()}
         for item in questions:
-            match = re.search(r"def (\w+)\(", item.get("prompt", ""))
-            name = match.group(1) if match else ""
-            rows.append({"id": str(item["id"]), "entry_point": name,
-                         "answered": bool(name) and bool(
-                             re.search(rf"def {re.escape(name)}\(", text)),
-                         "answer": name, "truth": name})
+            qid = str(item["id"])
+            ep = (truth_map.get(qid) or {}).get("entry_point") \
+                or _entry_point(item.get("prompt", ""))
+            answered = bool(ep) and bool(re.search(rf"def {re.escape(ep)}\(", text))
+            rows.append({"id": qid, "entry_point": ep, "answered": answered,
+                         "answer": ep if answered else None, "truth": ep})
     elif bench in AGENT_BENCHES:
         for item in questions:
             task = item.get("sandbox", "")
@@ -528,6 +543,11 @@ def question_rows(run_name, bench, limit=500, offset=0, only_missing=False):
     if only_missing:
         rows = [r for r in rows if not r["answered"]]
     return rows[offset:offset + limit], len(rows)
+
+
+def _entry_point(prompt):
+    names = re.findall(r"^def (\w+)\(", prompt or "", re.M)
+    return names[-1] if names else ""
 
 
 def _prompt(item):

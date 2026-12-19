@@ -7,8 +7,8 @@ if bench == "humaneval":
     try:
         sol = open("/work/solutions.py").read()
         for q in qs:
-            m = re.search(r"def (\w+)\(", q["prompt"])
-            if m and re.search(rf"def {m.group(1)}\(", sol):
+            names = re.findall(r"^def (\w+)\(", q["prompt"], re.M)
+            if names and re.search(rf"def {names[-1]}\(", sol):
                 answered.add(str(q["id"]))
     except FileNotFoundError:
         pass
