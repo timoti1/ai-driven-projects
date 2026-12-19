@@ -1068,6 +1068,7 @@ async function resumeDiskRun() {
   const body = { model: snap.model, run_id: snap.run_id, resume: true,
     benches: snap.benches };
   if (snap.seed !== undefined && snap.seed !== '') body.seed = snap.seed;
+  if (snap.ctx !== undefined && snap.ctx !== '') body.ctx = snap.ctx;
   try {
     const job = await api('/api/runs', { method: 'POST', body: JSON.stringify(body) });
     resetDashRuns();
@@ -1143,6 +1144,7 @@ async function resumeRunByName(runName) {
     const body = { model: info.model, run_id: info.run_id, resume: true };
     if (info.benches) body.benches = info.benches;
     if (info.seed !== undefined && info.seed !== '') body.seed = info.seed;
+    if (info.ctx !== undefined && info.ctx !== '') body.ctx = info.ctx;
     const job = await api('/api/runs', { method: 'POST', body: JSON.stringify(body) });
     resetDashRuns();
     status(`resuming ${runName}`);
@@ -1399,7 +1401,7 @@ function dashboardHtml() {
 async function mountDashboard(baseRun, opts = {}) {
   const card = $('#dashboard-card');
   if (!card) return;
-  if (!state.dashFor || state.dashFor !== baseRun) {
+  if (!state.dash || state.dashFor !== baseRun) {
     state.dash = { kind: 'benchmarks', base: baseRun, selected: new Set([baseRun]),
       candidates: [], runs: {}, curves: {}, seq: 0 };
     state.dashFor = baseRun;

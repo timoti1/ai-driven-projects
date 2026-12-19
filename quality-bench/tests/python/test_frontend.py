@@ -47,7 +47,8 @@ class FrontendContractTests(unittest.TestCase):
                        "attachDiskRun", "startProgressPolling", "/progress",
                        "refreshDiskLog", "/log", "run-log", "live-resume", "resumeDiskRun",
                        "renderLiveMeta", "setLiveBench", "dashboard-card", "mountDashboard",
-                       "renderDashboard", "charts.js", "runName"):
+                       "renderDashboard", "charts.js", "runName",
+                       "!state.dash || state.dashFor !== baseRun"):
             self.assertIn(marker, self.js)
         for marker in ("dt-filter", "dt-footer", "dt-pages", "defaultColumns",
                        "autoFit", "applyWidths", "dt-measure", "dt-wrap"):

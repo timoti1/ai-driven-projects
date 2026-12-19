@@ -351,6 +351,7 @@ def resume_info(run_name):
         benches = benches.split(",")
     keys = [k for k in benches if k in BENCH_KEYS] or None
     return {"model": model, "run_id": run_id, "seed": manifest.get("seed", ""),
+            "ctx": manifest.get("context_size", ""),
             "benches": keys, "resumable": bool(model and run_id)}
 
 
@@ -375,6 +376,7 @@ def recent_partial_run(max_age_h=2.0):
     snap = progress_snapshot(best, info["benches"], active=False)
     snap.update({"model": info["model"], "run_id": info["run_id"],
                  "status": progress["status"], "seed": info["seed"],
+                 "ctx": info.get("ctx", ""),
                  "resume": info["resumable"], "scored": bool(read_results(best))})
     return snap
 

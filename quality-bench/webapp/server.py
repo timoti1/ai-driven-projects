@@ -91,6 +91,10 @@ class App:
             cmd = cmd[:3] + [run_id] + cmd[4:]
             suffix += 1
         used.add(run_name)
+        if req.get("resume") and req.get("ctx") in (None, ""):
+            saved_ctx = store.read_manifest(run_name).get("context_size")
+            if saved_ctx not in (None, ""):
+                req = {**req, "ctx": saved_ctx}
         env = self.run_env(req)
         order = env.get("BENCH_ORDER") or ""
         benches = [b for b in order.split(",") if b in store.BENCH_KEYS] if order \

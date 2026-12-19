@@ -288,6 +288,7 @@ models:
         try:
             with open(os.path.join(rd, "run_meta.json"), "w") as f:
                 json.dump({"model": "my-model", "seed": "1234",
+                           "context_size": "131072",
                            "benches": "gsm8k,mmlu"}, f)
             with open(os.path.join(rd, "answers.json"), "w") as f:
                 json.dump({"gsm8k": {"1": "1"}}, f)
@@ -295,6 +296,7 @@ models:
             self.assertEqual(info["model"], "my-model")
             self.assertEqual(info["run_id"], "20261216-010000")
             self.assertEqual(info["seed"], "1234")
+            self.assertEqual(info["ctx"], "131072")
             self.assertEqual(info["benches"], ["gsm8k", "mmlu"])
             self.assertTrue(info["resumable"])
             detail = store.run_detail(run)
