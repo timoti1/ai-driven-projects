@@ -51,8 +51,9 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:last-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:14px}
 .scroll{overflow:auto;max-height:460px}code{color:var(--acc)}
-.agg-inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--mut)}
-.agg-inline .v{font-size:15px}
+.agg-inline{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;margin-top:6px;font-size:13px;color:var(--mut)}
+.agg-inline .hist{width:72px;height:20px}
+.agg-inline .v{font-size:14px}
 </style></head><body>
 <header><h1>llama-metrics</h1><span class="mut">loaded:</span><span id="model" class="acc"></span><span id="source" class="mut"></span><span id="upd" class="mut"></span></header>
 <main>
@@ -152,7 +153,7 @@ async function tick(){
     <div class="card">
      <div class="metrics">
       <div class="metric-row"><div class="speedline"><span class="k">[TG]</span> ${gaugeHtml(tg.display,tg.session_max,speedCls)} <span class="big"><span class="${speedCls(tg.display)}">${fmt(tg.display)}</span> <small>tok/s</small></span> ${mtpText}</div>
-       <div class="agg-inline">${histHtml(tg,speedCls)}<span><span class="mut">n</span> <span class="v">${tg.n||0}</span></span><span><span class="mut">mean</span> <span class="v ${speedCls(tg.mu)}">${fmt(tg.mu)}</span></span><span><span class="mut">p95</span> <span class="v ${speedCls(tg.p95)}">${fmt(tg.p95)}</span></span><span><span class="mut">MTP</span> <span class="v ${mtpCls(st.mtp,st.mtp_valid)}">${st.mtp_valid?fmt(st.mtp)+'%':'-'}</span></span></div></div>
+       <div class="agg-inline">${histHtml(tg,speedCls)}<span><span class="mut">n</span> <span class="v">${tg.n||0}</span></span><span><span class="mut">mean</span> <span class="v ${speedCls(tg.mu)}">${fmt(tg.mu)}</span></span><span><span class="mut">p95</span> <span class="v ${speedCls(tg.p95)}">${fmt(tg.p95)}</span></span></div></div>
       <div class="metric-row"><div class="speedline"><span class="k">[PP]</span> ${gaugeHtml(pp.display,pp.session_max,ppCls,100)} <span class="big"><span class="${ppCls(pp.display)}">${fmt(pp.display)}</span> <small>tok/s</small></span> ${ppProgLabel}</div>
        <div class="agg-inline">${histHtml(pp,ppCls)}<span><span class="mut">n</span> <span class="v">${pp.n||0}</span></span><span><span class="mut">mean</span> <span class="v ${ppCls(pp.mu)}">${fmt(pp.mu)}</span></span><span><span class="mut">p95</span> <span class="v ${ppCls(pp.p95)}">${fmt(pp.p95)}</span></span></div></div>
      </div>
