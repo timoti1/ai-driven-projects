@@ -53,8 +53,8 @@ DISCOVER_S             = float(_CONFIG.get("discover_s", 5.0))                # 
 STREAM_READ_TIMEOUT_S  = float(_CONFIG.get("stream_read_timeout_s", 30.0))    # idle SSE read timeout before reconnect
 STREAM_FORCE_RECONNECT_S = float(_CONFIG.get("stream_force_reconnect_s", 120.0))  # hard reconnect cycle; replays are deduped
 
-FRESH_RT_MS       = 10_000  # live gen/pp rate validity window
-FRESH_PROGRESS_MS = 15_000  # prefill progress/ETA validity window
+FRESH_RT_MS       = 5_000   # live gen/pp rate validity window (no stale plateau)
+FRESH_PROGRESS_MS = 5_000   # prefill progress/ETA validity window
 FRESH_FINAL_MS    = 60_000  # per-request finals hold window
 FRESH_MTP_MS      = 120_000 # draft-acceptance hold window
 
@@ -815,7 +815,7 @@ def new_model_state():
         "tg_seq": 0, "tg_samples": deque(maxlen=500),
         "pp_seq": 0, "pp_samples": deque(maxlen=500),
         "last_activity": 0, "strata_pp_prev": None, "model_id": None,
-        "llama_task": None,
+        "llama_task": None, "llama_tasks": {}, "llama_active": set(),
     }
 
 
@@ -917,14 +917,18 @@ def _llama_task(js, line, now, new=False):
     if not m:
         return None
     tid = int(m.group(1))
-    cur = js.get("llama_task")
-    if new or cur is None or cur.get("task") != tid:
+    tasks = js.setdefault("llama_tasks", {})
+    cur = tasks.get(tid)
+    if new or cur is None:
         cur = {
-            "task": tid, "ts": now,
+            "task": tid, "ts": now, "last_seen": now,
             "pp_tokens": 0, "pp_tps": 0.0, "tg_tokens": 0, "tg_tps": 0.0,
             "mtp": 0.0, "finish": "stop",
         }
-        js["llama_task"] = cur
+        tasks[tid] = cur
+    cur["last_seen"] = now
+    js.setdefault("llama_active", set()).add(tid)
+    js["llama_task"] = cur
     return cur
 
 
@@ -933,8 +937,10 @@ def _finish_llama_task(js, line):
     if not m:
         return
     tid = int(m.group(1))
-    cur = js.get("llama_task")
-    if cur is None or cur.get("task") != tid:
+    tasks = js.setdefault("llama_tasks", {})
+    cur = tasks.pop(tid, None)
+    js.setdefault("llama_active", set()).discard(tid)
+    if cur is None:
         return
     cur["finish"] = "truncated" if int(m.group(2)) else "stop"
     rec = {
@@ -945,7 +951,8 @@ def _finish_llama_task(js, line):
     }
     with _lock:
         _request_log.append(rec)
-    js["llama_task"] = None
+    if js.get("llama_task") is cur:
+        js["llama_task"] = None
 
 
 def parse_line(line, js):
@@ -1004,8 +1011,11 @@ def parse_line(line, js):
     if "prompt eval time" in line:
         m = RE_PROMPT_EVAL.search(line)
         if m:
-            js["pp_final"] = float(m.group(1)); js["pp_final_at"] = now
-            _sample_pp(js, js["pp_final"])
+            v = float(m.group(1))
+            js["pp"] = v; js["pp_at"] = now
+            js["pp_final"] = v; js["pp_final_at"] = now
+            js["pp_progress"] = 1.0; js["pp_progress_at"] = now; js["pp_eta"] = None
+            _sample_pp(js, v)
             js["last_activity"] = now
             js["pp_hist"] = []
             md = RE_PROMPT_EVAL_DETAIL.search(line)
@@ -1450,15 +1460,23 @@ def merge_perf():
         if js is None:
             continue
         gpu_idx, gpu_via = _model_gpu_info(info["port"], info.get("description"))
-        # Phase gating: show a phase only while its own log lines are the newest,
-        # so a lingering previous-phase value never masks the current one.
-        gen = round(js["gen"], 2) if now - js["gen_at"] < FRESH_RT_MS and js["gen_at"] >= js["pp_at"] else 0.0
-        pp = round(js["pp"], 2) if now - js["pp_at"] < FRESH_RT_MS and js["pp_at"] >= js["gen_at"] else 0.0
-        prog_fresh = now - js["pp_progress_at"] < FRESH_PROGRESS_MS
+        # One phase at a time unless several slots/requests are active on this
+        # model+GPU: with concurrency, PP and TG may legitimately overlap.
+        gen_fresh = now - js["gen_at"] < FRESH_RT_MS and js["gen"] > 0
+        pp_fresh = now - js["pp_at"] < FRESH_RT_MS and js["pp"] > 0
+        concurrent = len(js.get("llama_active") or ()) > 1
+        if concurrent:
+            gen = round(js["gen"], 2) if gen_fresh else 0.0
+            pp = round(js["pp"], 2) if pp_fresh else 0.0
+        else:
+            gen = round(js["gen"], 2) if gen_fresh and js["gen_at"] >= js["pp_at"] else 0.0
+            pp = round(js["pp"], 2) if pp_fresh and js["pp_at"] > js["gen_at"] else 0.0
+        prog_fresh = pp > 0 and now - js["pp_progress_at"] < FRESH_PROGRESS_MS
         finals_ok = now - max(js["gen_final_at"], js["pp_final_at"]) < FRESH_FINAL_MS
         mtp_ok = js["mtp_valid"] and now - js["mtp_at"] < FRESH_MTP_MS
         entry = {
-            "active": gen > 0 or pp > 0 or prog_fresh,
+            "active": gen > 0 or pp > 0,
+            "concurrent": concurrent,
             "gen": gen, "gen_at": js["gen_at"], "gen_raw": round(js["gen"], 2),
             "pp": pp, "pp_at": js["pp_at"], "pp_raw": round(js["pp"], 2),
             "pp_progress": js["pp_progress"] if prog_fresh else 0.0,
@@ -1647,11 +1665,9 @@ def build_stats():
             r = rt.get(str(idx)) or rt.get(idx) or {}
             s = _sessions.get(idx)
             gen_at, pp_at = r.get("gen_at", 0), r.get("pp_at", 0)
-            # Display hold: a phase value lingers ~20 s after its last engine line.
-            gen_disp = r.get("gen_raw", 0.0) if now - gen_at < 20000 else 0.0
-            pp_disp = 0.0
-            if r.get("pp_raw", 0.0) > 0 and now - pp_at < 20000 and pp_at >= gen_at:
-                pp_disp = r["pp_raw"]
+            # Mutual-exclusive live phase, max 5 s hold; no stale plateau on charts.
+            gen_disp = r.get("gen", 0.0) if now - gen_at < FRESH_RT_MS else 0.0
+            pp_disp = r.get("pp", 0.0) if now - pp_at < FRESH_RT_MS else 0.0
             # 9 bins: TG 0..90+, PP 0..900+ tok/s, the top bin collects the tail.
             tg_s = _agg(s["tg"], 10) if s else _agg(deque(), 10)
             pp_s = _agg(s["pp"], 100) if s else _agg(deque(), 100)
@@ -1672,10 +1688,8 @@ def build_stats():
         for mid, r in (perf.get("realtime_by_cpu") or {}).items():
             s = _sessions.get(("cpu", mid))
             gen_at, pp_at = r.get("gen_at", 0), r.get("pp_at", 0)
-            gen_disp = r.get("gen_raw", 0.0) if now - gen_at < 20000 else 0.0
-            pp_disp = 0.0
-            if r.get("pp_raw", 0.0) > 0 and now - pp_at < 20000 and pp_at >= gen_at:
-                pp_disp = r["pp_raw"]
+            gen_disp = r.get("gen", 0.0) if now - gen_at < FRESH_RT_MS else 0.0
+            pp_disp = r.get("pp", 0.0) if now - pp_at < FRESH_RT_MS else 0.0
             tg_s = _agg(s["tg"], 10) if s else _agg(deque(), 10)
             pp_s = _agg(s["pp"], 100) if s else _agg(deque(), 100)
             cpus.append({
