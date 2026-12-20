@@ -53,6 +53,7 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:l
 .scroll{overflow:auto;max-height:460px}code{color:var(--acc)}
 .agg-card{padding:14px}
 .agg-group{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.agg-group:first-child{margin-top:0;padding-top:0;border-top:0}
 .agg-title{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
 .agg-body{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .agg-stats{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
@@ -154,7 +155,7 @@ async function tick(){
      <div class="chart-box"><canvas id="chart-${i}"></canvas></div>
      <div class="chart-times"><span>-30 s</span><span>-15 s</span><span>now</span></div>
     </div>
-    <div class="card"><h2>${alias}</h2><div class="acc" style="margin-bottom:8px;word-break:break-all">${st.model||'not loaded'}</div>
+    <div class="card">
      <div class="metrics">
       <div class="metric-row"><div class="speedline"><span class="k">[TG]</span> ${gaugeHtml(tg.display,tg.session_max,speedCls)} <span class="big"><span class="${speedCls(tg.display)}">${fmt(tg.display)}</span> <small>tok/s</small></span> ${mtpText}</div></div>
       <div class="metric-row"><div class="speedline"><span class="k">[PP]</span> ${gaugeHtml(pp.display,pp.session_max,ppCls,100)} <span class="big"><span class="${ppCls(pp.display)}">${fmt(pp.display)}</span> <small>tok/s</small></span> ${ppProgLabel}</div></div>
@@ -163,7 +164,6 @@ async function tick(){
     </div>
    </div>`;
    ag+=`<div class="card agg-card">
-    <div class="chart-head"><h2>${alias}</h2><span class="acc chart-model">${st.model||'-'}</span></div>
     <div class="agg-group"><div class="agg-title">Token generation</div>
      <div class="agg-body">${histHtml(tg,speedCls)}
       <div class="agg-stats"><span><span class="mut">n</span> <span class="v">${tg.n||0}</span></span>
@@ -192,7 +192,7 @@ async function tick(){
      <div class="chart-box"><canvas id="chart-sys"></canvas></div>
      <div class="chart-times"><span>-30 s</span><span>-15 s</span><span>now</span></div>
     </div>
-    <div class="card"><h2>System</h2>
+    <div class="card">
      <div class="big"><span class="${bandCls(sys.cpu||0,50,80)}">${fmt(sys.cpu,0)}%</span> <small>CPU</small></div>
      <div class="mut" style="margin-top:8px"><span class="k">RAM</span> <span class="v ${bandCls(ramPct,50,80)}">${fmt((sys.ram_used||0)/1073741824)} / ${fmt((sys.ram_total||0)/1073741824)} GiB</span> · <span class="k">CPU temp</span> <span class="v ${bandCls(sys.cpu_temp||0,60,80)}">${fmt(sys.cpu_temp)}°C</span> · <span class="k">power</span> <span class="v ${bandCls(sys.cpu_power||0,100,200)}">${fmt(sys.cpu_power)}W</span></div>
     </div>
