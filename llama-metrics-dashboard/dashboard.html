@@ -7,9 +7,10 @@
 header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
 h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;container-type:inline-size}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(max-width:900px){.chart-grid{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.lane{display:flex;flex-direction:column;gap:12px;min-width:0}
 .chart-card{padding:12px 14px}
 .chart-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
 .chart-head h2{margin:0}
@@ -17,7 +18,7 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 .chart-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:4px 0 8px;color:var(--mut)}
 .chart-legend b{font-size:16px;font-variant-numeric:tabular-nums;color:var(--fg)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
-.dot.tg{background:var(--ok)}.dot.pp{background:var(--acc)}
+.dot.tg{background:var(--ok)}.dot.pp{background:var(--acc)}.dot.cpu{background:var(--warn)}.dot.ram{background:var(--acc)}
 .chart-box{position:relative;height:150px;background:#0d1117;border:1px solid var(--line);border-radius:6px;overflow:hidden}
 .chart-box canvas{display:block;width:100%;height:100%}
 .chart-times{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--mut)}
@@ -56,7 +57,6 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:l
 </style></head><body>
 <header><h1>llama-metrics</h1><span class="mut">loaded:</span><span id="model" class="acc"></span><span id="source" class="mut"></span><span id="upd" class="mut"></span></header>
 <main>
-<section><div class="chart-grid" id="charts"></div></section>
 <section><div class="grid" id="gpus"></div></section>
 <section class="card"><h2>Session aggregates</h2><div class="scroll"><table id="stats"><thead><tr><th>GPU</th><th class="grp-end">Model</th><th class="histhead grp-start">TG hist</th><th>TG n</th><th>TG mean</th><th>TG p95</th><th class="grp-end">MTP %</th><th class="histhead grp-start">PP hist</th><th>PP n</th><th>PP mean</th><th>PP p95</th></tr></thead><tbody></tbody></table></div></section>
 <section class="card"><h2>Recent requests</h2><div class="scroll"><table id="reqs"><thead><tr><th>Time</th><th>Model</th><th>#</th><th>PP tok</th><th>PP tok/s</th><th>TG tok</th><th>TG tok/s</th><th>VRAM hit %</th><th>MTP %</th><th>Finish</th></tr></thead><tbody></tbody></table></div></section>
@@ -73,56 +73,43 @@ const mtpCls=(v,ok)=>ok&&v>0?perfCls(v,50,75):'mut';
 const hitCls=v=>v==null?'mut':perfCls(v,50,80);
 function ago(ts){if(!ts)return '';const s=Math.max(0,(Date.now()-ts)/1000);return s<1?'now':s<60?Math.round(s)+'s ago':Math.round(s/60)+'m ago'}
 async function get(p){const r=await fetch(p,{cache:'no-store'});return r.ok?r.json():null}
-const CHART_N=30, chartHist=new Map(), CHART_TG='#3fb950', CHART_PP='#58a6ff';
-let chartKey='';
+const CHART_N=30, chartHist=new Map(), sysHist={cpu:Array(CHART_N).fill(0),ram:Array(CHART_N).fill(0)};
+const CHART_TG='#3fb950', CHART_PP='#58a6ff', CHART_CPU='#d29922', CHART_RAM='#58a6ff';
+function pushVals(arr,v){arr.push(Math.max(0,Number(v)||0));if(arr.length>CHART_N)arr.shift()}
 function chartState(i,tg,pp){
  let h=chartHist.get(i);
  if(!h){h={tg:Array(CHART_N).fill(0),pp:Array(CHART_N).fill(0)};chartHist.set(i,h)}
- h.tg.push(Math.max(0,Number(tg)||0)); if(h.tg.length>CHART_N)h.tg.shift();
- h.pp.push(Math.max(0,Number(pp)||0)); if(h.pp.length>CHART_N)h.pp.shift();
+ pushVals(h.tg,tg);pushVals(h.pp,pp);
 }
-function drawLine(ctx,W,H,vals,color,fill){
- const top=Math.max(...vals,1), padT=8, padB=6, padL=4, padR=4, w=W-padL-padR, h=H-padT-padB;
- const pts=vals.map((v,i)=>[padL+(i/(vals.length-1))*w, padT+h-(Math.min(1,v/top)*h)]);
- ctx.beginPath(); ctx.moveTo(pts[0][0],padT+h); pts.forEach(q=>ctx.lineTo(q[0],q[1])); ctx.lineTo(pts[pts.length-1][0],padT+h); ctx.closePath();
- ctx.fillStyle=fill; ctx.fill();
- ctx.beginPath(); pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); ctx.strokeStyle=color; ctx.lineWidth=2; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke();
- const last=pts[pts.length-1]; ctx.beginPath(); ctx.arc(last[0],last[1],2.5,0,Math.PI*2); ctx.fillStyle=color; ctx.fill();
+function sysState(cpu,ram){pushVals(sysHist.cpu,cpu);pushVals(sysHist.ram,ram)}
+function drawLine(ctx,W,H,vals,color,fill,maxScale){
+ const top=maxScale||Math.max(...vals,1),padT=8,padB=6,padL=4,padR=4,w=W-padL-padR,h=H-padT-padB;
+ const pts=vals.map((v,i)=>[padL+(i/(vals.length-1))*w,padT+h-(Math.min(1,v/top)*h)]);
+ ctx.beginPath();ctx.moveTo(pts[0][0],padT+h);pts.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.lineTo(pts[pts.length-1][0],padT+h);ctx.closePath();
+ ctx.fillStyle=fill;ctx.fill();
+ ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+ const last=pts[pts.length-1];ctx.beginPath();ctx.arc(last[0],last[1],2.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
 }
-function paintChart(canvas,h){
- const box=canvas.parentElement, rect=box.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
- const W=Math.max(120,Math.round(rect.width)), H=Math.max(80,Math.round(rect.height));
+function canvasSetup(canvas){
+ const box=canvas.parentElement,rect=box.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ const W=Math.max(120,Math.round(rect.width)),H=Math.max(80,Math.round(rect.height));
  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
- const ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,W,H);
- ctx.strokeStyle='#2a3342'; ctx.lineWidth=1; ctx.beginPath();
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle='#2a3342';ctx.lineWidth=1;ctx.beginPath();
  for(let j=1;j<4;j++){const y=8+(H-14)*(j/4);ctx.moveTo(4,y);ctx.lineTo(W-4,y)}
  for(let s=0;s<=6;s++){const x=4+(W-8)*(s/6);ctx.moveTo(x,6);ctx.lineTo(x,H-6)}
  ctx.stroke();
+ return {ctx,W,H};
+}
+function paintGpuChart(canvas,h){
+ const {ctx,W,H}=canvasSetup(canvas);
  drawLine(ctx,W,H,h.pp,CHART_PP,'rgba(88,166,255,.12)');
  drawLine(ctx,W,H,h.tg,CHART_TG,'rgba(63,185,80,.14)');
 }
-function renderCharts(gs,ss){
- const items=gs.map((g,i)=>{const st=ss.find(x=>x.gpu===i)||ss[i]||{};return {g,i,st}});
- const key=items.map(x=>`${x.g.alias||x.g.name||x.i}|${x.st.model||''}`).join('##');
- if(key!==chartKey){
-  chartKey=key;
-  $('charts').innerHTML=items.map(({g,i,st})=>`<div class="card chart-card">
-   <div class="chart-head"><h2>${g.alias||g.name||('GPU '+i)}</h2><span class="acc chart-model">${st.model||'not loaded'}</span></div>
-   <div class="chart-legend"><span><i class="dot tg"></i>TG <b id="ctg-${i}">0.0</b> tok/s <span class="mut">peak <span id="ctgm-${i}">-</span></span></span>
-    <span><i class="dot pp"></i>PP <b id="cpp-${i}">0.0</b> tok/s <span class="mut">peak <span id="cppm-${i}">-</span></span></span></div>
-   <div class="chart-box"><canvas id="chart-${i}"></canvas></div>
-   <div class="chart-times"><span>-30 s</span><span>-15 s</span><span>now</span></div></div>`).join('');
- }
- items.forEach(({i,st})=>{
-  const tg=st.tg||{display:0}, pp=st.pp||{display:0};
-  const h=chartHist.get(i)||{tg:Array(CHART_N).fill(0),pp:Array(CHART_N).fill(0)};
-  const ctg=$(`ctg-${i}`),cpp=$(`cpp-${i}`),ctgm=$(`ctgm-${i}`),cppm=$(`cppm-${i}`),cv=$(`chart-${i}`);
-  if(ctg)ctg.textContent=fmt(tg.display||0);
-  if(cpp)cpp.textContent=fmt(pp.display||0);
-  if(ctgm)ctgm.textContent=fmt(Math.max(...h.tg));
-  if(cppm)cppm.textContent=fmt(Math.max(...h.pp));
-  if(cv)paintChart(cv,h);
- });
+function paintSysChart(canvas,h){
+ const {ctx,W,H}=canvasSetup(canvas);
+ drawLine(ctx,W,H,h.ram,CHART_RAM,'rgba(88,166,255,.12)',100);
+ drawLine(ctx,W,H,h.cpu,CHART_CPU,'rgba(210,153,34,.14)',100);
 }
 function gaugeHtml(tps,sessionMax,clsFn,floor=GAUGE_FLOOR){
  const scale=Math.max(sessionMax||0,floor),frac=scale>0?Math.min(1,Math.max(0,tps/scale)):0;
@@ -142,33 +129,73 @@ function histHtml(agg,clsFn){
  }).join('');
  return `<span class="histwrap"><span class="hist">${bars}</span><span class="mut">${right}</span></span>`;
 }
-function statsHtml(agg,clsFn){
- let out=`<span class="mut">n ${agg.n||0}</span>`;
- if(agg.mu>0)out+=` <span class="mut">μ</span> <span class="v ${clsFn(agg.mu)}">${fmtPi(agg.mu)}</span>`;
- if(agg.p95>0&&fmtPi(agg.p95)!==fmtPi(agg.mu))out+=` <span class="mut">p95</span> <span class="v ${clsFn(agg.p95)}">${fmtPi(agg.p95)}</span>`;
- return out;
-}
 async function tick(){
  const [perf,stats,gpu,sys,req]=await Promise.all([get('/perf'),get('/stats'),get('/gpu'),get('/sys'),get('/requests')]);
  if(perf){const loaded=[...new Set((perf.instances||[]).map(x=>x.model).filter(Boolean))];
   $('model').textContent=loaded.length?loaded.join(' · '):(perf.model||'-');
   $('source').textContent=perf.source?'source '+perf.source:'';$('upd').textContent='updated '+ago(perf.updated_at)}
- if(gpu&&stats){const gs=gpu.gpus||[],ss=stats.gpus||[];let h='',rows='';
-  gs.forEach((g,i)=>{const st=ss.find(x=>x.gpu===i)||ss[i]||{},tg=st.tg||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1},pp=st.pp||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1,progress:0,eta_s:null};
+ if(gpu&&stats){
+  const gs=gpu.gpus||[],ss=stats.gpus||[];let h='',rows='';
+  gs.forEach((g,i)=>{
+   const st=ss.find(x=>x.gpu===i)||ss[i]||{},tg=st.tg||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1},pp=st.pp||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1,progress:0,eta_s:null};
    chartState(i,tg.display||0,pp.display||0);
    const vp=(g.vram_used/1073741824).toFixed(1)+' / '+(g.vram_total/1073741824).toFixed(1)+' GiB',vramPct=g.vram_total>0?100*g.vram_used/g.vram_total:0;
    const mtpText=(tg.display>0&&st.mtp_valid&&st.mtp>0)?`<span class="mtpline"><span class="mut">MTP</span> <span class="v ${mtpCls(st.mtp,st.mtp_valid)}">${fmt(st.mtp)}%</span></span>`:'';
    let ppProgLabel='';if(pp.progress>0&&(pp.progress<1||pp.display>0)){const inner=`${Math.round(pp.progress*100)}%${pp.eta_s!=null?`, ETA ${Math.round(pp.eta_s)} s`:''}`;ppProgLabel=`<span class="mut">(${inner})</span>`}
-   h+=`<div class="card"><h2>${g.alias||g.name||('GPU '+i)}</h2><div class="acc" style="margin-bottom:8px;word-break:break-all">${st.model||'not loaded'}</div>
-    <div class="metrics">
-    <div class="metric-row"><div class="speedline"><span class="k">[TG]</span> ${gaugeHtml(tg.display,tg.session_max,speedCls)} <span class="big"><span class="${speedCls(tg.display)}">${fmt(tg.display)}</span> <small>tok/s</small></span> ${mtpText}</div></div>
-    <div class="metric-row"><div class="speedline"><span class="k">[PP]</span> ${gaugeHtml(pp.display,pp.session_max,ppCls,100)} <span class="big"><span class="${ppCls(pp.display)}">${fmt(pp.display)}</span> <small>tok/s</small></span> ${ppProgLabel}</div></div>
+   const alias=g.alias||g.name||('GPU '+i);
+   h+=`<div class="lane" data-gpu="${i}">
+    <div class="card chart-card">
+     <div class="chart-head"><h2>${alias}</h2><span class="acc chart-model">${st.model||'not loaded'}</span></div>
+     <div class="chart-legend"><span><i class="dot tg"></i>TG <b id="ctg-${i}">0.0</b> tok/s <span class="mut">peak <span id="ctgm-${i}">-</span></span></span>
+      <span><i class="dot pp"></i>PP <b id="cpp-${i}">0.0</b> tok/s <span class="mut">peak <span id="cppm-${i}">-</span></span></span></div>
+     <div class="chart-box"><canvas id="chart-${i}"></canvas></div>
+     <div class="chart-times"><span>-30 s</span><span>-15 s</span><span>now</span></div>
     </div>
-    <div class="hw mut"><span class="k">util</span> <span class="v ${bandCls(g.util||0,50,80)}">${fmt(g.util,0)}%</span> · <span class="k">temp</span> <span class="v ${bandCls(g.temp||0,60,80)}">${fmt(g.temp,0)}°C</span> (hot <span class="v ${bandCls(g.temp_hotspot||g.temp_max||0,60,80)}">${fmt(g.temp_hotspot||g.temp_max||0,0)}°C</span>) · <span class="k">VRAM</span> <span class="v ${bandCls(vramPct,50,80)}">${vp}</span> · <span class="k">power</span> <span class="v ${bandCls(g.power||0,100,200)}">${fmt(g.power,0)}W</span> · <span class="k">fan</span> <span class="v ${bandCls(g.fan||0,50,80)}">${fmt(g.fan,0)}%</span></div></div>`;
-   rows+=`<tr><td>${g.alias||g.name||i}</td><td class="grp-end">${st.model||'-'}</td><td class="histcell grp-start">${histHtml(tg,speedCls)}</td><td class="num">${tg.n||0}</td><td class="num ${speedCls(tg.mu)}">${fmt(tg.mu)}</td><td class="num ${speedCls(tg.p95)}">${fmt(tg.p95)}</td><td class="num grp-end ${mtpCls(st.mtp,st.mtp_valid)}">${st.mtp_valid?fmt(st.mtp):'-'}</td><td class="histcell grp-start">${histHtml(pp,ppCls)}</td><td class="num">${pp.n||0}</td><td class="num ${ppCls(pp.mu)}">${fmt(pp.mu)}</td><td class="num ${ppCls(pp.p95)}">${fmt(pp.p95)}</td></tr>`});
+    <div class="card"><h2>${alias}</h2><div class="acc" style="margin-bottom:8px;word-break:break-all">${st.model||'not loaded'}</div>
+     <div class="metrics">
+      <div class="metric-row"><div class="speedline"><span class="k">[TG]</span> ${gaugeHtml(tg.display,tg.session_max,speedCls)} <span class="big"><span class="${speedCls(tg.display)}">${fmt(tg.display)}</span> <small>tok/s</small></span> ${mtpText}</div></div>
+      <div class="metric-row"><div class="speedline"><span class="k">[PP]</span> ${gaugeHtml(pp.display,pp.session_max,ppCls,100)} <span class="big"><span class="${ppCls(pp.display)}">${fmt(pp.display)}</span> <small>tok/s</small></span> ${ppProgLabel}</div></div>
+     </div>
+     <div class="hw mut"><span class="k">util</span> <span class="v ${bandCls(g.util||0,50,80)}">${fmt(g.util,0)}%</span> · <span class="k">temp</span> <span class="v ${bandCls(g.temp||0,60,80)}">${fmt(g.temp,0)}°C</span> (hot <span class="v ${bandCls(g.temp_hotspot||g.temp_max||0,60,80)}">${fmt(g.temp_hotspot||g.temp_max||0,0)}°C</span>) · <span class="k">VRAM</span> <span class="v ${bandCls(vramPct,50,80)}">${vp}</span> · <span class="k">power</span> <span class="v ${bandCls(g.power||0,100,200)}">${fmt(g.power,0)}W</span> · <span class="k">fan</span> <span class="v ${bandCls(g.fan||0,50,80)}">${fmt(g.fan,0)}%</span></div>
+    </div>
+   </div>`;
+   rows+=`<tr><td>${alias}</td><td class="grp-end">${st.model||'-'}</td><td class="histcell grp-start">${histHtml(tg,speedCls)}</td><td class="num">${tg.n||0}</td><td class="num ${speedCls(tg.mu)}">${fmt(tg.mu)}</td><td class="num ${speedCls(tg.p95)}">${fmt(tg.p95)}</td><td class="num grp-end ${mtpCls(st.mtp,st.mtp_valid)}">${st.mtp_valid?fmt(st.mtp):'-'}</td><td class="histcell grp-start">${histHtml(pp,ppCls)}</td><td class="num">${pp.n||0}</td><td class="num ${ppCls(pp.mu)}">${fmt(pp.mu)}</td><td class="num ${ppCls(pp.p95)}">${fmt(pp.p95)}</td></tr>`;
+  });
+  if(sys){
+   const ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;
+   sysState(sys.cpu||0,ramPct);
+   h+=`<div class="lane" data-lane="sys">
+    <div class="card chart-card">
+     <div class="chart-head"><h2>System</h2><span class="chart-model mut">CPU &amp; RAM · last 30 s</span></div>
+     <div class="chart-legend"><span><i class="dot cpu"></i>CPU <b id="ccpu">0.0</b>% <span class="mut">peak <span id="ccpum">-</span></span></span>
+      <span><i class="dot ram"></i>RAM <b id="cram">0.0</b>% <span class="mut">peak <span id="cramm">-</span></span></span></div>
+     <div class="chart-box"><canvas id="chart-sys"></canvas></div>
+     <div class="chart-times"><span>-30 s</span><span>-15 s</span><span>now</span></div>
+    </div>
+    <div class="card"><h2>System</h2>
+     <div class="big"><span class="${bandCls(sys.cpu||0,50,80)}">${fmt(sys.cpu,0)}%</span> <small>CPU</small></div>
+     <div class="mut" style="margin-top:8px"><span class="k">RAM</span> <span class="v ${bandCls(ramPct,50,80)}">${fmt((sys.ram_used||0)/1073741824)} / ${fmt((sys.ram_total||0)/1073741824)} GiB</span> · <span class="k">CPU temp</span> <span class="v ${bandCls(sys.cpu_temp||0,60,80)}">${fmt(sys.cpu_temp)}°C</span> · <span class="k">power</span> <span class="v ${bandCls(sys.cpu_power||0,100,200)}">${fmt(sys.cpu_power)}W</span></div>
+    </div>
+   </div>`;
+  }
   $('gpus').innerHTML=h;$('stats').querySelector('tbody').innerHTML=rows;
-  renderCharts(gs,ss);
-  if(sys){const ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;const cpuCard=document.createElement('div');cpuCard.className='card';cpuCard.innerHTML=`<h2>System</h2><div class="big"><span class="${bandCls(sys.cpu||0,50,80)}">${fmt(sys.cpu,0)}%</span> <small>CPU</small></div><div class="mut" style="margin-top:8px"><span class="k">RAM</span> <span class="v ${bandCls(ramPct,50,80)}">${fmt((sys.ram_used||0)/1073741824)} / ${fmt((sys.ram_total||0)/1073741824)} GiB</span> · <span class="k">CPU temp</span> <span class="v ${bandCls(sys.cpu_temp||0,60,80)}">${fmt(sys.cpu_temp)}°C</span> · <span class="k">power</span> <span class="v ${bandCls(sys.cpu_power||0,100,200)}">${fmt(sys.cpu_power)}W</span></div>`;$('gpus').appendChild(cpuCard)}
+  gs.forEach((g,i)=>{const hist=chartHist.get(i)||{tg:Array(CHART_N).fill(0),pp:Array(CHART_N).fill(0)};
+   const ctg=$(`ctg-${i}`),cpp=$(`cpp-${i}`),ctgm=$(`ctgm-${i}`),cppm=$(`cppm-${i}`),cv=$(`chart-${i}`);
+   const st=ss.find(x=>x.gpu===i)||ss[i]||{},tg=st.tg||{display:0},pp=st.pp||{display:0};
+   if(ctg)ctg.textContent=fmt(tg.display||0);
+   if(cpp)cpp.textContent=fmt(pp.display||0);
+   if(ctgm)ctgm.textContent=fmt(Math.max(...hist.tg));
+   if(cppm)cppm.textContent=fmt(Math.max(...hist.pp));
+   if(cv)paintGpuChart(cv,hist);
+  });
+  if(sys){
+   const cpu=sys.cpu||0,ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;
+   if($('ccpu'))$('ccpu').textContent=fmt(cpu);
+   if($('cram'))$('cram').textContent=fmt(ramPct);
+   if($('ccpum'))$('ccpum').textContent=fmt(Math.max(...sysHist.cpu));
+   if($('cramm'))$('cramm').textContent=fmt(Math.max(...sysHist.ram));
+   const cv=$('chart-sys');if(cv)paintSysChart(cv,sysHist);
+  }
  }
  if(req){const rows=(req.requests||[]).slice().reverse().map(x=>`<tr><td>${new Date(x.ts).toLocaleTimeString()}</td><td>${x.model||''}</td><td class="num">${x.req}</td><td class="num">${x.pp_tokens}</td><td class="num ${ppCls(x.pp_tps)}">${fmt(x.pp_tps)}</td><td class="num">${x.tg_tokens}</td><td class="num ${speedCls(x.tg_tps)}">${fmt(x.tg_tps)}</td><td class="num ${hitCls(x.hit)}">${x.hit==null?'—':fmt(x.hit)}</td><td class="num ${x.mtp==null?'mut':mtpCls(x.mtp,true)}">${x.mtp==null?'—':fmt(x.mtp)}</td><td>${x.finish||''}</td></tr>`).join('');$('reqs').querySelector('tbody').innerHTML=rows||'<tr><td colspan="10" class="mut">No requests recorded yet</td></tr>'}
 }

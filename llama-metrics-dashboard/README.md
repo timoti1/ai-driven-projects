@@ -7,8 +7,9 @@ session aggregates and the recent request log.
 The page is a single self-contained HTML file served by `llama_metrics.py` at
 `http://<server>:8090/`. It has no build step, no npm dependencies and no
 external network requests; it polls the server's JSON endpoints once per
-second. The top of the page shows two scrolling 30-second charts (one per GPU)
-for token generation and prompt-processing speed.
+second. The page is laid out in lanes: each GPU lane has a scrolling 30-second
+token-generation/prompt-processing chart above its metrics card, and the System
+lane has a matching 30-second CPU/RAM chart above the system metrics.
 
 ## Layout
 
