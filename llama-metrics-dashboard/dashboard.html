@@ -38,6 +38,7 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 }
 .speedline{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-width:0}
 .speedline .k,.speedline .big,.mtpline{flex:0 0 auto;white-space:nowrap}
+.speedline .mtpline{margin-left:auto;padding-left:8px}
 .speedline .big{font-size:27px}
 .histline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:15px}
 .gauge{position:relative;display:inline-block;width:96px;height:18px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#0d1117;vertical-align:middle;flex:0 1 96px;min-width:56px}
@@ -51,9 +52,9 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:last-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:14px}
 .scroll{overflow:auto;max-height:460px}code{color:var(--acc)}
-.agg-inline{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;margin-top:6px;font-size:13px;color:var(--mut)}
+.agg-inline{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;margin-top:6px;font-size:15px;color:var(--mut)}
 .agg-inline .hist{width:72px;height:20px}
-.agg-inline .v{font-size:14px}
+.agg-inline .v{font-size:16px}
 </style></head><body>
 <header><h1>llama-metrics</h1><span class="mut">loaded:</span><span id="model" class="acc"></span><span id="source" class="mut"></span><span id="upd" class="mut"></span></header>
 <main>
