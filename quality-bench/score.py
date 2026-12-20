@@ -1,30 +1,16 @@
-"""PHASE 3 — SCORING (deterministic).
-
-Usage:
-    ./.benchenv/bin/python bench/score.py <MODEL> [RUN_ID]
-    ./.benchenv/bin/python bench/score.py <RUN_NAME>
-
-RUN_NAME is the run directory name, e.g. qwen3.8-27b-IQ3S_20250926-120000
-(= <MODEL>_<RUN_ID> as created by run.sh). Every run is scored independently.
-A bare MODEL name is also accepted: it resolves to the most recent existing
-runs/<MODEL>_* directory (or to runs/<MODEL>_<RUN_ID> when RUN_ID is given),
-so `score.py my-model` scores my-model's latest run instead of complaining
-about a missing answers.json. An ambiguous prefix (e.g. model `q4` also
-prefix-matching `q4-extra`) picks the newest run and prints which one.
-
-Reads:
-    bench/runs/<RUN_NAME>/answers.json       (model's answers, blind)
-    bench/runs/<RUN_NAME>/solutions.py       (model's HumanEval code)
-    bench/runs/<RUN_NAME>/terminal[_hard]/<task>.txt   (terminal outputs)
-    bench/truth/truth_<bench>.json          (ground truth)
-Writes:
-    bench/results/results_<RUN_NAME>.json
-Prints a table.
-
-This script NEVER lets the model see the truth; it only compares recorded
-answers against ground truth. Run it AFTER the model has finished answering.
-"""
-import json, os, sys, re, glob, subprocess, tempfile, inspect, importlib.util, math
+"""PHASE 3 — deterministic scoring of recorded benchmark answers.
+Reads runs/<RUN_NAME>/ artifacts and truth_*.json; never exposed to the model."""
+import glob
+import importlib.util
+import inspect
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import typing
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 
@@ -439,7 +425,6 @@ def score_humaneval(solutions_path, truth):
     spec = importlib.util.spec_from_file_location("mysol", solutions_path)
     mod = importlib.util.module_from_spec(spec)
     # typing names used in per-problem prompts may be missing from the combined file
-    import typing
     for _n in ("Any", "List", "Dict", "Tuple", "Set", "Optional", "Union", "Callable",
                "Iterable", "Sequence", "Mapping", "Iterator"):
         mod.__dict__[_n] = getattr(typing, _n)

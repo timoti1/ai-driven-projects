@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Host-side verification: compares model answers against truth. Never runs in sandbox."""
-import json, sys, os, glob, importlib.util
+"""Host-side quick verification of a run against truth."""
+import importlib.util
+import json
+import os
+import sys
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("qb_score", os.path.join(DIR, "score.py"))

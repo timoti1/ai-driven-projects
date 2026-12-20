@@ -159,7 +159,7 @@ class FrontendContractTests(unittest.TestCase):
             "console.log((svg.match(/<rect /g)||[]).length, svg.includes('a 80%'));"
             "const line = lineChartSvg({series:[{name:'m',color:'#2563eb',points:[[1,50],[2,75],[10,80]]}],segments:[{start:0,end:5,label:'GSM'},{start:5,end:10,label:'MATH'}],xMax:10});"
             "console.log((line.match(/<polyline/g)||[]).length, line.includes('GSM'), line.includes('chart-guide'));"
-            "const segText = line.match(/<text[^>]*>GSM<\/text>/)[0];"
+            "const segText = line.match(/<text[^>]*>GSM<\\/text>/)[0];"
             "const g = 50, W = 960, R = 16, plotW = W - g - R;"
             "const mid = g + plotW * (2.5 / 10);"
             "console.log(segText.includes('x=\"' + mid.toFixed(1) + '\"') && segText.includes('text-anchor=\"middle\"'));"

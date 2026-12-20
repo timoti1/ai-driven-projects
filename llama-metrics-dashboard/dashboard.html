@@ -40,14 +40,12 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 .speedline .k,.speedline .big,.mtpline{flex:0 0 auto;white-space:nowrap}
 .speedline .mtpline{margin-left:auto;padding-left:8px}
 .speedline .big{font-size:27px}
-.histline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:15px}
 .gauge{position:relative;display:inline-block;width:96px;height:18px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#0d1117;vertical-align:middle;flex:0 1 96px;min-width:56px}
 .gauge-fill{display:block;height:100%;background:currentColor;border-radius:3px 0 0 3px;transition:width .25s ease}
 .gauge-seg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,transparent calc(100% - 1px),#11151c 0);background-size:11.1111% 100%}
+.histwrap{display:inline-flex;align-items:center;gap:6px}
 .hist{display:inline-flex;align-items:flex-end;gap:2px;width:96px;height:24px}
-.histwrap{display:inline-flex;align-items:center;gap:6px}.histcell{text-align:left}th.histhead{text-align:left}
 .hbar{display:block;flex:1 1 0;min-width:3px;background:currentColor;border-radius:2px 2px 0 0;transition:height .25s ease,background-color .25s ease}
-.stats{white-space:nowrap}.stats .v{font-size:15px}
 .hw{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
 .hw .cell{min-width:0;padding:0 8px;border-left:1px solid var(--line)}
 .hw .cell:first-child{border-left:0;padding-left:0}
@@ -69,8 +67,8 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:l
 </main>
 <script>
 const $=id=>document.getElementById(id), fmt=(v,d=1)=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
-const fmtPi=v=>{const n=Number(v||0);return n<10?n.toFixed(1):n.toFixed(0)};
-const BLOCKS=['▁','▂','▃','▄','▅','▆','▇','█'],HBLOCKS=[' ','▏','▎','▍','▌','▋','▊','▉'],GAUGE_LEN=9,GAUGE_FLOOR=40;
+
+const GAUGE_FLOOR=40;
 const bandCls=(v,mid,high)=>v>=high?'red':v>=mid?'yellow':'green';
 const perfCls=(v,low,high)=>v<low?'red':v<high?'yellow':'green';
 const speedCls=t=>!t||t<=0?'mut':(t>=50?'green':t>=20?'yellow':'red');

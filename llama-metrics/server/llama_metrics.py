@@ -1653,6 +1653,23 @@ def _agg(deq, width):
             "p95": round(vals[min(n - 1, int(n * 0.95))], 1)}
 
 
+def _lane_stats(r, s, now):
+    """Shared live-rate and aggregate fields for a GPU or CPU lane."""
+    gen_at, pp_at = r.get("gen_at", 0), r.get("pp_at", 0)
+    gen_disp = r.get("gen", 0.0) if now - gen_at < FRESH_RT_MS else 0.0
+    pp_disp = r.get("pp", 0.0) if now - pp_at < FRESH_RT_MS else 0.0
+    tg_s = _agg(s["tg"], 10) if s else _agg(deque(), 10)
+    pp_s = _agg(s["pp"], 100) if s else _agg(deque(), 100)
+    return {
+        "tg": dict(tg_s, display=round(gen_disp, 1),
+                   session_max=_gauge_scale(s["tg"]) if s else 1.0),
+        "pp": dict(pp_s, display=round(pp_disp, 1),
+                   session_max=_gauge_scale(s["pp"]) if s else 1.0,
+                   progress=r.get("pp_progress", 0.0), eta_s=r.get("pp_eta")),
+        "mtp": r.get("mtp", 0.0), "mtp_valid": r.get("mtp_valid", False),
+    }
+
+
 def build_stats():
     now = now_ms()
     with _lock:
@@ -1660,47 +1677,20 @@ def build_stats():
         rt = perf.get("realtime_by_gpu", {})
         unatt = [dict(e) for e in perf.get("unattributed", [])]
         out = []
-        for gi, g in enumerate(gpus):
-            idx = gi
+        for idx, g in enumerate(gpus):
             r = rt.get(str(idx)) or rt.get(idx) or {}
             s = _sessions.get(idx)
-            gen_at, pp_at = r.get("gen_at", 0), r.get("pp_at", 0)
-            # Mutual-exclusive live phase, max 5 s hold; no stale plateau on charts.
-            gen_disp = r.get("gen", 0.0) if now - gen_at < FRESH_RT_MS else 0.0
-            pp_disp = r.get("pp", 0.0) if now - pp_at < FRESH_RT_MS else 0.0
-            # 9 bins: TG 0..90+, PP 0..900+ tok/s, the top bin collects the tail.
-            tg_s = _agg(s["tg"], 10) if s else _agg(deque(), 10)
-            pp_s = _agg(s["pp"], 100) if s else _agg(deque(), 100)
+            lane = _lane_stats(r, s, now)
             out.append({
-                "gpu": idx, "alias": g.get("alias"), "model": r.get("model"),
-                "tg": dict(tg_s, display=round(gen_disp, 1),
-                           session_max=_gauge_scale(s["tg"]) if s else 1.0),
-                "pp": dict(pp_s, display=round(pp_disp, 1),
-                           session_max=_gauge_scale(s["pp"]) if s else 1.0,
-                           progress=r.get("pp_progress", 0.0), eta_s=r.get("pp_eta")),
-                "mtp": r.get("mtp", 0.0), "mtp_valid": r.get("mtp_valid", False),
+                "gpu": idx, "alias": g.get("alias"), "model": r.get("model"), **lane,
                 "temp_mu": round(sum(s["temp"]) / len(s["temp"]), 1) if s and s["temp"] else 0.0,
                 "hot_mu": round(sum(s["hot"]) / len(s["hot"]), 1) if s and s["hot"] else 0.0,
                 "pwr_mu": round(sum(s["pwr"]) / len(s["pwr"]), 1) if s and s["pwr"] else 0.0,
             })
-        # CPU lane: one entry per running cpu-only model, same shape minus card temps.
         cpus = []
         for mid, r in (perf.get("realtime_by_cpu") or {}).items():
-            s = _sessions.get(("cpu", mid))
-            gen_at, pp_at = r.get("gen_at", 0), r.get("pp_at", 0)
-            gen_disp = r.get("gen", 0.0) if now - gen_at < FRESH_RT_MS else 0.0
-            pp_disp = r.get("pp", 0.0) if now - pp_at < FRESH_RT_MS else 0.0
-            tg_s = _agg(s["tg"], 10) if s else _agg(deque(), 10)
-            pp_s = _agg(s["pp"], 100) if s else _agg(deque(), 100)
-            cpus.append({
-                "model": mid,
-                "tg": dict(tg_s, display=round(gen_disp, 1),
-                           session_max=_gauge_scale(s["tg"]) if s else 1.0),
-                "pp": dict(pp_s, display=round(pp_disp, 1),
-                           session_max=_gauge_scale(s["pp"]) if s else 1.0,
-                           progress=r.get("pp_progress", 0.0), eta_s=r.get("pp_eta")),
-                "mtp": r.get("mtp", 0.0), "mtp_valid": r.get("mtp_valid", False),
-            })
+            lane = _lane_stats(r, _sessions.get(("cpu", mid)), now)
+            cpus.append({"model": mid, **lane})
         return {"updated_at": now, "gpus": out, "unattributed": unatt, "cpus": cpus}
 
 # ====================== MCP ======================
