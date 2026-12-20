@@ -48,7 +48,13 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 .histwrap{display:inline-flex;align-items:center;gap:6px}.histcell{text-align:left}th.histhead{text-align:left}
 .hbar{display:block;flex:1 1 0;min-width:3px;background:currentColor;border-radius:2px 2px 0 0;transition:height .25s ease,background-color .25s ease}
 .stats{white-space:nowrap}.stats .v{font-size:15px}
-.hw{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.hw{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.hw .cell{min-width:0;padding:0 8px;border-left:1px solid var(--line)}
+.hw .cell:first-child{border-left:0;padding-left:0}
+.hw .cell .k,.hw .cell .v{display:block;white-space:nowrap}
+.hw .cell .k{font-size:13px;margin-bottom:1px}
+.hw .cell .v{font-size:16px}
+@media(max-width:760px){.hw{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}.hw .cell:nth-child(3n+1){border-left:0;padding-left:0}}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:last-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:14px}
 .scroll{overflow:auto;max-height:460px}code{color:var(--acc)}
@@ -139,7 +145,7 @@ async function tick(){
   gs.forEach((g,i)=>{
    const st=ss.find(x=>x.gpu===i)||ss[i]||{},tg=st.tg||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1},pp=st.pp||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1,progress:0,eta_s:null};
    chartState(i,tg.display||0,pp.display||0);
-   const vp=(g.vram_used/1073741824).toFixed(1)+' / '+(g.vram_total/1073741824).toFixed(1)+' GiB',vramPct=g.vram_total>0?100*g.vram_used/g.vram_total:0;
+   const vp=(g.vram_used/1073741824).toFixed(1)+'/'+(g.vram_total/1073741824).toFixed(1)+'G',vramPct=g.vram_total>0?100*g.vram_used/g.vram_total:0;
    const mtpText=(tg.display>0&&st.mtp_valid&&st.mtp>0)?`<span class="mtpline"><span class="mut">MTP</span> <span class="v ${mtpCls(st.mtp,st.mtp_valid)}">${fmt(st.mtp)}%</span></span>`:'';
    let ppProgLabel='';if(pp.progress>0&&(pp.progress<1||pp.display>0)){const inner=`${Math.round(pp.progress*100)}%${pp.eta_s!=null?`, ETA ${Math.round(pp.eta_s)} s`:''}`;ppProgLabel=`<span class="mut">(${inner})</span>`}
    const alias=g.alias||g.name||('GPU '+i);
@@ -158,7 +164,14 @@ async function tick(){
       <div class="metric-row"><div class="speedline"><span class="k">[PP]</span> ${gaugeHtml(pp.display,pp.session_max,ppCls,100)} <span class="big"><span class="${ppCls(pp.display)}">${fmt(pp.display)}</span> <small>tok/s</small></span> ${ppProgLabel}</div>
        <div class="agg-inline">${histHtml(pp,ppCls)}<span><span class="mut">n</span> <span class="v">${pp.n||0}</span></span><span><span class="mut">mean</span> <span class="v ${ppCls(pp.mu)}">${fmt(pp.mu)}</span></span><span><span class="mut">p95</span> <span class="v ${ppCls(pp.p95)}">${fmt(pp.p95)}</span></span></div></div>
      </div>
-     <div class="hw mut"><span class="k">util</span> <span class="v ${bandCls(g.util||0,50,80)}">${fmt(g.util,0)}%</span> · <span class="k">temp</span> <span class="v ${bandCls(g.temp||0,60,80)}">${fmt(g.temp,0)}°C</span> (hot <span class="v ${bandCls(g.temp_hotspot||g.temp_max||0,60,80)}">${fmt(g.temp_hotspot||g.temp_max||0,0)}°C</span>) · <span class="k">VRAM</span> <span class="v ${bandCls(vramPct,50,80)}">${vp}</span> · <span class="k">power</span> <span class="v ${bandCls(g.power||0,100,200)}">${fmt(g.power,0)}W</span> · <span class="k">fan</span> <span class="v ${bandCls(g.fan||0,50,80)}">${fmt(g.fan,0)}%</span></div>
+     <div class="hw mut">
+      <div class="cell"><span class="k">util</span><span class="v ${bandCls(g.util||0,50,80)}">${fmt(g.util,0)}%</span></div>
+      <div class="cell"><span class="k">temp</span><span class="v ${bandCls(g.temp||0,60,80)}">${fmt(g.temp,0)}°C</span></div>
+      <div class="cell"><span class="k">hot</span><span class="v ${bandCls(g.temp_hotspot||g.temp_max||0,60,80)}">${fmt(g.temp_hotspot||g.temp_max||0,0)}°C</span></div>
+      <div class="cell"><span class="k">VRAM</span><span class="v ${bandCls(vramPct,50,80)}">${vp}</span></div>
+      <div class="cell"><span class="k">power</span><span class="v ${bandCls(g.power||0,100,200)}">${fmt(g.power,0)}W</span></div>
+      <div class="cell"><span class="k">fan</span><span class="v ${bandCls(g.fan||0,50,80)}">${fmt(g.fan,0)}%</span></div>
+     </div>
     </div>
    </div>`;
   });
