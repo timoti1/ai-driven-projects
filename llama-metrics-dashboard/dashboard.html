@@ -51,15 +51,17 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:last-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:14px}
 .scroll{overflow:auto;max-height:460px}code{color:var(--acc)}
-#stats th,#stats td{padding:7px 10px}
-#stats .grp-start{border-left:1px solid #3b4758;padding-left:20px}
-#stats .grp-end{padding-right:18px}
-#stats th.grp-start{border-left-color:#4a586c}
+.agg-card{padding:14px}
+.agg-group{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.agg-title{font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.agg-body{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.agg-stats{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.agg-stats .v{font-size:16px}
 </style></head><body>
 <header><h1>llama-metrics</h1><span class="mut">loaded:</span><span id="model" class="acc"></span><span id="source" class="mut"></span><span id="upd" class="mut"></span></header>
 <main>
 <section><div class="grid" id="gpus"></div></section>
-<section class="card"><h2>Session aggregates</h2><div class="scroll"><table id="stats"><thead><tr><th>GPU</th><th class="grp-end">Model</th><th class="histhead grp-start">TG hist</th><th>TG n</th><th>TG mean</th><th>TG p95</th><th class="grp-end">MTP %</th><th class="histhead grp-start">PP hist</th><th>PP n</th><th>PP mean</th><th>PP p95</th></tr></thead><tbody></tbody></table></div></section>
+<section><h2>Session aggregates</h2><div class="grid" id="aggs"></div></section>
 <section class="card"><h2>Recent requests</h2><div class="scroll"><table id="reqs"><thead><tr><th>Time</th><th>Model</th><th>#</th><th>PP tok</th><th>PP tok/s</th><th>TG tok</th><th>TG tok/s</th><th>VRAM hit %</th><th>MTP %</th><th>Finish</th></tr></thead><tbody></tbody></table></div></section>
 </main>
 <script>
@@ -136,7 +138,7 @@ async function tick(){
   $('model').textContent=loaded.length?loaded.join(' · '):(perf.model||'-');
   $('source').textContent=perf.source?'source '+perf.source:'';$('upd').textContent='updated '+ago(perf.updated_at)}
  if(gpu&&stats){
-  const gs=gpu.gpus||[],ss=stats.gpus||[];let h='',rows='';
+  const gs=gpu.gpus||[],ss=stats.gpus||[];let h='',rows='',ag='';
   gs.forEach((g,i)=>{
    const st=ss.find(x=>x.gpu===i)||ss[i]||{},tg=st.tg||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1},pp=st.pp||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1,progress:0,eta_s:null};
    chartState(i,tg.display||0,pp.display||0);
@@ -160,7 +162,24 @@ async function tick(){
      <div class="hw mut"><span class="k">util</span> <span class="v ${bandCls(g.util||0,50,80)}">${fmt(g.util,0)}%</span> · <span class="k">temp</span> <span class="v ${bandCls(g.temp||0,60,80)}">${fmt(g.temp,0)}°C</span> (hot <span class="v ${bandCls(g.temp_hotspot||g.temp_max||0,60,80)}">${fmt(g.temp_hotspot||g.temp_max||0,0)}°C</span>) · <span class="k">VRAM</span> <span class="v ${bandCls(vramPct,50,80)}">${vp}</span> · <span class="k">power</span> <span class="v ${bandCls(g.power||0,100,200)}">${fmt(g.power,0)}W</span> · <span class="k">fan</span> <span class="v ${bandCls(g.fan||0,50,80)}">${fmt(g.fan,0)}%</span></div>
     </div>
    </div>`;
-   rows+=`<tr><td>${alias}</td><td class="grp-end">${st.model||'-'}</td><td class="histcell grp-start">${histHtml(tg,speedCls)}</td><td class="num">${tg.n||0}</td><td class="num ${speedCls(tg.mu)}">${fmt(tg.mu)}</td><td class="num ${speedCls(tg.p95)}">${fmt(tg.p95)}</td><td class="num grp-end ${mtpCls(st.mtp,st.mtp_valid)}">${st.mtp_valid?fmt(st.mtp):'-'}</td><td class="histcell grp-start">${histHtml(pp,ppCls)}</td><td class="num">${pp.n||0}</td><td class="num ${ppCls(pp.mu)}">${fmt(pp.mu)}</td><td class="num ${ppCls(pp.p95)}">${fmt(pp.p95)}</td></tr>`;
+   ag+=`<div class="card agg-card">
+    <div class="chart-head"><h2>${alias}</h2><span class="acc chart-model">${st.model||'-'}</span></div>
+    <div class="agg-group"><div class="agg-title">Token generation</div>
+     <div class="agg-body">${histHtml(tg,speedCls)}
+      <div class="agg-stats"><span><span class="mut">n</span> <span class="v">${tg.n||0}</span></span>
+       <span><span class="mut">mean</span> <span class="v ${speedCls(tg.mu)}">${fmt(tg.mu)}</span></span>
+       <span><span class="mut">p95</span> <span class="v ${speedCls(tg.p95)}">${fmt(tg.p95)}</span></span>
+       <span><span class="mut">MTP</span> <span class="v ${mtpCls(st.mtp,st.mtp_valid)}">${st.mtp_valid?fmt(st.mtp)+'%':'-'}</span></span></div>
+     </div>
+    </div>
+    <div class="agg-group"><div class="agg-title">Prompt processing</div>
+     <div class="agg-body">${histHtml(pp,ppCls)}
+      <div class="agg-stats"><span><span class="mut">n</span> <span class="v">${pp.n||0}</span></span>
+       <span><span class="mut">mean</span> <span class="v ${ppCls(pp.mu)}">${fmt(pp.mu)}</span></span>
+       <span><span class="mut">p95</span> <span class="v ${ppCls(pp.p95)}">${fmt(pp.p95)}</span></span></div>
+     </div>
+    </div>
+   </div>`;
   });
   if(sys){
    const ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;
@@ -179,7 +198,7 @@ async function tick(){
     </div>
    </div>`;
   }
-  $('gpus').innerHTML=h;$('stats').querySelector('tbody').innerHTML=rows;
+  $('gpus').innerHTML=h;$('aggs').innerHTML=ag;
   gs.forEach((g,i)=>{const hist=chartHist.get(i)||{tg:Array(CHART_N).fill(0),pp:Array(CHART_N).fill(0)};
    const ctg=$(`ctg-${i}`),cpp=$(`cpp-${i}`),ctgm=$(`ctgm-${i}`),cppm=$(`cppm-${i}`),cv=$(`chart-${i}`);
    const st=ss.find(x=>x.gpu===i)||ss[i]||{},tg=st.tg||{display:0},pp=st.pp||{display:0};
