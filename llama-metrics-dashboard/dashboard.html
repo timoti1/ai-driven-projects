@@ -7,10 +7,11 @@
 header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
 h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;container-type:inline-size}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
 @media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.grid{grid-template-columns:1fr}}
-.lane{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lane{display:flex;flex-direction:column;gap:12px;min-width:0;height:100%}
+.lane>.card:last-child{flex:1 1 auto}
 .chart-card{padding:12px 14px}
 .chart-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:2px}
 .chart-head h2{margin:0}
