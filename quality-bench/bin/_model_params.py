@@ -25,7 +25,7 @@ ALIASES = {
     "draft_model": ["--spec-draft-model", "-md", "--model-draft"],
     "draft_ngl": ["--spec-draft-ngl"],
     "mtp_path": ["--mtp"],
-    "effort": ["--reasoning-effort", "-rea"],
+    "effort": ["--reasoning-effort", "--reasoning", "-rea"],
     "budget": ["--reasoning-budget"],
     "temp": ["--temp", "--temperature"],
     "top_k": ["--top-k", "--top_k"],
@@ -72,6 +72,12 @@ def find_entry(text, key):
         am = re.search(r"^\s+aliases:\s*\[(.*?)\]", block, re.M)
         if am and key in [x.strip().strip("'\"") for x in am.group(1).split(",")]:
             return block
+        al = re.search(r"^\s+aliases:\s*\n((?:\s+-\s+.*\n?)+)", block, re.M)
+        if al:
+            names = [re.sub(r"^\s+-\s+", "", line).strip().strip("'\"")
+                     for line in al.group(1).splitlines() if line.strip()]
+            if key in names:
+                return block
     return None
 
 

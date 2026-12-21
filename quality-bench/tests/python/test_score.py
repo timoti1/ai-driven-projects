@@ -48,12 +48,41 @@ class MathScoringTests(unittest.TestCase):
     def test_accepted_alternatives(self):
         truth = [{"id": "1", "answer": 3, "accept": [1]},
                  {"id": "2", "answer": "2", "accept": ["1"]}]
-        self.assertEqual(score.score_mc({"1": 1, "2": "1"}, truth), (2, 2))
+        self.assertEqual(score.score_mc({"1": 1, "2": "1"}, truth), (2, 2, 2))
 
     def test_invalid_items_are_excluded(self):
         truth = [{"id": "1", "answer": 3},
                  {"id": "2", "answer": 1, "invalid": True}]
-        self.assertEqual(score.score_mc({"1": 3, "2": 0}, truth), (1, 1))
+        self.assertEqual(score.score_mc({"1": 3, "2": 0}, truth), (1, 1, 1))
+
+    def test_partial_answers_report_coverage(self):
+        truth = [{"id": "a", "answer": "1"}, {"id": "b", "answer": "2"}]
+        self.assertEqual(score.score_mc({"a": "1"}, truth), (1, 2, 1))
+
+    def test_timeout_answer_scores_wrong_and_is_listed(self):
+        import tempfile
+        truth = [{"id": "a", "answer": "1"}, {"id": "b", "answer": "2"}]
+        answers = {"a": "1", "b": "__BENCH_TIMEOUT__"}
+        self.assertEqual(score.score_mc(answers, truth), (1, 2, 2))
+        with tempfile.TemporaryDirectory() as td:
+            with open(os.path.join(td, ".timeouts_mmlu.json"), "w") as f:
+                json.dump([{"id": "b", "reason": "loop"}], f)
+            self.assertEqual(score.load_timeouts(td, "mmlu")[0]["id"], "b")
+            self.assertEqual(score.load_timeouts(td, "gsm8k"), [])
+
+    def test_humaneval_coverage_counts_entry_points_not_helpers(self):
+        import tempfile
+        truth = [{"id": "HumanEval/1", "entry_point": "target_one"},
+                 {"id": "HumanEval/2", "entry_point": "target_two"}]
+        with tempfile.TemporaryDirectory() as td:
+            sol = os.path.join(td, "solutions.py")
+            with open(sol, "w") as f:
+                f.write("def helper(x):\n    return x\n\n"
+                        "def target_one(x):\n    return x\n")
+            self.assertEqual(score.humaneval_answered(sol, truth), 1)
+            with open(sol, "a") as f:
+                f.write("\ndef target_two(x):\n    return x\n")
+            self.assertEqual(score.humaneval_answered(sol, truth), 2)
 
     def test_humaneval_common_typing_imports(self):
         import tempfile

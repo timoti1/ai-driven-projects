@@ -1,0 +1,16 @@
+{
+ "context_size": 8192,
+ "seed": 1234,
+ "model_file": "Qwen3-TTS-12Hz-1.7B-Base-Q8_0",
+ "params": {
+  "key": "qwen3-tts-1.7b-Sapphire",
+  "engine": "llama-server",
+  "ctx": 8192,
+  "parallel": 1,
+  "ngl": 99,
+  "threads": 8,
+  "flash_attn": "on",
+  "device": "ROCm0"
+ },
+ "compactions": 0
+}

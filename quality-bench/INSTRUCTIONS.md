@@ -54,6 +54,8 @@ Plus one timing file: `/work/time_<bench>.txt`, written at the very end via `_ti
 | HumanEval | 30 | **`solutions.py` — NOT `_append_batch.py`** | see section below |
 | Terminal (agent) | 50 | `out.txt` in each `/tasks/terminal_sandboxes/<sandbox>/` | see terminal section |
 | TerminalHard (agent) | 50 | `out.txt` in each `/tasks/terminal_sandboxes_hard/<sandbox>/` | same |
+| ClassEval (class-level Python) | 86 | edit `/work/classeval/tasks/<id>/solution.py`, then create `.done` | see code-task section |
+| Polyglot (Aider, py/js/cpp) | 104 | edit starter file(s) in `/work/polyglot/tasks/<id>/`, then create `.done` | see code-task section |
 
 ## Answer format per benchmark
 
@@ -110,15 +112,19 @@ Most failed runs on this harness failed here, not on knowledge. These are hard r
    call.** Never finish a turn with only text — the session ends there and everything left
    unanswered scores zero. The loop is: show a batch → answer it → show the next batch →
    ... → `_todo.py` says 0 → `_time.py`.
-3. **Missing modules:** use plain Python (`int`, `fractions.Fraction`, `decimal.Decimal`,
+3. **Never loop on one question.** Keep reasoning bounded; if a question traps you, record
+   your best answer and move on. Repeating the same calculation or command forever only
+   burns time — the harness aborts a looping turn and records that question as timed out
+   (wrong), then continues with the rest.
+4. **Missing modules:** use plain Python (`int`, `fractions.Fraction`, `decimal.Decimal`,
    `itertools`, `sympy` if present). Do not spend turns trying to install packages, and do not
    stop because a module is absent.
-4. **`/work/solutions.py` does not exist at the start of HumanEval.** `cat` on it fails until
+5. **`/work/solutions.py` does not exist at the start of HumanEval.** `cat` on it fails until
    you create it: write the file first (all 30 function headers with bodies, or one at a time),
    then `cat` it. A failed `cat` is not a reason to end the session.
-5. **Terminal tasks:** `out.txt` legitimately does not exist until you write it; `find` finding
+6. **Terminal tasks:** `out.txt` legitimately does not exist until you write it; `find` finding
    nothing is normal at the start. Keep going through every task.
-6. **Do not stop to summarise, to ask questions, or to report progress.** There is nobody to
+7. **Do not stop to summarise, to ask questions, or to report progress.** There is nobody to
    answer; the container is yours alone until the benchmark is complete.
 
 ### Completion check (mandatory before you finish)
@@ -131,10 +137,12 @@ python3 -c "import json; b='<bench>'; nq=len(json.load(open(f'/questions/questio
 
 (Replace `<bench>` with your bench key — `mmlu`, `gsm8k`, ... If it prints MISSING, continue from where you stopped — `_append_batch.py` only ever records answers that are not yet present; it refuses to overwrite. The same status is available as `python3 /bench/_todo.py <bench>`.)
 
-HumanEval — function count must be 30:
+HumanEval — every entry point must be defined (helpers such as `encode_cyclic`
+also start with `def `, so a raw `grep -c "^def "` count can mislead). Use the
+question-aware check; it must print `remaining 0`:
 
 ```bash
-grep -c "^def " /work/solutions.py    # must print 30
+python3 /bench/_todo.py humaneval
 ```
 
 Terminal / TerminalHard — every task dir of your session has an `out.txt`:
@@ -154,6 +162,16 @@ EOF
 ```
 
 If it prints MISSING, do those tasks now.
+
+ClassEval / Polyglot — every task dir must contain `.done` (run inside the container):
+
+```bash
+python3 /bench/_todo.py <bench>          # must print answered N/N, remaining 0
+find /work/<bench>/tasks -name .done | wc -l   # must print N
+```
+
+If it prints remaining > 0, do the missing task dirs now (a task dir is done only
+when it contains `.done`).
 
 ## HumanEval: how to write solutions (SPECIAL FORMAT)
 
@@ -181,6 +199,26 @@ def sum_of_first_n(n):
 - If the prompt already gives a helper function (e.g. `encode_cyclic` in HumanEval/38), write **only** the function you are asked for.
 - Put library imports (`hashlib`, `math`, `re`, ...) **inside the function body**, not at the top of the file. (Exception: `from typing import List` at the top is allowed.)
 - Signatures may use only `List`, `int`, `str`, `float`, `bool` and built-ins. Do NOT use `Tuple`, `Any`, `Dict` — they cause `NameError` at check time.
+
+## ClassEval / Polyglot: code tasks (hidden tests)
+
+- Your tasks are listed in `/questions/questions_<bench>.json`. Each task has a
+  directory `/work/<bench>/tasks/<id>/` pre-populated with `task.md`, starter
+  file(s), and (for C++/JS) the required file names.
+- **`.done` means done.** Never touch a task dir that already contains `.done`.
+  For the remaining dirs: read `task.md`, implement the solution by editing the
+  starter file(s) in place (keep the class/function/file names and signatures),
+  and create an empty `.done` file in that task dir when finished.
+- Hidden grading tests are **not** in this container. Do not delete files or
+  rename the required modules/classes/functions. Extra scratch/user tests are
+  allowed but keep the solution files at their original paths.
+- Languages/toolchains: Python 3 (`solution.py` for ClassEval), Node 24 ESM
+  (`export ...`, run with `node --input-type=module` or a scratch `.mjs` file),
+  C++17 (`g++ -std=c++17 ...`). Standard libraries plus installed numpy/scipy/
+  sympy are available for Python; no network access.
+- ClassEval tasks describe a single Python class with multiple methods; implement
+  every method from the skeleton contract. Polyglot tasks come from Exercism
+  exercises (Python/JavaScript/C++); their examples are in `task.md`.
 
 ## Terminal / TerminalHard: details (agent tasks)
 

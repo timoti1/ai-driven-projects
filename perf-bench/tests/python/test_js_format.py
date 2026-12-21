@@ -27,6 +27,11 @@ class JsFormatTests(unittest.TestCase):
             "console.log(orderColumns(cols,['c','a']).map(c=>c.key).join(','));"
             "console.log(orderColumns(cols,[]).map(c=>c.key).join(','));"
             "console.log(orderColumns(cols,['x','d','b','a','c']).map(c=>c.key).join(','));"
+            "import {barChartSvg,lineChartSvg} from './perfbench/clients/web/static/js/charts.js';"
+            "const line = lineChartSvg({series:[{name:'a',color:'#2563eb',dash:'6 4',axis:1,points:[[0,10],[1,20]]},{name:'b',color:'#dc2626',axis:2,points:[[0,0.5],[1,0.8]]}],xMax:1,yMax:25,y2Max:1,xTicks:[0,1],xFormat:v=>v+'s'});"
+            "console.log(line.includes('chart-svg'), line.includes('stroke-dasharray=\"6 4\"'), line.includes('class=\"chart-grid\"'));"
+            "const bars = barChartSvg({groups:[{label:'Decode',bars:[{name:'m',value:12,color:'#2563eb'}]},{label:'Prefill',bars:[{name:'m',value:15,color:'#2563eb'}]}],yMax:20});"
+            "console.log(bars.includes('class=\"chart-band\"'), bars.includes('Decode'));"
         )
         p = subprocess.run(["node", "--input-type=module", "-e", script],
                            cwd=ROOT, capture_output=True, text=True, timeout=30)
@@ -44,6 +49,8 @@ class JsFormatTests(unittest.TestCase):
         self.assertEqual(lines[9], "c,a,b,d")
         self.assertEqual(lines[10], "a,b,c,d")
         self.assertEqual(lines[11], "d,b,a,c")
+        self.assertEqual(lines[12], "true true true")
+        self.assertEqual(lines[13], "true true")
 
 
 if __name__ == "__main__":

@@ -74,6 +74,53 @@ class StoreTests(unittest.TestCase):
             store.RUNS, store.RESULTS, store.META = saved
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_code_task_progress_extends_curve_and_invalidates_cache(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_code_curve"
+        base = os.path.join(store.RUNS, run, "classeval", "tasks")
+        for tid in ("ClassEval_0", "ClassEval_1"):
+            os.makedirs(os.path.join(base, tid))
+        try:
+            open(os.path.join(base, "ClassEval_0", ".done"), "w").close()
+            c1 = store.curve_data(run)
+            self.assertEqual(c1["answered"], 1)
+            self.assertEqual(c1["pending"], 1)
+            self.assertEqual(c1["overall_acc"], None)
+            self.assertEqual(c1["points"], [[1, 0.0]])
+            self.assertIn("ClassEval", [b["label"] for b in c1["benches"]])
+            open(os.path.join(base, "ClassEval_1", ".done"), "w").close()
+            c2 = store.curve_data(run)
+            self.assertIsNot(c2, c1)
+            self.assertEqual(c2["answered"], 2)
+            self.assertEqual(c2["pending"], 2)
+            self.assertEqual(c2["points"], [[1, 0.0], [2, 0.0]])
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_code_task_progress_counts_done_markers(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_code"
+        os.makedirs(os.path.join(store.RUNS, run, "classeval", "tasks", "ClassEval_0"))
+        try:
+            open(os.path.join(store.RUNS, run, "classeval", "tasks", "ClassEval_0", ".done"), "w").close()
+            counts = store.answered_counts(run)
+            self.assertEqual(counts["classeval"], 1)
+            rows, total = store.question_rows(run, "classeval", limit=5)
+            self.assertEqual(total, 86)
+            self.assertTrue(rows[0]["answered"])
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_progress_snapshot_reads_the_run_dir(self):
         tmp = tempfile.mkdtemp()
         saved = store.RUNS, store.RESULTS, store.META
@@ -273,6 +320,11 @@ models:
                          f" --config {engine_json}\n")
         w = mod.extract("strata-model", wrapped)
         self.assertEqual((w["engine"], w["ctx"], w["kv"]), ("strata", 200000, "int8"))
+        strata_reasoning = cfg + ("  strata-reasoning:\n    cmd: >-\n      /opt/strata"
+                                  " --model /m/M.gguf --reasoning high --temp 0.6 --top-p 0.95\n")
+        sr = mod.extract("strata-reasoning", strata_reasoning)
+        self.assertEqual((sr["reasoning_effort"], sr["temp"], sr["top_p"]),
+                         ("high", 0.6, 0.95))
         self.assertEqual((w["spec"], w["draft_tokens"], w["mtp"]), ("mtp", 4, True))
         self.assertEqual(w["kv_resident"], 20480)
 
@@ -501,6 +553,17 @@ class JobTests(unittest.TestCase):
         job.thread.join(10)
         self.assertFalse(job.thread.is_alive(), "cancel must not wait for output")
         self.assertEqual(job.status, "cancelled")
+        self.assertFalse(manager.cancel(job.job_id), "a finished job cannot be cancelled")
+
+    def test_single_run_auto_scores_on_completion(self):
+        manager = jobs.JobManager(poll_interval=0.05)
+        step = {"run_name": "no-such-run-auto-score", "model": "m", "note": "",
+                "command": [sys.executable, "-c", "print('run done')"],
+                "env": dict(os.environ), "cwd": store.HERE, "benches": ["gsm8k"]}
+        job = manager.start_steps([step], mode="run", kind="run", auto_score=True)
+        job.thread.join(30)
+        log = [e.get("message", "") for e in job.events if e["type"] == "log"]
+        self.assertTrue(any("score.py" in line for line in log), log)
 
     def test_step_hook_reports_start_and_done(self):
         tmp = tempfile.mkdtemp()

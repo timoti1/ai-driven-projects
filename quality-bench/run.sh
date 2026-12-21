@@ -70,6 +70,11 @@ BENCH_PORT="${BENCH_PORT:-${BENCH_LMSTUDIO_PORT:-8080}}"              # inferenc
 BENCH_SCHEME="${BENCH_SCHEME:-http}"                                # http or https
 BENCH_PATH_PREFIX="${BENCH_PATH_PREFIX:-}"                          # URL prefix before /v1/... (e.g. /api for OpenRouter)
 CTX="${BENCH_CTX:-}"                                                # contextWindow for models.json; empty = auto from server context_length
+MAX_TOKENS="${BENCH_MAX_TOKENS:-65536}"                             # per-turn output cap; high reasoning needs > the 16k pi default
+if [[ ! "$MAX_TOKENS" =~ ^[0-9]+$ || "$MAX_TOKENS" -lt 1024 ]]; then
+    echo "!! BENCH_MAX_TOKENS must be an integer >= 1024, got: $MAX_TOKENS" >&2
+    exit 1
+fi
 BENCH_API_KEY_ENV="${BENCH_API_KEY_ENV:-}"                          # env var name holding the API key (e.g. OPENROUTER_API_KEY)
 BENCH_API_KEY="${BENCH_API_KEY:-${BENCH_LMSTUDIO_KEY:-lmstudio}}"     # API key literal fallback (prefer BENCH_API_KEY_ENV)
 BENCH_API="${BENCH_API:-openai-completions}"                        # pi agent 'api' value: openai-completions | openai-chat
@@ -98,7 +103,7 @@ MID="$MODEL"
 if [[ -n "${BENCH_ORDER:-}" ]]; then
     IFS=',' read -r -a ORDER <<< "$BENCH_ORDER"
 else
-    ORDER=(mmlu gsm8k arc hellaswag math winogrande bbh humaneval terminal terminal_hard)  # INSTRUCTIONS.md order, one container per entry
+    ORDER=(mmlu gsm8k arc hellaswag math winogrande bbh humaneval terminal terminal_hard classeval polyglot)  # INSTRUCTIONS.md order, one container per entry
 fi
 
 # --- preflight --------------------------------------------------------------------------
@@ -110,10 +115,37 @@ MODELS_JSON=$(curl -fsS --max-time 5 -H "Authorization: Bearer $KEY" "$MODELS_UR
 }
 # exact model id must exist on the server, or every container dies with a 404
 # (feed JSON via stdin to avoid argument-list-too-long on huge model catalogs like OpenRouter)
-if ! printf '%s' "$MODELS_JSON" | python3 -c 'import json,sys; data=json.load(sys.stdin); sys.exit(0 if any(m.get("id")==sys.argv[1] for m in data["data"]) else 1)' "$MID"; then
-    echo "!! model '$MID' not found on $BENCH_HOST:$BENCH_PORT. Available:" >&2
-    printf '%s' "$MODELS_JSON" | python3 -c 'import json,sys; data=json.load(sys.stdin); [print("   ", m["id"]) for m in sorted(data["data"], key=lambda m: m["id"])]' >&2
-    exit 1
+model_listed="$(printf '%s' "$MODELS_JSON" | python3 -c 'import json,sys; data=json.load(sys.stdin); print(1 if any(m.get("id")==sys.argv[1] for m in data["data"]) else 0)' "$MID")"
+if [[ "$model_listed" != "1" ]]; then
+    # llama-swap hides aliases from /v1/models; accept an alias resolvable in its config
+    alias_ok=0
+    if [[ "$BENCH_SCHEME" == "http" && -z "$BENCH_PATH_PREFIX" ]] && command -v sshpass >/dev/null; then
+        TARGET_P="${BENCH_SSH_TARGET:-timoti@$BENCH_HOST}"
+        PASS_P="${BENCH_SSH_PASS:-enter1}"
+        CFG_P="${BENCH_SWAP_CONFIG:-\$HOME/llama-swap/config.yml}"
+        ALIAS_PARAMS="$(sshpass -p "$PASS_P" ssh -T -o StrictHostKeyChecking=no -o ConnectTimeout=8 \
+            "$TARGET_P" "python3 - '$MID' \"$CFG_P\"" < "$BENCH_DIR/bin/_model_params.py" 2>/dev/null | tr -d '\r' | tail -n1 || true)"
+        if [[ -n "$ALIAS_PARAMS" ]]; then alias_ok=1; fi
+    fi
+    if [[ "$alias_ok" != "1" ]]; then
+        echo "!! model '$MID' not found on $BENCH_HOST:$BENCH_PORT. Available:" >&2
+        printf '%s' "$MODELS_JSON" | python3 -c 'import json,sys; data=json.load(sys.stdin); [print("   ", m["id"]) for m in sorted(data["data"], key=lambda m: m["id"])]' >&2
+        exit 1
+    fi
+    echo "=== model alias '$MID' resolved from llama-swap config ===" >&2
+fi
+# RESUME keeps the original run's context window when none was given explicitly; otherwise
+# an old run can be refused just because the server's current context differs from its manifest.
+if [[ -z "$CTX" && "${RESUME:-0}" == "1" && -f "$RUNDIR/run_meta.json" ]]; then
+    CTX="$(python3 - "$RUNDIR/run_meta.json" <<'PY'
+import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get("context_size") or "")
+except Exception:
+    print("")
+PY
+)"
+    [[ -n "$CTX" ]] && echo "=== RESUME: using saved context window CTX=$CTX ===" >&2 || CTX=""
 fi
 # auto-derive the real engine context window (llama-swap reports context_length per model;
 # a too-large CTX causes overflow-compactions mid-session which corrupt batch bookkeeping)
@@ -241,10 +273,8 @@ fi
 PIHOME="$STAGE/pi"; mkdir -p "$PIHOME/agent"
 # pin generation RNG when a seed was given (pi passes samplingParams through to the OpenAI-compat request)
 SAMPLING=""
-CTX_JSON=""
-if [[ -n "$CTX" ]]; then
-    CTX_JSON=", \"contextWindow\": $CTX"
-fi
+CTX_JSON="${CTX:+, \"contextWindow\": $CTX}"
+MAXTOK_JSON=", \"maxTokens\": $MAX_TOKENS"
 # samplingParams: seed (always when set) + optional temperature override. pi merges this
 # object into every OpenAI-compat request body, so both reach the engine per-request.
 SP=""
@@ -263,7 +293,7 @@ cat > "$PIHOME/agent/models.json" <<EOF
     "baseUrl": "$BASE_URL",
     "api": "$BENCH_API",
     "apiKey": "$KEY",
-    "models": [ { "id": "$MID"$CTX_JSON$SAMPLING } ]
+    "models": [ { "id": "$MID"$CTX_JSON$MAXTOK_JSON$SAMPLING } ]
 } } }
 EOF
 # write auth.json so pi finds the provider key inside the container
@@ -327,18 +357,29 @@ fi
 qcount() { python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$BENCH_DIR/questions/questions_$1.json"; }
 
 done_count() {  # $1=bench -> answers already recorded in RUNDIR for this bench (0 if none)
-    python3 - "$RUN_NAME" "$1" <<'EOF'
-import glob, json, os, sys
-run_name, b = sys.argv[1], sys.argv[2]
-rd = f"runs/{run_name}"
+    python3 - "$RUN_NAME" "$1" "$BENCH_DIR" "$RUNDIR" <<'EOF'
+import glob, json, os, re, sys
+run_name, b, bench_dir, rd = sys.argv[1:5]
 if b in ("mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh"):
-    try: print(len(json.load(open(f"{rd}/answers.json")).get(b, {})))
+    try: print(len(json.load(open(os.path.join(rd, "answers.json"))).get(b, {})))
     except Exception: print(0)
 elif b == "humaneval":
-    p = f"{rd}/solutions.py"
-    print(sum(l.startswith("def ") for l in open(p)) if os.path.exists(p) else 0)
+    sol_path = os.path.join(rd, "solutions.py")
+    try: sol = open(sol_path, encoding="utf-8").read()
+    except FileNotFoundError: sol = ""
+    truth = {str(t["id"]): t for t in json.load(
+        open(os.path.join(bench_dir, "truth", "truth_humaneval.json")))}
+    questions = json.load(open(os.path.join(bench_dir, "questions", "questions_humaneval.json")))
+    n = 0
+    for q in questions:
+        ep = (truth.get(str(q["id"])) or {}).get("entry_point")
+        if ep and re.search(rf"^def {re.escape(ep)}\(", sol, re.M):
+            n += 1
+    print(n)
+elif b in ("classeval", "polyglot"):  # completed code task dirs marked .done
+    print(len(glob.glob(os.path.join(rd, b, "tasks", "*", ".done"))))
 else:  # terminal / terminal_hard -> collected <sandbox>.txt files
-    print(len(glob.glob(f"{rd}/{b}/*.txt")))
+    print(len(glob.glob(os.path.join(rd, b, "*.txt"))))
 EOF
 }
 
@@ -357,13 +398,18 @@ run_bench() {
         -v "$RUNDIR:/work" \
         $tasks \
         -v "$BENCH_DIR/INSTRUCTIONS.md:/bench/INSTRUCTIONS.md:ro" \
+        -v "$BENCH_DIR/bin/_show_batch.py:/bench/_show_batch.py:ro" \
+        -v "$BENCH_DIR/bin/_append_batch.py:/bench/_append_batch.py:ro" \
+        -v "$BENCH_DIR/bin/_time.py:/bench/_time.py:ro" \
+        -v "$BENCH_DIR/bin/_todo.py:/bench/_todo.py:ro" \
         -v "$PIHOME:/root/.pi" \
         --entrypoint /bin/bash \
         "$IMAGE" -c "$script" \
         |
         # raw event log per bench, kept for debugging and compaction audits
         tee -a "$RUNDIR/pi_stream_$b.jsonl" \
-        | python3 "$BENCH_DIR/bin/_progress.py" --name "$cname" --run-name "$RUN_NAME" --bench "$b" || return 1
+        | python3 "$BENCH_DIR/bin/_progress.py" --name "$cname" --run-name "$RUN_NAME" --bench "$b" \
+            --run-dir "$RUNDIR" --bench-dir "$BENCH_DIR" --stage "$STAGE" || return 1
 }
 
 # terminal benches only: copy out.txt from each task sandbox into runs/<RUN_NAME>/<bench>/ (score.py reads these).
@@ -414,7 +460,19 @@ for b in "${ORDER[@]}"; do
         ls "$STAGE/$b/tasks"/*/*/out.txt >/dev/null 2>&1 && echo "   (restored $(ls "$STAGE/$b/tasks"/*/*/out.txt | wc -l) solved tasks into stage)" >&2 || true
     fi
 
+    if [[ $b == classeval || $b == polyglot ]]; then
+        # code task dirs live directly in the run dir (/work in the container), so
+        # edits are visible live and survive a resume without a separate collector.
+        mkdir -p "$RUNDIR/$b/tasks"
+        for d in "$BENCH_DIR/code_tasks/$b"/*; do
+            [ -d "$d" ] || continue
+            t="$(basename "$d")"
+            [ -d "$RUNDIR/$b/tasks/$t" ] || cp -r "$d" "$RUNDIR/$b/tasks/$t"
+        done
+    fi
+
     if [[ "${RESUME:-0}" == "1" ]] && [ "$(done_count "$b")" -ge "$N" ]; then
+        rm -f "$RUNDIR/.loop_$b"
         echo "=== [$i/${#ORDER[@]}] $b already complete ($N/$N) — skipped (RESUME)" >&2
         continue
     fi
@@ -428,6 +486,9 @@ for b in "${ORDER[@]}"; do
         humaneval)
             prompt="$common Functions already defined in /work/solutions.py are LOCKED — never rewrite them; _show_batch.py hides their prompts. Write the MISSING functions into /work/solutions.py following the HumanEval section of INSTRUCTIONS.md (full function bodies, imports inside the body, no Tuple/Any/Dict in signatures). Before finishing run _todo.py humaneval — it must report remaining 0. Then run: _time.py humaneval <start_epoch>"
             ;;
+        classeval|polyglot)
+            prompt="$common For each of the $N tasks listed in /questions/questions_$b.json: its task directory is /work/$b/tasks/<id>/ (already pre-populated with starter files and task.md). A task dir that ALREADY contains .done is DONE — skip it completely and never edit it. For each remaining task, read task.md and the starter file(s), implement the full correct solution by editing the starter file(s) in place in that task directory (keep required class/function/file names and signatures), test it yourself if useful, and only when finished create an empty .done file in the same task directory. Hidden grading tests are not in the container. Work only inside /work/$b/tasks/; do not create or modify .done for a task you have not implemented. Before finishing verify find /work/$b/tasks -name .done | wc -l must be $N; then run: _time.py $b <start_epoch>"
+            ;;
         *)  # terminal | terminal_hard
             prompt="$common For each of the $N tasks listed in /questions/questions_$b.json: a sandbox that ALREADY contains out.txt is DONE — skip it completely and never redo it; only work tasks whose sandbox has no out.txt. Work only inside your task's sandbox dir under /tasks/terminal_sandboxes${b#terminal}/, read task.md first, inspect data with head -1 before scripting (never hard-code field numbers), and write the final answer as one line to out.txt IN THAT SAME DIR. Before finishing verify every task dir has out.txt (find /tasks -name out.txt | wc -l must be $N); then run: _time.py $b <start_epoch>"
             ;;
@@ -437,24 +498,56 @@ for b in "${ORDER[@]}"; do
     echo "=== [$i/${#ORDER[@]}] bench=$b ($N questions) — fresh container, clean context ===" >&2
     # keep the log of a previous attempt of this bench (retries must not truncate it)
     [ -f "$RUNDIR/pi_stream_$b.jsonl" ] && mv "$RUNDIR/pi_stream_$b.jsonl" "$RUNDIR/pi_stream_$b.attempt$(( $(ls "$RUNDIR"/pi_stream_$b.attempt*.jsonl 2>/dev/null | wc -l) + 1 )).jsonl"
-    # A model that stops early (a turn of prose instead of a tool call) ends the session, not the
-    # benchmark: relaunch that bench until it is complete, RETRIES times, telling it where it stopped.
+    # A model that stops early or loops on one question must not lose the rest of the
+    # benchmark: after a loop or stalled attempt, mark one blocked question as a timeout
+    # and relaunch for the remaining ones.
     attempt=0
+    stalled=0
     n_before="$(done_count "$b")"
     while :; do
         attempt=$((attempt + 1))
         if run_bench "$b" "$prompt"; then :; else FAILED+=("$b"); fi
         [[ $b == terminal || $b == terminal_hard ]] && collect_terminal "$b"   # salvage even partial terminal work
         got="$(done_count "$b")"
-        [[ "$got" -ge "$N" ]] && break
-        if [[ "$attempt" -gt "$RETRIES" ]]; then
-            echo "   !! $b still incomplete after $attempt attempt(s): $got/$N" >&2
+        if [[ "$got" -ge "$N" ]]; then
+            rm -f "$RUNDIR/.loop_$b"
+            if [[ ${#FAILED[@]} -gt 0 ]]; then
+                tmp_failed=()
+                for f in "${FAILED[@]}"; do [[ "$f" != "$b" ]] && tmp_failed+=("$f"); done
+                FAILED=("${tmp_failed[@]}")
+            fi
             break
         fi
-        if [[ "$got" -eq "$n_before" && "$attempt" -le "$RETRIES" ]]; then
-            echo "   !! $b recorded no new answers in this attempt ($got/$N) - the container did work but nothing was appended; check $RUNDIR/pi_stream_$b.jsonl" >&2
+        if [[ "$got" -gt "$n_before" ]]; then
+            echo "   !! $b progressed to $got/$N on attempt $attempt" >&2
+            stalled=0
+        else
+            stalled=$((stalled + 1))
+            echo "   !! $b recorded no new answers in this attempt ($got/$N) - nothing was appended; check $RUNDIR/pi_stream_$b.jsonl" >&2
         fi
-        echo "   !! $b incomplete ($got/$N) - relaunching, attempt $((attempt + 1)) of $((RETRIES + 1))" >&2
+        if [[ "$stalled" -gt "$RETRIES" ]]; then
+            echo "   !! $b stalled for $stalled attempts; marking one blocked question as timeout" >&2
+            skipped="$(python3 "$BENCH_DIR/bin/_progress.py" --inject-timeout --bench "$b" \
+                --run-dir "$RUNDIR" --bench-dir "$BENCH_DIR" --stage "$STAGE" \
+                --reason "timeout after $stalled stalled attempts" 2>/dev/null || true)"
+            if [[ -z "$skipped" ]]; then
+                echo "   !! $b still incomplete after $attempt attempt(s): $got/$N" >&2
+                break
+            fi
+            echo "   !! $b timed out question $skipped; continuing with the remaining questions" >&2
+            stalled=0
+            got="$(done_count "$b")"
+            if [[ "$got" -ge "$N" ]]; then
+                if [[ ${#FAILED[@]} -gt 0 ]]; then
+                    tmp_failed=()
+                    for f in "${FAILED[@]}"; do [[ "$f" != "$b" ]] && tmp_failed+=("$f"); done
+                    FAILED=("${tmp_failed[@]}")
+                fi
+                break
+            fi
+        fi
+        n_before="$got"
+        echo "   !! $b incomplete ($got/$N) - relaunching, attempt $((attempt + 1))" >&2
         prompt="$prompt CONTINUE FROM WHERE THE LAST ATTEMPT STOPPED: it recorded $got of $N. Everything already recorded is locked - do not redo it. Start with _todo.py $b and keep taking tool calls, batch after batch, until the completion check prints OK. Ending a turn with text while questions remain scores the rest as zero."
     done
 

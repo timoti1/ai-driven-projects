@@ -31,12 +31,15 @@ BENCHES = [
     ("humaneval", "HumanEval", "HumEv"),
     ("terminal", "Terminal", "Term"),
     ("terminal_hard", "Terminal-hard", "TermH"),
+    ("classeval", "ClassEval", "Class"),
+    ("polyglot", "Polyglot", "Poly"),
 ]
 BENCH_KEYS = [b[0] for b in BENCHES]
 BENCH_LABEL = {b[0]: b[1] for b in BENCHES}
 BENCH_SHORT = {b[0]: b[2] for b in BENCHES}
 TEXT_BENCHES = {"mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh"}
 AGENT_BENCHES = {"terminal", "terminal_hard"}
+CODE_BENCHES = {"classeval", "polyglot"}
 
 
 # ---------- static sample metadata -----------------------------------------
@@ -70,7 +73,7 @@ def benches():
             out.append({
                 "key": key, "label": label, "short": short,
                 "questions": len(questions), "truth": len(truth),
-                "kind": ("code" if key == "humaneval"
+                "kind": ("code" if key == "humaneval" or key in CODE_BENCHES
                          else "agent" if key in AGENT_BENCHES else "text"),
                 "questions_path": f"questions/questions_{key}.json",
                 "truth_path": f"truth/truth_{key}.json",
@@ -145,6 +148,13 @@ def answered_counts(run_name, run_dir=None):
     for key, _, _ in BENCHES:
         if key in TEXT_BENCHES:
             counts[key] = len(answers.get(key, {}) or {})
+        elif key in CODE_BENCHES:
+            questions = _load_bench_file("questions", key)
+            count = 0
+            for item in questions:
+                if os.path.exists(os.path.join(run_dir, key, "tasks", str(item["id"]), ".done")):
+                    count += 1
+            counts[key] = min(count, len(questions))
         elif key == "humaneval":
             path = os.path.join(run_dir, "solutions.py")
             text = ""
@@ -532,7 +542,15 @@ def question_rows(run_name, bench, limit=500, offset=0, only_missing=False):
     questions = _load_bench_file("questions", bench)
     truth = {str(t["id"]): t for t in _load_bench_file("truth", bench)}
     rows = []
-    if bench == "humaneval":
+    if bench in CODE_BENCHES:
+        for item in questions:
+            qid = str(item["id"])
+            done = os.path.exists(os.path.join(run_dir, bench, "tasks", qid, ".done"))
+            rows.append({"id": qid, "task": item.get("name") or item.get("class_name") or qid,
+                         "answered": done, "answer": "done" if done else None,
+                         "truth": "hidden code tests", "correct": None,
+                         "prompt": _prompt(item)})
+    elif bench == "humaneval":
         path = os.path.join(run_dir, "solutions.py")
         text = ""
         if os.path.exists(path):
@@ -650,7 +668,8 @@ def compare_rows():
 
 
 SCORE_BENCHES = ["MMLU", "GSM8K", "ARC-Chall", "HellaSwag", "MATH",
-                 "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard"]
+                 "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard",
+                 "ClassEval", "Polyglot"]
 SCORE_LABEL = compare.SHORT  # short labels used by compare.py / report.py
 
 
@@ -733,7 +752,7 @@ SCORE_KEY_TO_BENCH = {
     "MMLU": "mmlu", "GSM8K": "gsm8k", "ARC-Chall": "arc",
     "HellaSwag": "hellaswag", "MATH": "math", "WinoGrande": "winogrande",
     "BBH": "bbh", "HumanEval": "humaneval", "Terminal": "terminal",
-    "TermHard": "terminal_hard",
+    "TermHard": "terminal_hard", "ClassEval": "classeval", "Polyglot": "polyglot",
 }
 BENCH_TO_SCORE_KEY = {v: k for k, v in SCORE_KEY_TO_BENCH.items()}
 
@@ -741,15 +760,19 @@ BENCH_TO_SCORE_KEY = {v: k for k, v in SCORE_KEY_TO_BENCH.items()}
 def _walk_answers(run_name):
     """Per-question correctness over the fixed sample order.
 
-    HumanEval is skipped: its per-question result needs executing the code, so only
-    the aggregate score is known (from results_<RUN>.json)."""
+    HumanEval is skipped (needs code execution). ClassEval/Polyglot tasks get
+    progress points when their `.done` marker appears; their correctness is not
+    known until score.py runs, so those points keep the last graded accuracy and
+    are reported as pending instead of deflating the curve."""
     run_dir = os.path.join(RUNS, run_name)
     answers_path = os.path.join(run_dir, "answers.json")
     answers = _json(answers_path) if os.path.exists(answers_path) else {}
     points = []
     benches_out = []
     answered_total = 0
+    graded_answered = 0
     correct_total = 0
+    pending_total = 0
     for key, label, short in BENCHES:
         if key == "humaneval":
             continue
@@ -758,6 +781,24 @@ def _walk_answers(run_name):
         start_n = answered_total + 1
         bench_answered = 0
         bench_correct = 0
+        if key in CODE_BENCHES:
+            for item in questions:
+                tid = str(item["id"])
+                if not os.path.exists(os.path.join(run_dir, key, "tasks", tid, ".done")):
+                    continue
+                bench_answered += 1
+                answered_total += 1
+                acc = (round(100.0 * correct_total / graded_answered, 2)
+                       if graded_answered else 0.0)
+                points.append([answered_total, acc])
+            if bench_answered:
+                pending_total += bench_answered
+                benches_out.append({
+                    "bench": key, "label": label, "short": short,
+                    "start": start_n, "end": answered_total,
+                    "answered": bench_answered, "total": len(questions),
+                    "correct": None, "acc": None, "pending": True})
+            continue
         if key in AGENT_BENCHES:
             for item in questions:
                 task = item.get("sandbox", "")
@@ -771,8 +812,10 @@ def _walk_answers(run_name):
                 bench_answered += 1
                 bench_correct += 1 if ok else 0
                 answered_total += 1
+                graded_answered += 1
                 correct_total += 1 if ok else 0
-                points.append([answered_total, round(100.0 * correct_total / answered_total, 2)])
+                points.append([answered_total, round(
+                    100.0 * correct_total / graded_answered, 2)])
         else:
             bench_answers = answers.get(key, {}) or {}
             for item in questions:
@@ -789,8 +832,10 @@ def _walk_answers(run_name):
                 bench_answered += 1
                 bench_correct += 1 if ok else 0
                 answered_total += 1
+                graded_answered += 1
                 correct_total += 1 if ok else 0
-                points.append([answered_total, round(100.0 * correct_total / answered_total, 2)])
+                points.append([answered_total, round(
+                    100.0 * correct_total / graded_answered, 2)])
         if bench_answered:
             benches_out.append({
                 "bench": key, "label": label, "short": short,
@@ -799,7 +844,8 @@ def _walk_answers(run_name):
                 "correct": bench_correct,
                 "acc": round(100.0 * bench_correct / bench_answered, 2)})
     return {"points": points, "benches": benches_out,
-            "answered": answered_total, "correct": correct_total}
+            "answered": answered_total, "graded_answered": graded_answered,
+            "correct": correct_total, "pending": pending_total}
 
 
 _CURVE_CACHE = {}
@@ -818,6 +864,10 @@ def _curve_stamp(run_name):
     for bench in sorted(AGENT_BENCHES):
         files = glob.glob(os.path.join(run_dir, bench, "*.txt"))
         parts.append((bench, len(files), sum(os.path.getsize(f) for f in files)))
+    for bench in sorted(CODE_BENCHES):
+        files = glob.glob(os.path.join(run_dir, bench, "tasks", "*", ".done"))
+        newest = max((os.stat(f).st_mtime_ns for f in files), default=0)
+        parts.append((bench, len(files), newest))
     return tuple(parts)
 
 
@@ -830,12 +880,15 @@ def curve_data(run_name):
     if cached and cached[0] == stamp:
         return cached[1]
     walked = _walk_answers(run_name)
-    answered, correct = walked["answered"], walked["correct"]
+    answered, graded = walked["answered"], walked["graded_answered"]
+    correct = walked["correct"]
     data = {"run_name": run_name, "points": walked["points"],
             "benches": walked["benches"],
-            "answered": answered, "correct": correct,
-            "overall_acc": round(100.0 * correct / answered, 1) if answered else None,
-            "excluded": ["humaneval"]}
+            "answered": answered, "graded_answered": graded,
+            "correct": correct, "pending": walked["pending"],
+            "overall_acc": round(100.0 * correct / graded, 1) if graded else None,
+            "excluded": ["humaneval"],
+            "pending_benches": ["classeval", "polyglot"]}
     _CURVE_CACHE[run_name] = (stamp, data)
     return data
 
@@ -850,10 +903,11 @@ def run_bench_scores(run_name):
         if entry:
             out[key] = {"correct": entry.get("correct"), "total": entry.get("total"),
                         "acc": entry.get("acc"), "source": "results"}
-    missing = [k for k in BENCH_KEYS if k not in out and k != "humaneval"]
+    missing = [k for k in BENCH_KEYS if k not in out and k != "humaneval"
+               and k not in CODE_BENCHES]
     if missing:
         for bench in _walk_answers(run_name)["benches"]:
-            if bench["bench"] in out:
+            if bench["bench"] in out or bench.get("pending"):
                 continue
             out[bench["bench"]] = {"correct": bench["correct"],
                                    "total": bench["total"],
@@ -891,8 +945,9 @@ def dashboard_runs(names=None):
         overall_acc = overall.get("acc")
         if overall_acc is None:
             walked = _walk_answers(name)
-            overall_acc = (round(100.0 * walked["correct"] / walked["answered"], 1)
-                           if walked["answered"] else None)
+            graded = walked.get("graded_answered", walked["answered"])
+            overall_acc = (round(100.0 * walked["correct"] / graded, 1)
+                           if graded else None)
         progress = run_progress(name)
         out.append({
             "run_name": name, "config": config_label(name, meta),

@@ -91,6 +91,26 @@ class FrontendContractTests(unittest.TestCase):
         body = body[:body.index("\n}\n") + 3]
         self.assertIn("btn.disabled = busy", body)
 
+    def test_hidden_controls_are_really_hidden(self):
+        # author display rules on .btn/.badge must not override the hidden attribute
+        self.assertIn('[hidden]{display:none!important}', self.css)
+        body = self.js[self.js.index("function finishLive(statusText)"):]
+        body = body[:body.index("\n}\n") + 3]
+        self.assertIn("cancelBtn.hidden = true", body)
+        self.assertIn("refreshDiskLog(runName)", body)
+        self.assertIn("refreshFinalProgress(runName)", body)
+
+    def test_resume_uses_current_bench_set(self):
+        body = self.js[self.js.index("function resumeBenchKeys()"):]
+        body = body[:body.index("\n}\n") + 3]
+        self.assertIn("(state.benches || []).map(b => b.key)", body)
+        resume = self.js[self.js.index("async function resumeDiskRun()"):]
+        resume = resume[:resume.index("\n}\n") + 3]
+        self.assertIn("resumeBenchKeys()", resume)
+        by_name = self.js[self.js.index("async function resumeRunByName(runName)"):]
+        by_name = by_name[:by_name.index("\n}\n") + 3]
+        self.assertIn("resumeBenchKeys()", by_name)
+
     def test_auto_model_refresh_is_silent(self):
         block = self.js[self.js.index("async function refreshModels"):]
         block = block[:block.index("\n}\n") + 3]
@@ -118,8 +138,11 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_styles_are_the_shared_design_tokens(self):
         for token in ("--primary:#2563eb", "--radius:12px", "--sidebar:240px",
-                      "Inter", "Manrope", "dt-toolbar"):
+                      "Inter", "Manrope", "dt-toolbar", ':root[data-theme="dark"]',
+                      "--bg:#11151c", ".chart-band", ".chart-grid"):
             self.assertIn(token, self.css)
+        self.assertIn("theme-toggle", self.html + self.js)
+        self.assertIn("prefers-color-scheme: dark", self.js)
         # the CLI-output modal is resizable and keeps fixed-width tables unwrapped
         for token in ("resize: both", "white-space: pre;", ".modal-resizable"):
             self.assertIn(token, self.css)
@@ -164,8 +187,8 @@ class FrontendContractTests(unittest.TestCase):
             "const mid = g + plotW * (2.5 / 10);"
             "console.log(segText.includes('x=\"' + mid.toFixed(1) + '\"') && segText.includes('text-anchor=\"middle\"'));"
             "const bands = barChartSvg({groups:[{label:'A',bars:[{value:10,color:'#000'}]},{label:'B',bars:[{value:20,color:'#000'}]},{label:'C',bars:[{value:30,color:'#000'}]}]});"
-            "console.log((bands.match(/fill=\"#f6f7f9\"/g)||[]).length);"
-            "const lbands = (line.match(/fill=\"#f6f7f9\"/g)||[]).length;"
+            "console.log((bands.match(/class=\"chart-band\"/g)||[]).length);"
+            "const lbands = (line.match(/class=\"chart-band\"/g)||[]).length;"
             "console.log(lbands);"
         )
         p = subprocess.run(["node", "--input-type=module", "-e", script],
@@ -176,7 +199,7 @@ class FrontendContractTests(unittest.TestCase):
         self.assertEqual(lines[1], "2 true")
         self.assertEqual(lines[2], "1 true true")
         self.assertEqual(lines[3], "true")
-        self.assertEqual(lines[4], "1")   # odd bar groups get the light band
+        self.assertEqual(lines[4], "1")   # odd bar groups get the band class
         self.assertEqual(lines[5], "1")   # the second bench segment is banded
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")

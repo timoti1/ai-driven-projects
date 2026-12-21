@@ -19,21 +19,22 @@ Output:
     2) Per-model detail: correct/total, acc, per-test time, total time,
        context and compactions (when meta exists).
 
-Both tables are FIXED_WIDTH=169 chars; long filenames/notes get an ellipsis.
+Both tables are FIXED_WIDTH=183 chars; long filenames/notes get an ellipsis.
 """
 import json, os, glob
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 BENCHES = ["MMLU", "GSM8K", "HellaSwag", "ARC-Chall", "MATH",
-           "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard"]
+           "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard",
+           "ClassEval", "Polyglot"]
 
-FIXED_WIDTH = 169
+FIXED_WIDTH = 183
 FILE_W = 48
 BENCH_W = 7
 OVERALL_W = 8
 TIME_W = 12
 NOTE_W = 30
-# FILE_W + BENCH_W*len(BENCHES) + OVERALL_W + TIME_W + NOTE_W + 1 (sep) == 169
+# FILE_W + BENCH_W*len(BENCHES) + OVERALL_W + TIME_W + NOTE_W + 1 (sep) == 183
 
 # alias -> GGUF filename; fallback for runs whose meta lacks an auto-resolved model_file
 MODEL_FILES = {}
@@ -55,7 +56,7 @@ SHORT = {
     "MMLU": "MMLU", "GSM8K": "GSM8K", "HellaSwag": "Hella",
     "ARC-Chall": "ARC", "MATH": "MATH", "WinoGrande": "Wino",
     "BBH": "BBH", "HumanEval": "HumEv", "Terminal": "Term",
-    "TermHard": "TermH",
+    "TermHard": "TermH", "ClassEval": "Class", "Polyglot": "Poly",
 }
 
 

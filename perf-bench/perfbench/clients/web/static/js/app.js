@@ -1,9 +1,36 @@
 import { formatWhen, shortLabel, shortModel } from './format.js';
 import { DataTable, escapeHtml as esc, formatNumber as num } from './table.js';
+import { PALETTE, attachLineHover, barChartSvg, lineChartSvg, niceTicks } from './charts.js';
 
 let TOKEN = document.querySelector('meta[name="pb-token"]')?.content || '';
 const ASSETS = document.querySelector('meta[name="pb-assets"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
+const THEME_KEY = 'pb.theme';
+function applyTheme(theme) {
+  const t = theme === 'dark' ? 'dark' : 'light';
+  try { document.documentElement.dataset.theme = t; } catch { /* stub DOM */ }
+  const btn = $('#theme-toggle');
+  if (btn) {
+    btn.textContent = t === 'dark' ? 'Light theme' : 'Dark theme';
+    btn.title = t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    btn.setAttribute('aria-label', btn.title);
+  }
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch { /* storage blocked */ }
+  if (saved !== 'light' && saved !== 'dark') {
+    saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark' : 'light';
+  }
+  applyTheme(saved);
+  const btn = $('#theme-toggle');
+  if (btn) btn.onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* storage blocked */ }
+    applyTheme(next);
+  };
+}
 const state = { options: null, config: null, targets: [], suites: [], job: null, es: null,
   uiSettings: { version: 1, tables: {} }, defaults: {},
   runQueue: { active: false, items: [] }, busy: false };
@@ -118,7 +145,7 @@ async function api(path, opts = {}, retried = false) {
 }
 function toast(msg, bad = false) {
   const el = $('#toast'); el.textContent = msg; el.hidden = false;
-  el.style.background = bad ? '#b91c1c' : '#18181b';
+  el.classList.toggle('toast-bad', bad);
   clearTimeout(toast._t); toast._t = setTimeout(() => el.hidden = true, 5000);
 }
 
@@ -172,7 +199,7 @@ async function refreshBusy() {
     if (!job) return;
     if (pageName() === 'run' && (job.mode === 'bench' || job.mode === 'llama-bench')
         && state.liveJobId !== job.job_id) {
-      startLive(job);
+      startLive(job, { preserve: Boolean(state.chartRows.length) });
     } else if (pageName() === 'ab' && String(job.run_id || '').startsWith('ab-')
                && state.abJobId !== job.job_id) {
       mountAbLive(job);
@@ -302,7 +329,7 @@ function runForm() {
     <div class="row" style="flex:0 0 auto"><button class="btn" id="preview">Preview plan</button>
     <button class="btn" id="add-queue" title="Remember these settings as the next entry of the run queue">Add to Queue</button>
     <button class="btn btn-primary" id="run">Run</button></div></div>
-    <div id="form-error" class="card hidden" style="border-color:#fecaca;background:var(--danger-soft)"></div>
+    <div id="form-error" class="card hidden" style="border-color:var(--danger-border);background:var(--danger-soft)"></div>
     <form id="run-form" class="card">
       <div class="card-head"><h2 style="margin:0">Target</h2><span class="muted">models refresh from the selected server</span></div>
       <div class="row form-grid">
@@ -354,10 +381,24 @@ function runForm() {
       <div class="log" id="live-log" aria-live="polite"></div>
       <h3 style="margin-top:14px">Rows</h3>
       <div id="live-rows-table"></div>
+      <div id="live-charts" class="live-charts">
+        <div class="card-head"><h3 style="margin:0">Performance charts</h3>
+          <label class="chart-kind" for="chart-kind">Chart
+            <select id="chart-kind">
+              <option value="timeline">Timeline (per condition)</option>
+              <option value="cumulative">Cumulative average</option>
+              <option value="bars">Bars</option>
+            </select></label></div>
+        <div class="chart-wrap" id="perf-chart"></div>
+        <div class="chart-legend" id="perf-chart-legend"></div>
+      </div>
     </div>`;
 }
 
 const LIVE_ROW_COLS = [
+  { key: 'model', label: 'Model', value: r => r.model || '',
+    title: r => r.model || '',
+    render: r => `<span title="${esc(r.model || '')}">${esc(shortModel(r.model))}</span>` },
   { key: 'phase', label: 'Phase', value: r => r.phase },
   { key: 'depth', label: 'Depth', numeric: true, value: r => r.depth,
     render: r => esc(fmtDepth(r.depth)) },
@@ -370,16 +411,22 @@ const LIVE_ROW_COLS = [
     render: r => esc(formatWhen(r.finished_at)), cellClass: 'muted' },
   { key: 'detail', label: 'Detail', value: r => r.detail,
     title: r => r.detail || '', render: r => esc(r.detail || ''), cellClass: 'dt-wrap' },
-  { key: 'test', label: 'Test', value: r => r.test, render: r => esc(r.test) },
 ];
-const LIVE_ROW_DEFAULTS = ['phase', 'depth', 'metric', 'value', 'started', 'finished'];
+const LIVE_ROW_DEFAULTS = ['model', 'phase', 'depth', 'metric', 'value', 'started', 'finished'];
 
 function mountLiveRows() {
   state.liveTable = new DataTable({
     key: 'live-rows', columns: LIVE_ROW_COLS, rows: [],
-    defaultColumns: LIVE_ROW_DEFAULTS, minWidth: 700, pageSize: 30,
+    defaultColumns: LIVE_ROW_DEFAULTS, minWidth: 760, pageSize: 30,
     emptyText: 'No rows yet.',
-    getPrefs: (key, defaults) => tablePrefs(key, defaults),
+    getPrefs: (key, defaults) => {
+      const p = tablePrefs(key, defaults);
+      if (Array.isArray(p.columns)) {
+        p.columns = p.columns.filter(c => c !== 'test');
+        if (!p.columns.includes('model')) p.columns = ['model', ...p.columns];
+      }
+      return p;
+    },
     savePrefs: (key, patch) => setTablePrefs(key, patch),
   });
   state.liveTable.mount($('#live-rows-table'));
@@ -422,7 +469,7 @@ async function route() {
   const parts = h.split('/').map(decodeURIComponent);
   setNav(parts[0]);
   const main = $('#main');
-  if (parts[0] === 'run') { main.innerHTML = runForm(); wireRun(); applyRunForm(); renderRunQueue(); loadRunQueue(); reattachLive(); }
+  if (parts[0] === 'run') { resetLiveSession(); main.innerHTML = runForm(); wireRun(); applyRunForm(); renderRunQueue(); loadRunQueue(); reattachLive(); }
   else if (parts[0] === 'load') { loadView(); applyLoadForm(); reattachHammer(); }
   else if (parts[0] === 'history') { await historyView(); }
   else if (parts[0] === 'runs') { await detailView(parts[1], parts.slice(2).join('/')); }
@@ -475,6 +522,8 @@ function wireRun() {
       $('#plan-out').textContent = JSON.stringify(plan, null, 2);
     } catch (e) { showFormError(e.message); }
   };
+  const chartKind = $('#chart-kind');
+  if (chartKind) chartKind.onchange = renderCharts;
   $('#add-queue').onclick = addToQueue;
   $('#clear-queue').onclick = async () => {
     try {
@@ -597,11 +646,30 @@ async function startRun() {
 }
 function showFormError(msg) { const el = $('#form-error'); el.textContent = msg; el.classList.remove('hidden'); }
 
-function startLive(res) {
+function inferJobModel(res) {
+  const targets = res?.plan?.targets || res?.targets || [];
+  return String(targets[0]?.model || res?.plan?.model || $('#f-model')?.value || '').trim();
+}
+
+function resetLiveSession() {
+  state.chartRows = [];
+  state.chartSeen = new Set();
+  state.liveModel = '';
+  state.liveTable = null;
+  const host = $('#perf-chart');
+  if (host) host.innerHTML = '';
+  const legend = $('#perf-chart-legend');
+  if (legend) legend.innerHTML = '';
+}
+
+function startLive(res, opts = {}) {
   if (state.liveJobId === res.job_id && state.job?.job_id === res.job_id
       && state.es && state.es.readyState !== 2) return;
+  const preserve = Boolean(opts.preserve);
+  if (!preserve) resetLiveSession();
   state.job = res;
   state.liveJobId = res.job_id;
+  state.liveModel = inferJobModel(res);
   state.busy = true;
   applyBusyButtons();
   $('#active-job').hidden = false;
@@ -609,7 +677,7 @@ function startLive(res) {
   $('#live-panel').classList.remove('hidden');
   $('#live-title').textContent = `Running ${res.run_id}`;
   $('#live-log').textContent = '';
-  mountLiveRows();
+  if (!preserve || !state.liveTable) mountLiveRows();
   $('#live-progress').style.width = '0%';
   state.liveTotal = 0;
   // a re-attached job keeps its original start time
@@ -652,12 +720,27 @@ function startLive(res) {
   es.onerror = () => { $('#connection').textContent = 'reconnecting'; };
 }
 function appendLog(line) { const el = $('#live-log'); el.textContent += `${line}\n`; el.scrollTop = el.scrollHeight; }
-function appendRow(r) {
-  if (!state.liveTable) return;
-  state.liveTable.rows.push(r);
-  state.liveTable.renderBody();
-  updateLiveMeta();
+function rowKey(r) {
+  return [r.run_id, r.model, r.test, r.phase, r.depth, r.metric, r.repeat,
+    r.started_at, r.finished_at, r.value, r.first_token_s].join('|');
 }
+
+function appendRow(r) {
+  const row = { ...r, model: r.model || state.liveModel || '' };
+  if (!state.chartSeen) state.chartSeen = new Set();
+  const key = rowKey(row);
+  if (state.chartSeen.has(key)) return;
+  state.chartSeen.add(key);
+  state.chartRows.push(row);
+  if (!state.liveTable) mountLiveRows();
+  if (state.liveTable) {
+    state.liveTable.rows.push(row);
+    state.liveTable.renderBody();
+  }
+  updateLiveMeta();
+  renderCharts();
+}
+
 function finishLive(statusText, rows) {
   clearInterval(state.liveTicker);
   state.liveJobId = null;
@@ -666,10 +749,294 @@ function finishLive(statusText, rows) {
   $('#active-job').hidden = true;
   $('#live-title').textContent = `${statusText}${rows != null ? ` · ${rows} rows` : ''}`;
   updateLiveMeta();
+  renderCharts();
   status(statusText);
   state.busy = false;
   applyBusyButtons();
   setTimeout(refreshBusy, 300);
+}
+
+function chartModelName(model) {
+  return shortModel(model || 'model');
+}
+
+function chartRowTime(r, index, origin) {
+  const raw = r.finished_at || r.started_at || '';
+  const t = raw ? Date.parse(raw) : NaN;
+  return Number.isFinite(t) ? (t - origin) / 1000 : index + 1;
+}
+
+function seriesAvg(points) {
+  let sum = 0;
+  return points.map((p, i) => { sum += p[1]; return [p[0], sum / (i + 1)]; });
+}
+
+function renderLegend(host, items) {
+  if (!host) return;
+  host.innerHTML = items.map(it => {
+    if (it.dash !== undefined) {
+      return `<span class="chart-legend-item"><svg width="26" height="8" aria-hidden="true"><line x1="0" y1="4" x2="26" y2="4" stroke="${it.color}" stroke-width="2"${it.dash ? ` stroke-dasharray="${it.dash}"` : ''}/></svg>${esc(it.label)}</span>`;
+    }
+    return `<span class="chart-legend-item"><span class="chart-swatch" style="background:${it.color}"></span>${esc(it.label)}</span>`;
+  }).join('');
+}
+
+function renderCharts() {
+  const host = $('#perf-chart');
+  const legendHost = $('#perf-chart-legend');
+  if (!host) return;
+  const rows = (state.chartRows || []).filter(r => r && r.metric);
+  const kind = ($('#chart-kind') && $('#chart-kind').value) || 'timeline';
+  renderChartInto(host, legendHost, rows, kind);
+}
+
+// Shared SVG renderer for the live Run charts, run detail and comparison.
+function conditionSortKey(r) {
+  const phase = String(r.phase || '');
+  const order = { health: 0, prefill: 1, decode: 2, 'decode-warm': 2, 'prefill-cold': 1,
+    'cache-cold-fill': 3, 'cache-hit': 4, parse: 9 };
+  return [order[phase] != null ? order[phase] : 5, phase,
+    Number(r.depth) || 0, String(r.test || '')];
+}
+
+function conditionLabel(r) {
+  const test = String(r.test || '');
+  const phase = String(r.phase || '');
+  const bits = [];
+  if (test) bits.push(test.includes('/') ? test.split('/')[0] : test);
+  if (phase && phase !== bits[0]) bits.push(phase);
+  if (r.depth) bits.push(String(r.depth));
+  return bits.join(' ') || 'measurement';
+}
+
+function seriesLabel(r, includeModel) {
+  const test = String(r.test || '');
+  const phase = String(r.phase || '');
+  let core;
+  if (!test) core = phase || 'measurement';
+  else if (phase && !test.split('/').includes(phase)) core = `${test} · ${phase}`;
+  else core = test;
+  return includeModel ? `${chartModelName(r.model)} · ${core}` : core;
+}
+
+function depthTick(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  if (n >= 1000000) return `${Math.round(n / 10000) / 100}M`;
+  if (n >= 1000) return `${Math.round(n / 100) / 10}k`;
+  return String(Math.round(n));
+}
+
+function metricValue(r, mk) {
+  if (mk === 'decode' && r.metric === 'decode_tps') return Number(r.value);
+  if (mk === 'prefill' && r.metric === 'prefill_tps') return Number(r.value);
+  if (mk === 'ttft' && r.metric === 'decode_tps' && r.first_token_s != null) return Number(r.first_token_s);
+  if (mk === 'cache' && r.metric === 'cache_hit_tps') return Number(r.value);
+  return null;
+}
+
+// Shared SVG renderer for live Run charts, run detail and comparison.
+// Line charts use context/depth as the x axis whenever several depths exist,
+// so speed-vs-context decay is visible directly; otherwise they use ordered
+// measurement conditions. Throughput and first-token latency are separate charts
+// with their own single y axis (never mixed on one scale).
+function renderChartInto(host, legendHost, rawRows, kind = 'timeline', fallbackModel = '') {
+  if (!host) return;
+  const chartWidth = Math.max(360, Math.round(host.clientWidth
+    || (host.parentElement && host.parentElement.clientWidth) || 960));
+  const rows = (rawRows || []).filter(r => r && r.metric)
+    .map(r => ({ ...r, model: r.model || fallbackModel || 'model' }));
+  if (!rows.length) {
+    host.innerHTML = '<p class="muted" style="margin:8px 0">Waiting for measurements…</p>';
+    if (legendHost) legendHost.innerHTML = '';
+    return;
+  }
+  const models = [];
+  for (const r of rows) if (!models.includes(r.model)) models.push(r.model);
+  const single = models.length === 1;
+  const metricLabel = { decode: 'decode tok/s', prefill: 'prefill tok/s', ttft: 'first token (s)', cache: 'cache hit tok/s' };
+  const fmtVal = (metric, v) => metric === 'ttft' ? `${num(v, 2)} s` : `${num(v, 1)} tok/s`;
+
+  const measured = rows.filter(r => metricValue(r, 'decode') != null || metricValue(r, 'prefill') != null);
+  const depths = [...new Set(measured.map(r => Number(r.depth) || 0).filter(d => d > 0))].sort((a, b) => a - b);
+  const useDepth = depths.length >= 2;
+  const conditionMap = new Map();
+  for (const r of rows) {
+    const k = `${r.test || ''}|${r.phase || ''}|${r.depth || 0}`;
+    if (!conditionMap.has(k)) conditionMap.set(k, { key: k, row: r, label: conditionLabel(r) });
+  }
+  const conditions = [...conditionMap.values()].sort((a, b) => {
+    const ka = conditionSortKey(a.row), kb = conditionSortKey(b.row);
+    for (let i = 0; i < ka.length; i++) {
+      if (ka[i] < kb[i]) return -1;
+      if (ka[i] > kb[i]) return 1;
+    }
+    return 0;
+  });
+  const condIndex = new Map(conditions.map((c, i) => [c.key, i]));
+  const xOf = r => useDepth ? (Number(r.depth) || 0) : (condIndex.get(`${r.test || ''}|${r.phase || ''}|${r.depth || 0}`) || 0);
+  const xMax = useDepth ? Math.max(1, ...depths)
+    : Math.max(1, conditions.length - 1);
+  const xTicks = useDepth ? (depths.length <= 10 ? depths : niceTicks(xMax, 6)) : conditions.map((_, i) => i);
+  const xFormat = useDepth ? v => depthTick(v)
+    : v => conditions[Math.min(conditions.length - 1, Math.max(0, Math.round(v)))]?.label || '';
+
+  // One series per model + test/phase scenario, averaged at each x position.
+  const groups = new Map();
+  for (const r of rows) {
+    const gkey = `${r.model || 'model'}|${r.test || ''}|${r.phase || ''}`;
+    if (!groups.has(gkey)) groups.set(gkey, { key: gkey, model: r.model, row: r, rows: [] });
+    groups.get(gkey).rows.push(r);
+  }
+  const groupOrder = [...groups.values()].sort((a, b) => {
+    const ka = conditionSortKey(a.row), kb = conditionSortKey(b.row);
+    for (let i = 0; i < ka.length; i++) {
+      if (ka[i] < kb[i]) return -1;
+      if (ka[i] > kb[i]) return 1;
+    }
+    return String(a.model).localeCompare(String(b.model));
+  });
+  const modelIndex = m => Math.max(0, models.indexOf(m));
+  const groupIndex = g => Math.max(0, groupOrder.findIndex(x => x.key === g.key));
+  const dashByMetric = { decode: '', prefill: '6 4', ttft: '', cache: '10 4 2 4' };
+  const colorForGroup = (g, mk) => {
+    if (!single) return PALETTE[modelIndex(g.model) % PALETTE.length];
+    return PALETTE[groupIndex(g) % PALETTE.length];
+  };
+
+  function groupSeries(mk) {
+    const out = [];
+    for (const g of groupOrder) {
+      const buckets = new Map();
+      for (const r of g.rows) {
+        const val = metricValue(r, mk);
+        if (val == null || !Number.isFinite(val) || val < 0) continue;
+        if ((mk === 'decode' || mk === 'prefill' || mk === 'cache') && val <= 0) continue;
+        const x = xOf(r);
+        if (!buckets.has(x)) buckets.set(x, { sum: 0, n: 0 });
+        const b = buckets.get(x);
+        b.sum += val; b.n += 1;
+      }
+      if (!buckets.size) continue;
+      const pts = [...buckets.entries()].map(([x, b]) => [x, b.sum / b.n]).sort((a, b) => a[0] - b[0]);
+      const color = colorForGroup(g, mk);
+      const dash = !single ? dashByMetric[mk] : (mk === 'prefill' ? '6 4' : '');
+      out.push({ name: seriesLabel(g.row, !single), color, dash, points: pts,
+        metric: mk, model: g.model, group: g.key });
+    }
+    return out;
+  }
+
+  if (kind === 'bars') {
+    const buildBars = metricKeys => {
+      const byModel = new Map(models.map(m => [m, []]));
+      for (const mk of metricKeys) {
+        for (const s of groupSeries(mk)) {
+          const avg = s.points.reduce((a, p) => a + p[1], 0) / s.points.length;
+          byModel.get(s.model).push({ mk, avg });
+        }
+      }
+      const groupsOut = [];
+      for (const mk of metricKeys) {
+        const bars = [];
+        for (const m of models) {
+          const vals = byModel.get(m).filter(x => x.mk === mk).map(x => x.avg);
+          if (!vals.length) continue;
+          const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+          const color = single
+            ? (mk === 'decode' ? '#2563eb' : mk === 'prefill' ? '#059669' : '#d97706')
+            : PALETTE[modelIndex(m) % PALETTE.length];
+          bars.push({ name: chartModelName(m), value: avg, color,
+            tip: `${chartModelName(m)} · ${metricLabel[mk]}: ${fmtVal(mk, avg)}` });
+        }
+        if (bars.length) groupsOut.push({ label: metricLabel[mk], bars });
+      }
+      return groupsOut;
+    };
+    const throughput = buildBars(['decode', 'prefill']);
+    const latency = buildBars(['ttft']);
+    const parts = [];
+    let maxThroughput = 1;
+    for (const g of throughput) for (const b of g.bars) maxThroughput = Math.max(maxThroughput, b.value);
+    if (throughput.length) {
+      parts.push('<div class="chart-section-title">Throughput (mean per model, tok/s)</div>');
+      parts.push(barChartSvg({ groups: throughput, width: chartWidth, height: 240,
+        yMax: maxThroughput * 1.15, yTicks: niceTicks(maxThroughput * 1.15, 5),
+        yFormat: v => num(v, 0), title: 'throughput bars by model' }));
+    }
+    if (latency.length) {
+      let maxLat = 1;
+      for (const g of latency) for (const b of g.bars) maxLat = Math.max(maxLat, b.value);
+      parts.push('<div class="chart-section-title">First-token latency (mean per model, s)</div>');
+      parts.push(barChartSvg({ groups: latency, width: chartWidth, height: 200,
+        yMax: maxLat * 1.15, yTicks: niceTicks(maxLat * 1.15, 5),
+        yFormat: v => num(v, 2), title: 'latency bars by model' }));
+    }
+    host.innerHTML = parts.length ? parts.join('') : '<p class="muted" style="margin:8px 0">No throughput or latency measurements yet.</p>';
+    renderLegend(legendHost, models.map(m => ({ color: single
+      ? (models.length === 1 ? '#2563eb' : PALETTE[modelIndex(m) % PALETTE.length])
+      : PALETTE[modelIndex(m) % PALETTE.length], label: chartModelName(m) })));
+    return;
+  }
+
+  const cumulative = kind === 'cumulative';
+  const prep = list => list.map(s => ({ ...s, points: cumulative ? seriesAvg(s.points) : s.points }));
+  const throughputSeries = prep([...groupSeries('decode'), ...groupSeries('prefill')]);
+  const latencySeries = prep(groupSeries('ttft'));
+  const allSeries = [...throughputSeries, ...latencySeries];
+  if (!allSeries.length) {
+    host.innerHTML = '<p class="muted" style="margin:8px 0">No chartable measurements yet.</p>';
+    renderLegend(legendHost, []);
+    return;
+  }
+  let yTok = 1, yLat = 1;
+  for (const s of throughputSeries) for (const p of s.points) yTok = Math.max(yTok, p[1]);
+  for (const s of latencySeries) for (const p of s.points) yLat = Math.max(yLat, p[1]);
+  yTok *= 1.15; yLat *= 1.15;
+  const suffix = cumulative ? ' · running average' : '';
+  const xName = useDepth ? 'context / prompt tokens' : 'measurement condition';
+  host.innerHTML = '';
+
+  const throughputHost = document.createElement('div');
+  throughputHost.className = 'chart-wrap chart-part';
+  const title1 = document.createElement('div');
+  title1.className = 'chart-section-title';
+  title1.textContent = `Throughput · tok/s vs ${xName}${suffix}`;
+  host.appendChild(title1);
+  host.appendChild(throughputHost);
+  if (throughputSeries.length) {
+    throughputHost.innerHTML = lineChartSvg({
+      series: throughputSeries, xMax, xTicks, xFormat, width: chartWidth, height: 280,
+      yMax: yTok, yTicks: niceTicks(yTok, 5), yFormat: v => num(v, 0),
+      leftLabel: 'tok/s',
+    });
+    attachLineHover(throughputHost, { series: throughputSeries, xMax, width: chartWidth,
+      formatX: v => useDepth ? `context ${Math.round(v)} tokens` : xFormat(v),
+      formatValue: (s, v) => fmtVal(s.metric, v) });
+  } else {
+    throughputHost.innerHTML = '<p class="muted">No throughput measurements yet.</p>';
+  }
+
+  const latencyHost = document.createElement('div');
+  latencyHost.className = 'chart-wrap chart-part';
+  const title2 = document.createElement('div');
+  title2.className = 'chart-section-title';
+  title2.textContent = `First-token latency · seconds vs ${xName}${suffix}`;
+  host.appendChild(title2);
+  host.appendChild(latencyHost);
+  if (latencySeries.length) {
+    latencyHost.innerHTML = lineChartSvg({
+      series: latencySeries, xMax, xTicks, xFormat, width: chartWidth, height: 220,
+      yMax: yLat, yTicks: niceTicks(yLat, 5), yFormat: v => num(v, 2),
+      leftLabel: 'first token (s)',
+    });
+    attachLineHover(latencyHost, { series: latencySeries, xMax, width: chartWidth,
+      formatX: v => useDepth ? `context ${Math.round(v)} tokens` : xFormat(v),
+      formatValue: (s, v) => fmtVal(s.metric, v) });
+  } else {
+    latencyHost.innerHTML = '<p class="muted">No first-token latency measurements yet.</p>';
+  }
+  renderLegend(legendHost, allSeries.map(s => ({ color: s.color, dash: s.dash, label: s.name })));
 }
 
 // after a refresh (or navigating back) re-attach to a job still running on
@@ -727,7 +1094,7 @@ async function historyView() {
     if ($('#h-q').value) p.set('q', $('#h-q').value);
     if ($('#h-status').value) p.set('status', $('#h-status').value);
     const r = await api('/api/runs?' + p);
-    $('#history-warnings').innerHTML = (r.warnings || []).map(w => `<div class="card" style="border-color:#fde68a;background:var(--warning-soft)">Skipped ${esc(w.path)}: ${esc(w.reason)}</div>`).join('');
+    $('#history-warnings').innerHTML = (r.warnings || []).map(w => `<div class="card" style="border-color:var(--warning-border);background:var(--warning-soft)">Skipped ${esc(w.path)}: ${esc(w.reason)}</div>`).join('');
     new DataTable({
       key: 'history', columns: HISTORY_COLUMNS, rows: r.runs || [],
       minWidth: 900, pageSize: 30, emptyText: 'No runs yet. Start a benchmark.',
@@ -780,12 +1147,26 @@ async function detailView(root, id) {
     const rawRows = (e.rows_preview || []).map(r => ({
       test: r.test, phase: r.phase, metric: r.metric, value: r.value, detail: r.detail,
     }));
+    let chartRows = e.rows_preview || [];
+    try {
+      const full = await api(`/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}/rows?limit=5000`);
+      if (full && Array.isArray(full.rows) && full.rows.length) chartRows = full.rows;
+    } catch { /* fall back to the preview rows */ }
     main.innerHTML = `<div class="page-head"><div><h1>${esc(e.run_id)} ${e.tag ? `· ${esc(e.tag)}` : ''}</h1>
       <p>${esc(e.target || '—')} · <span title="${esc(e.model || '')}">${esc(shortModel(e.model))}</span> · ${esc(e.engine || 'no engine identity')}</p></div>
       <div class="row" style="flex:0 0 auto"><a class="btn" href="/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}/export?format=csv">CSV</a>
       <a class="btn" href="/api/runs/${encodeURIComponent(root)}/${encodeURIComponent(id)}/export?format=json">JSON</a>
       <a class="btn" href="#/history">Back</a></div></div>
       <div class="grid-3">${['prefill_tps','decode_tps','mtp_acc'].map(k => `<div class="metric"><span>${esc(k)}</span><b>${num(metrics[k], k === 'mtp_acc' ? 3 : 1)}</b></div>`).join('')}</div>
+      <div class="card"><div class="card-head"><h2 style="margin:0">Performance charts</h2>
+        <label class="chart-kind" for="detail-chart-kind">Chart
+          <select id="detail-chart-kind">
+            <option value="timeline">Timeline (per condition)</option>
+            <option value="cumulative">Cumulative average</option>
+            <option value="bars">Bars</option>
+          </select></label></div>
+        <div class="chart-wrap" id="detail-chart"></div>
+        <div class="chart-legend" id="detail-chart-legend"></div></div>
       <div class="card"><div class="card-head"><h2 style="margin:0">Metrics</h2>${badge(e.status, e.status === 'completed' ? 'badge-success' : 'badge-warning')}</div>
         <div id="detail-metrics-table"></div></div>
       <div class="card"><div class="card-head"><h2 style="margin:0">Raw rows (first 50)</h2></div>
@@ -802,6 +1183,11 @@ async function detailView(root, id) {
       getPrefs: (key, defaults) => tablePrefs(key, defaults),
       savePrefs: (key, patch) => setTablePrefs(key, patch),
     }).mount($('#detail-rows-table'));
+    const detailDraw = () => renderChartInto($('#detail-chart'), $('#detail-chart-legend'),
+      chartRows, ($('#detail-chart-kind') && $('#detail-chart-kind').value) || 'timeline', e.model || '');
+    const detailKind = $('#detail-chart-kind');
+    if (detailKind) detailKind.onchange = detailDraw;
+    detailDraw();
   } catch (err) { main.innerHTML = `<div class="card"><h1>Run not found</h1><p>${esc(err.message)}</p><p><a href="#/history">Back to history</a></p></div>`; }
 }
 
@@ -812,11 +1198,148 @@ const COMPARE_BASE = [
   {key: 'metric', label: 'Metric'},
 ];
 
+function compareKeyLabel(k) {
+  const test = String(k.test || '');
+  const suite = test.includes('/') ? test.split('/')[0] : test;
+  const phase = String(k.phase || '');
+  const bits = [];
+  if (suite) bits.push(suite);
+  if (phase && phase !== suite) bits.push(phase);
+  if (k.depth) bits.push(String(k.depth));
+  return bits.join(' ') || String(k.metric || '');
+}
+
+function renderCompareCharts(result) {
+  const card = $('#compare-charts');
+  if (!card) return;
+  const keys = result.keys || [];
+  const labels = result.labels || [];
+  const metrics = [...new Set(keys.map(k => k.metric).filter(Boolean))];
+  if (!metrics.length || !labels.length) { card.hidden = true; return; }
+  card.hidden = false;
+  const metricSel = $('#cmp-chart-metric');
+  const kindSel = $('#cmp-chart-kind');
+  const preferred = ['decode_tps', 'prefill_tps', 'mtp_acc', 'cache_hit_tps', 'first_token_s', 'health_ok'];
+  const keep = metricSel.value;
+  const options = [...new Set([...preferred.filter(m => metrics.includes(m)), ...metrics])];
+  const prev = options.includes(keep) ? keep : (options[0] || '');
+  metricSel.innerHTML = options.map(m => `<option value="${esc(m)}"${m === prev ? ' selected' : ''}>${esc(m)}</option>`).join('');
+  metricSel.value = prev;
+  const draw = () => {
+    const host = $('#cmp-chart');
+    const legendHost = $('#cmp-chart-legend');
+    if (!host) return;
+    const metric = metricSel.value;
+    const kind = kindSel.value || 'bars';
+    const picked = keys.filter(k => k.metric === metric);
+    if (!picked.length) {
+      host.innerHTML = '<p class="muted" style="margin:8px 0">No values for this metric.</p>';
+      if (legendHost) legendHost.innerHTML = '';
+      return;
+    }
+    const chartWidth = Math.max(360, Math.round(host.clientWidth
+      || (host.parentElement && host.parentElement.clientWidth) || 960));
+    if (kind === 'lines') {
+      const ordered = [...picked].sort((a, b) => (Number(a.depth) - Number(b.depth))
+        || String(a.phase || '').localeCompare(String(b.phase || ''))
+        || String(a.test || '').localeCompare(String(b.test || '')));
+      const depths = [...new Set(ordered.map(k => Number(k.depth) || 0).filter(d => d > 0))].sort((a, b) => a - b);
+      const useDepth = depths.length >= 2;
+      const xOfKey = k => useDepth ? (Number(k.depth) || 0)
+        : (ordered.indexOf(k));
+      const testGroups = [...new Set(ordered.map(k => `${k.test || ''}|${k.phase || ''}`))];
+      const series = [];
+      labels.forEach((lab, li) => {
+        testGroups.forEach((tg, ti) => {
+          const pts = [];
+          for (const k of ordered) {
+            if (`${k.test || ''}|${k.phase || ''}` !== tg) continue;
+            const c = (k.cells || [])[li];
+            if (c && c.median != null && Number.isFinite(Number(c.median))) pts.push([xOfKey(k), Number(c.median)]);
+          }
+          if (!pts.length) return;
+          pts.sort((a, b) => a[0] - b[0]);
+          const first = ordered.find(k => `${k.test || ''}|${k.phase || ''}` === tg) || {};
+          const extra = testGroups.length > 1 ? ` · ${compareKeyLabel({ ...first, depth: 0 })}` : '';
+          const dash = testGroups.length > 1 ? ['', '6 4', '2 4', '10 4 2 4'][ti % 4] : '';
+          series.push({ name: `${shortLabel(lab)}${extra}`, label: lab,
+            color: PALETTE[li % PALETTE.length], dash, points: pts });
+        });
+      });
+      if (!series.length) {
+        host.innerHTML = '<p class="muted" style="margin:8px 0">No values for this metric.</p>';
+        return;
+      }
+      let yMax = 1;
+      for (const s of series) for (const p of s.points) yMax = Math.max(yMax, p[1]);
+      yMax *= 1.15;
+      const xMax = useDepth ? Math.max(1, ...depths) : Math.max(1, ordered.length - 1);
+      const xTicks = useDepth
+        ? (depths.length <= 10 ? depths : niceTicks(xMax, 6))
+        : (ordered.length <= 12 ? ordered.map((_, i) => i) : niceTicks(xMax, 6));
+      const xFormat = useDepth ? v => depthTick(v)
+        : v => compareKeyLabel(ordered[Math.min(ordered.length - 1, Math.max(0, Math.round(v)))] || {});
+      host.dataset.rightAxis = '0';
+      host.innerHTML = lineChartSvg({
+        series, xMax, xTicks, xFormat,
+        yMax, yTicks: niceTicks(yMax, 5), yFormat: v => num(v, 1),
+        leftLabel: useDepth ? `${metric} vs context tokens` : metric,
+        width: chartWidth, height: 320,
+      });
+      renderLegend(legendHost, series.map(s => ({ color: s.color, dash: s.dash, label: s.name })));
+      attachLineHover(host, { series, xMax, width: chartWidth,
+        formatX: v => useDepth ? `context ${Math.round(v)} tokens` : xFormat(v),
+        formatValue: (s, v) => num(v, 2) });
+      return;
+    }
+    const groups = [];
+    let yMax = 1;
+    for (const k of picked) {
+      const bars = [];
+      labels.forEach((lab, li) => {
+        const c = (k.cells || [])[li];
+        if (c && c.median != null && Number.isFinite(Number(c.median))) {
+          const val = Number(c.median);
+          yMax = Math.max(yMax, val);
+          bars.push({ name: shortLabel(lab), value: val, color: PALETTE[li % PALETTE.length],
+            tip: `${shortLabel(lab)} · ${compareKeyLabel(k)}: ${num(val, 2)}` });
+        }
+      });
+      if (bars.length) groups.push({ label: compareKeyLabel(k), bars });
+    }
+    if (!groups.length) {
+      host.innerHTML = '<p class="muted" style="margin:8px 0">No values for this metric.</p>';
+      if (legendHost) legendHost.innerHTML = '';
+      return;
+    }
+    yMax *= 1.15;
+    host.dataset.rightAxis = '0';
+    host.innerHTML = barChartSvg({ groups, width: chartWidth, height: 280, yMax,
+      yTicks: niceTicks(yMax, 5), yFormat: v => num(v, 1),
+      title: `comparison ${metric}` });
+    renderLegend(legendHost, labels.map((lab, li) => ({ color: PALETTE[li % PALETTE.length], label: shortLabel(lab) })));
+  };
+  metricSel.onchange = draw;
+  kindSel.onchange = draw;
+  draw();
+}
+
 async function compareView() {
   const main = $('#main');
   main.innerHTML = `<div class="page-head"><div><h1>Compare</h1><p>Median values with spread warnings and best-value highlight.</p></div>
     <button class="btn" id="save-md">Save markdown</button></div>
-    <div class="card" id="compare-card">Loading…</div>`;
+    <div class="card" id="compare-card">Loading…</div>
+    <div class="card" id="compare-charts" hidden>
+      <div class="card-head"><h2 style="margin:0">Comparison charts</h2>
+        <div class="row" style="flex:0 0 auto;gap:10px;align-items:flex-end">
+          <label class="chart-kind" for="cmp-chart-kind">Chart
+            <select id="cmp-chart-kind"><option value="bars">Bars</option><option value="lines">Lines</option></select></label>
+          <label class="chart-kind" for="cmp-chart-metric">Metric
+            <select id="cmp-chart-metric"></select></label>
+        </div></div>
+      <div class="chart-wrap" id="cmp-chart"></div>
+      <div class="chart-legend" id="cmp-chart-legend"></div>
+    </div>`;
   try {
     const r = await api('/api/summary?group_by=tag,model&last=6');
     if (!r.labels?.length) {
@@ -854,6 +1377,7 @@ async function compareView() {
     container.id = 'compare-table';
     $('#compare-card').innerHTML = '';
     $('#compare-card').appendChild(container);
+    renderCompareCharts(r);
     new DataTable({
       key: 'compare', columns, rows, minWidth: 900, pageSize: 30,
       emptyText: 'No comparison rows.',
@@ -1589,4 +2113,5 @@ function aboutView() {
     </div>`;
 }
 
+initTheme();
 boot();

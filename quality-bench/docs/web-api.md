@@ -29,7 +29,7 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `GET /api/compare` | one row per scored run: `config`, per-benchmark `acc`/`correct`/`total`/`time_s`, overall, time, ctx, compactions, seed, note |
 | `POST /api/compare` | `{text}` — the stdout of `compare.py` |
 | `GET /api/dashboard` | chart data: `candidates` (runs with a score or some answers) and, with `?runs=a,b`, `runs`: config label, overall accuracy, per-bench `{correct, total, acc, source}` (`source` = `results` or `answers` for partial runs) |
-| `GET /api/runs/<RUN>/curve` | cumulative accuracy curve: `points` = `[[answered, acc_percent], …]` in sample order, `benches` = `[{bench, label, short, start, end, answered, total, correct, acc}]`, `answered`, `correct`, `overall_acc`, `excluded: ["humaneval"]`. Cached per run on the size/mtime of its answer files, so the live dashboard can poll it cheaply |
+| `GET /api/runs/<RUN>/curve` | cumulative accuracy curve: `points` = `[[answered, acc_percent], …]` in sample order, `benches` = `[{bench, label, short, start, end, answered, total, correct, acc, pending?}]`, `answered` (includes completed code-task `.done` markers), `graded_answered`, `correct`, `pending`, `overall_acc` (over graded answers), `excluded: ["humaneval"]`, `pending_benches: ["classeval", "polyglot"]`. ClassEval/Polyglot get progress points when `.done` appears and keep the last graded accuracy until `score.py` runs. Cache stamp includes answer files, terminal outputs and code-task `.done` markers |
 | `POST /api/report` | `{text}` — the stdout of `report.py` |
 | `GET /api/archive` | runs currently in `.prev_runs/` |
 | `GET /api/jobs`, `GET /api/jobs/<ID>` | job list / one job (status, command, progress, returncode, result) |
@@ -47,8 +47,8 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `POST /api/verify` | `{run_name}` | `202` + job; `verify.py <RUN>` |
 | `POST /api/clean` | `{runs: [...], all?, purge?}` | `202` + job; `clean.py <RUNS> --yes [--purge]` |
 | `POST /api/restore` | `{run_name}` | moves an archived run back to `runs/` (+ its results and meta) |
-| `POST /api/prepare/<script>` | `{}` | `202` + job for `prepare.py`, `prepare_terminal.py`, `prepare_terminal_hard.py`, `download.py` |
-| `POST /api/jobs/<ID>/cancel` | `{}` | `SIGTERM` to the job's process group; for a run job the pending queue is cleared too |
+| `POST /api/prepare/<script>` | `{}` | `202` + job for `prepare.py`, `prepare_terminal.py`, `prepare_terminal_hard.py`, `prepare_classeval.py`, `prepare_polyglot.py`, `download.py` |
+| `POST /api/jobs/<ID>/cancel` | `{}` | `SIGTERM` to the job's process group while it is queued/running; a finished job returns `409 job_not_running` |
 | `GET /api/queue` | — | the persistent run queue (`quality-bench/.run-queue.json`): `{active, items: [{id, model, note, run_id, benches, seed, state, run_name, overall_acc, error, created, started, finished}]}`; the stored request (may carry an API key) is never returned |
 | `POST /api/queue/add` | `{run: runForm}` | appends a queued item (`state: queued`) and returns `{item, active, items}` |
 | `POST /api/queue/remove` | `{id}` | removes a queued/done/failed item (a `running` item is refused) |
@@ -92,7 +92,7 @@ running the submitted code.
 
 `questions` counts come from the same files `run.sh` uses: `answers.json` entries per
 text bench, `def ` lines in `solutions.py` for HumanEval, `*.txt` outputs per terminal
-bench. The current bench is the one whose `pi_stream_<bench>.jsonl` was written last,
+bench, and `.done` markers under `tasks/<id>/` for ClassEval/Polyglot code tasks. The current bench is the one whose `pi_stream_<bench>.jsonl` was written last,
 moving on to the next incomplete bench between containers. `GET /api/jobs/<ID>` carries
 the latest snapshot as `questions`, and `GET /api/runs/<RUN>/progress` returns the same
 shape for any run, whether or not a job is tracked (so a browser refresh after a server

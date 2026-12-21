@@ -30,11 +30,11 @@ export function barChartSvg({ groups, height }) {
   const bandsW = (g.W - g.L - g.R) / Math.max(1, groups.length);
   groups.forEach((_, i) => {
     if (i % 2 === 1) {
-      out.push(`<rect x="${(g.L + bandsW * i).toFixed(1)}" y="${g.T}" width="${bandsW.toFixed(1)}" height="${plotH}" fill="#f6f7f9"/>`);
+      out.push(`<rect x="${(g.L + bandsW * i).toFixed(1)}" y="${g.T}" width="${bandsW.toFixed(1)}" height="${plotH}" class="chart-band"/>`);
     }
   });
   for (const v of Y_TICKS) {
-    out.push(`<line x1="${g.L}" x2="${g.W - g.R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e4e7" stroke-width="1"/>`);
+    out.push(`<line x1="${g.L}" x2="${g.W - g.R}" y1="${y(v)}" y2="${y(v)}" class="chart-grid" stroke-width="1"/>`);
     out.push(`<text x="${g.L - 8}" y="${y(v) + 3}" text-anchor="end" class="chart-tick">${v}%</text>`);
   }
   const n = Math.max(1, groups.length);
@@ -77,15 +77,15 @@ export function lineChartSvg({ series, segments, xMax, height }) {
   const out = [`<svg class="chart-svg" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="cumulative accuracy curve" preserveAspectRatio="xMidYMid meet">`];
   segs.forEach((seg, i) => {
     if (i % 2 === 1) {
-      out.push(`<rect x="${x(seg.start).toFixed(1)}" y="${g.T}" width="${(x(seg.end) - x(seg.start)).toFixed(1)}" height="${plotH}" fill="#f6f7f9"/>`);
+      out.push(`<rect x="${x(seg.start).toFixed(1)}" y="${g.T}" width="${(x(seg.end) - x(seg.start)).toFixed(1)}" height="${plotH}" class="chart-band"/>`);
     }
   });
   for (const v of Y_TICKS) {
-    out.push(`<line x1="${g.L}" x2="${g.W - g.R}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e4e7" stroke-width="1"/>`);
+    out.push(`<line x1="${g.L}" x2="${g.W - g.R}" y1="${y(v)}" y2="${y(v)}" class="chart-grid" stroke-width="1"/>`);
     out.push(`<text x="${g.L - 8}" y="${y(v) + 3}" text-anchor="end" class="chart-tick">${v}%</text>`);
   }
   for (const t of niceTicks(maxX, 6)) {
-    out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${g.T + plotH}" y2="${g.T + plotH + 4}" stroke="#a1a1aa" stroke-width="1"/>`);
+    out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${g.T + plotH}" y2="${g.T + plotH + 4}" class="chart-axis-line" stroke-width="1"/>`);
     out.push(`<text x="${x(t)}" y="${g.T + plotH + 18}" text-anchor="middle" class="chart-tick">${t}</text>`);
   }
   out.push(`<text x="${g.L + plotW / 2}" y="${g.H - 4}" text-anchor="middle" class="chart-tick chart-axis">questions answered</text>`);
@@ -93,11 +93,11 @@ export function lineChartSvg({ series, segments, xMax, height }) {
     const sx = x(seg.start);
     const ex = x(seg.end);
     if (i > 0 && seg.start > 0 && seg.start < maxX) {
-      out.push(`<line x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${g.T}" y2="${g.T + plotH}" stroke="#e4e4e7" stroke-dasharray="3 3" stroke-width="1"/>`);
+      out.push(`<line x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${g.T}" y2="${g.T + plotH}" class="chart-grid" stroke-dasharray="3 3" stroke-width="1"/>`);
     }
     out.push(`<text x="${((sx + ex) / 2).toFixed(1)}" y="${g.T - 8}" text-anchor="middle" class="chart-tick chart-mark">${escapeHtml(seg.label || '')}</text>`);
   });
-  out.push(`<line class="chart-guide" x1="0" x2="0" y1="${g.T}" y2="${g.T + plotH}" stroke="#a1a1aa" stroke-width="1" visibility="hidden"/>`);
+  out.push(`<line class="chart-guide" x1="0" x2="0" y1="${g.T}" y2="${g.T + plotH}" stroke-width="1" visibility="hidden"/>`);
   for (const s of series) {
     const pts = s.points || [];
     if (!pts.length) continue;

@@ -56,13 +56,27 @@ class FrontendContractTests(unittest.TestCase):
 
     def test_live_rows_table_is_configurable(self):
         for marker in ("LIVE_ROW_COLS", "LIVE_ROW_DEFAULTS", "mountLiveRows",
-                       "'started'", "'finished'"):
+                       "'started'", "'finished'", "key: 'model'"):
             self.assertIn(marker, self.js)
         self.assertIn("defaultColumns", self.table)
+        # the test column and the data attribute are gone from the live table
+        live = self.js[self.js.index("const LIVE_ROW_COLS"):self.js.index("const LIVE_ROW_DEFAULTS")]
+        self.assertNotIn("key: 'test'", live)
+        self.assertIn("'model', 'phase'", self.js)
+
+    def test_live_charts_are_present(self):
+        for marker in ("charts.js", "lineChartSvg", "barChartSvg", "attachLineHover",
+                       "renderCharts", "chart-kind", "perf-chart", "perf-chart-legend",
+                       "chartRows", "Cumulative", "Timeline", "Bars",
+                       "first_token_s", "decode_tps", "prefill_tps"):
+            self.assertIn(marker, self.js if marker != "charts.js" else self.js)
+        self.assertIn(".chart-svg", self.css)
+        self.assertIn(".chart-legend", self.css)
+        self.assertIn("--chart-grid", self.css)
 
     def test_live_rows_go_into_the_table(self):
         # rows emitted by the run are appended to the live DataTable
-        self.assertIn("state.liveTable.rows.push(r)", self.js)
+        self.assertIn("state.liveTable.rows.push(row)", self.js)
         self.assertNotIn("$('#live-rows')", self.js)
 
     def test_ab_wizard_and_live_results(self):
@@ -119,6 +133,27 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn('aria-hidden', self.table)
         self.assertIn('.data-table th.sortable', self.css)
         self.assertIn('cursor: pointer', self.css)
+
+    def test_history_detail_and_compare_charts(self):
+        for marker in ("renderChartInto", "renderCompareCharts", "compareKeyLabel",
+                       "detail-chart-kind", "detail-chart-legend", "detail-chart",
+                       "cmp-chart-kind", "cmp-chart-metric", "cmp-chart-legend",
+                       "compare-charts", ".../rows?limit=5000" if False else "/rows?limit=5000"):
+            self.assertIn(marker, self.js, marker)
+        self.assertIn("renderCompareCharts(r)", self.js)
+        self.assertIn("detailDraw()", self.js)
+        # detail charts reuse the same renderer as the live Run page
+        self.assertIn("renderChartInto($('#detail-chart')", self.js)
+        self.assertIn("lineChartSvg", self.js)
+        self.assertIn("barChartSvg", self.js)
+
+    def test_dark_theme_toggle_and_tokens(self):
+        for token in (':root[data-theme="dark"]', "--bg:#11151c", "color-scheme:dark"):
+            self.assertIn(token, self.css)
+        self.assertIn('id="theme-toggle"', self.html)
+        for marker in ("THEME_KEY", "applyTheme", "initTheme", "prefers-color-scheme: dark"):
+            self.assertIn(marker, self.js)
+        self.assertIn("toast-bad", self.js)
 
     def test_no_external_assets(self):
         self.assertNotIn("http://", self.html)

@@ -55,7 +55,7 @@ browser form -> POST /api/runs -> App.run_command/run_env -> jobs.JobManager.sta
         done       : completed | failed | cancelled (+ returncode, error)
 ```
 
-Cancel sends `SIGTERM` to the process group, so the `docker run` pipeline dies with
+Cancel is valid only while the job is queued/running; it sends `SIGTERM` to the process group, so the `docker run` pipeline dies with
 the job. `run.sh` keeps `.stage/<RUN_NAME>` on an incomplete run, which is what
 `RESUME=1` continues from.
 

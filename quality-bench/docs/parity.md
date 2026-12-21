@@ -26,7 +26,7 @@ files, producing the same artifacts. The right column is what the web does inter
 | List runs | `clean.py --list` | History table (filters, search) |
 | Wipe runs | `clean.py RUN… [--purge] [--all]` | Tools → Clean (Archive / Purge) |
 | Restore an archived run | `mv .prev_runs/runs/<RUN> runs/` | Tools → Archived runs → Restore |
-| Build the sample | `prepare.py`, `prepare_terminal.py`, `prepare_terminal_hard.py` | Tools → Prepare |
+| Build the sample | `prepare.py`, `prepare_terminal.py`, `prepare_terminal_hard.py`, `prepare_classeval.py`, `prepare_polyglot.py` | Tools → Prepare |
 | Fetch model files list | `download.py` | Tools → Prepare |
 | Read run metadata | `cat meta/meta_<RUN>.json` | Detail metrics + `meta` in the API payload |
 | Model launch parameters (KV cache, MTP/draft, reasoning, sampling) | recorded into `meta_<RUN>.json` → `params` by `run.sh` (parsed from `~/llama-swap/config.yml` via `bin/_model_params.py`) | History columns KV / Draft KV / Spec-MTP / Reasoning / Engine, detail → Model parameters |

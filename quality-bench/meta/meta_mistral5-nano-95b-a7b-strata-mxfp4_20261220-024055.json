@@ -1,0 +1,14 @@
+{
+ "context_size": 150000,
+ "seed": 1234,
+ "model_file": "NemoChonk-Nano-95B-A7B-Preview-MXFP4",
+ "params": {
+  "key": "mistral5-nano-95b-a7b-strata-mxfp4",
+  "engine": "strata-nemochonk",
+  "kv": "q8_0",
+  "reasoning_effort": "high",
+  "temp": 0.6,
+  "top_p": 0.95
+ },
+ "compactions": 0
+}

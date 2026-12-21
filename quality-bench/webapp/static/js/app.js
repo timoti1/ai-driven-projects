@@ -3,6 +3,32 @@ import { DataTable, escapeHtml as esc, formatNumber as num } from './table.js';
 import { PALETTE, attachLineHover, barChartSvg, lineChartSvg } from './charts.js';
 
 let TOKEN = document.querySelector('meta[name="qb-token"]')?.content || '';
+const THEME_KEY = 'qb.theme';
+function applyTheme(theme) {
+  const t = theme === 'dark' ? 'dark' : 'light';
+  try { document.documentElement.dataset.theme = t; } catch { /* stub DOM */ }
+  const btn = $('#theme-toggle');
+  if (btn) {
+    btn.textContent = t === 'dark' ? 'Light theme' : 'Dark theme';
+    btn.title = t === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+    btn.setAttribute('aria-label', btn.title);
+  }
+}
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch { /* storage blocked */ }
+  if (saved !== 'light' && saved !== 'dark') {
+    saved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+      ? 'dark' : 'light';
+  }
+  applyTheme(saved);
+  const btn = $('#theme-toggle');
+  if (btn) btn.onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* storage blocked */ }
+    applyTheme(next);
+  };
+}
 const ASSETS = document.querySelector('meta[name="qb-assets"]')?.content || '';
 const $ = (sel, root = document) => root.querySelector(sel);
 const state = { config: null, benches: [], uiSettings: { version: 1, tables: {} },
@@ -150,7 +176,7 @@ function toast(msg, bad = false) {
   const el = $('#toast');
   el.textContent = msg;
   el.hidden = false;
-  el.style.background = bad ? '#b91c1c' : '#18181b';
+  el.classList.toggle('toast-bad', bad);
   clearTimeout(toast._t);
   toast._t = setTimeout(() => { el.hidden = true; }, 5000);
 }
@@ -324,7 +350,7 @@ async function route() {
     else if (parts[0] === 'about') aboutView();
     else main.innerHTML = notFound();
   } catch (e) {
-    main.innerHTML = `<div class="card" style="border-color:#fecaca;background:var(--danger-soft)">
+    main.innerHTML = `<div class="card" style="border-color:var(--danger-border);background:var(--danger-soft)">
       <h1>Failed to load</h1><p>${esc(e.message)}</p></div>`;
   }
   main.focus();
@@ -350,7 +376,7 @@ async function runView() {
         <button class="btn" id="preview">Preview</button>
         <button class="btn" id="add-queue" title="Remember these settings as the next entry of the run queue">Add to Queue</button>
         <button class="btn btn-primary" id="run">Run</button></div></div>
-    <div id="form-error" class="card hidden" style="border-color:#fecaca;background:var(--danger-soft)"></div>
+    <div id="form-error" class="card hidden" style="border-color:var(--danger-border);background:var(--danger-soft)"></div>
     <form id="run-form" class="card">
       <div class="card-head"><h2 style="margin:0">Endpoint</h2><span class="muted">models come from the server</span></div>
       <div class="row form-grid">
@@ -602,7 +628,11 @@ function setLiveBench(text) {
 function applyQuestionsMeta(d) {
   if (!d) return;
   const cur = d.current;
-  if (cur && d.of) setLiveBench(`bench ${d.index}/${d.of}: ${cur.label}`);
+  if (cur && d.of) { setLiveBench(`bench ${d.index}/${d.of}: ${cur.label}`); return; }
+  const overall = d.overall || {};
+  if (overall.total && overall.answered >= overall.total) setLiveBench('all benches complete');
+  else if (d.status === 'partial') setLiveBench('partial run — not all benches complete');
+  else setLiveBench('');
 }
 
 // two bars: questions answered across the whole run, and within the running bench
@@ -697,26 +727,56 @@ async function refreshLiveDash(runName) {
   if (!host) return;
   try {
     const queue = state.job?.queue;
-    const history = [...state.queueRuns,
+    // include runs finished in earlier queue batches / before a server restart;
+    // queue.done only carries the current batch
+    const persistedDone = ((state.runQueue && state.runQueue.items) || [])
+      .filter(i => i && i.state === 'done' && i.run_name)
+      .map(i => i.run_name);
+    const history = [...persistedDone, ...state.queueRuns,
       ...((queue && queue.total > 1) ? (queue.done || []) : [])];
     const names = [...new Set([...history, runName])].slice(-12);
-    const curves = await Promise.all(names.map(n =>
-      api(`/api/runs/${encodeURIComponent(n)}/curve`).catch(() => null)));
+    const [curves, progresses] = await Promise.all([
+      Promise.all(names.map(n =>
+        api(`/api/runs/${encodeURIComponent(n)}/curve`).catch(() => null))),
+      Promise.all(names.map(n =>
+        api(`/api/runs/${encodeURIComponent(n)}/progress`).catch(() => null))),
+    ]);
     if (!state.liveDash) return;
     const keys = state.selectedBenches || (state.benches || []).map(b => b.key);
     const planned = (state.benches || [])
       .filter(b => b.key !== 'humaneval' && keys.includes(b.key))
       .reduce((sum, b) => sum + (b.questions || 0), 0);
+    const humanevalQ = (state.benches || []).find(b => b.key === 'humaneval')?.questions || 30;
     const series = [];
     let xMax = planned || 1;
     let longest = null;
+    let longestInfo = null;
     names.forEach((name, i) => {
       const curve = curves[i];
       if (!curve) return;
+      let points = (curve.points || []).slice();
+      let answered = curve.answered || 0;
+      let pending = curve.pending;
+      // Older servers had no ClassEval/Polyglot points in /curve. Follow the
+      // live progress endpoint so the line still grows while code tasks finish.
+      if (pending === undefined && progresses[i]?.overall && points.length) {
+        const target = Math.max(0, Math.min(planned || 1e9,
+          (progresses[i].overall.answered || 0) - humanevalQ));
+        if (target > answered) {
+          const lastAcc = points[points.length - 1][1];
+          for (let x = answered + 1; x <= target; x += 1) points.push([x, lastAcc]);
+          pending = target - answered;
+          answered = target;
+        }
+      }
+      const info = { name, curve, points, answered, pending };
       series.push({ name, runName: name, color: PALETTE[i % PALETTE.length],
-        points: curve.points || [] });
-      xMax = Math.max(xMax, curve.answered || 0);
-      if (!longest || (curve.answered || 0) >= (longest.answered || 0)) longest = curve;
+        points });
+      xMax = Math.max(xMax, answered);
+      if (!longest || answered >= longestInfo.answered) {
+        longest = curve;
+        longestInfo = info;
+      }
     });
     const segments = [];
     let start = 0;
@@ -732,12 +792,16 @@ async function refreshLiveDash(runName) {
         `<span class="chart-legend-item" title="${esc(se.name)}"><span class="chart-swatch" style="background:${se.color}"></span>${esc(se.name)}</span>`).join('');
     }
     const note = $('#live-dash-note');
-    const current = curves[names.length - 1];
-    if (note) {
+    if (note && longestInfo) {
       const extra = series.length > 1 ? ` · ${series.length} runs in queue` : '';
-      note.textContent = `${runName}: ${current?.answered ?? 0} answered`
-        + ` · overall ${current?.overall_acc == null ? '—' : current.overall_acc + '%'}`
-        + `${extra} · HumanEval excluded from the curve`;
+      const pending = longestInfo.pending || 0;
+      const graded = longest?.graded_answered;
+      const acc = longest?.overall_acc;
+      note.textContent = `${longestInfo.name}: ${longestInfo.answered} answered`
+        + (pending ? ` · ${pending} pending grading` : '')
+        + ` · overall ${acc == null ? '—' : acc + '%'}`
+        + (graded != null ? ` (${graded} graded)` : '')
+        + `${extra} · HumanEval excluded`;
     }
   } catch { /* run dir not created yet */ }
 }
@@ -942,6 +1006,8 @@ function updateLiveMeta() {
 function finishLive(statusText) {
   clearInterval(state.liveTicker);
   stopProgressPolling();
+  const cancelBtn = $('#live-cancel');
+  if (cancelBtn) cancelBtn.hidden = true;
   const scoreBtn = $('#live-score');
   if (scoreBtn) scoreBtn.hidden = !state.job || state.job.mode !== 'run';
   const resumeBtn = $('#live-resume');
@@ -952,6 +1018,20 @@ function finishLive(statusText) {
   const title = $('#live-title');
   if (title) title.textContent = `${statusText} · ${state.job?.run_name || ''}`;
   status(statusText);
+  const runName = state.job?.run_name;
+  if (runName) {
+    refreshDiskLog(runName);
+    refreshFinalProgress(runName);
+  }
+}
+
+async function refreshFinalProgress(runName) {
+  try {
+    const snap = await api(`/api/runs/${encodeURIComponent(runName)}/progress`);
+    if (state.job?.run_name !== runName) return;
+    applyQuestions(snap);
+    applyQuestionsMeta(snap);
+  } catch { /* run dir gone */ }
 }
 
 async function refreshAfter(runName) {
@@ -1060,13 +1140,20 @@ function attachDiskRun(snap, live = true) {
   applyQuestionsMeta(snap);
 }
 
+function resumeBenchKeys() {
+  const keys = (state.benches || []).map(b => b.key).filter(k => k && k !== '__custom__');
+  return keys.length ? keys : null;
+}
+
 async function resumeDiskRun() {
   const snap = state.diskRun;
   if (!snap?.model || !snap?.run_id) {
     return toast('cannot resume: this run has no recorded model id', true);
   }
-  const body = { model: snap.model, run_id: snap.run_id, resume: true,
-    benches: snap.benches };
+  const body = { model: snap.model, run_id: snap.run_id, resume: true };
+  const allKeys = resumeBenchKeys();
+  if (allKeys) body.benches = allKeys;
+  else if (snap.benches) body.benches = snap.benches;
   if (snap.seed !== undefined && snap.seed !== '') body.seed = snap.seed;
   if (snap.ctx !== undefined && snap.ctx !== '') body.ctx = snap.ctx;
   try {
@@ -1142,7 +1229,9 @@ async function resumeRunByName(runName) {
       return toast('cannot resume: no model / run id recorded for this run', true);
     }
     const body = { model: info.model, run_id: info.run_id, resume: true };
-    if (info.benches) body.benches = info.benches;
+    const allKeys = resumeBenchKeys();
+    if (allKeys) body.benches = allKeys;
+    else if (info.benches) body.benches = info.benches;
     if (info.seed !== undefined && info.seed !== '') body.seed = info.seed;
     if (info.ctx !== undefined && info.ctx !== '') body.ctx = info.ctx;
     const job = await api('/api/runs', { method: 'POST', body: JSON.stringify(body) });
@@ -1338,6 +1427,7 @@ const BENCH_SCORE_KEY = {
   mmlu: 'MMLU', gsm8k: 'GSM8K', arc: 'ARC-Chall', hellaswag: 'HellaSwag',
   math: 'MATH', winogrande: 'WinoGrande', bbh: 'BBH', humaneval: 'HumanEval',
   terminal: 'Terminal', terminal_hard: 'TermHard',
+  classeval: 'ClassEval', polyglot: 'Polyglot',
 };
 
 const BENCH_COLS = [
@@ -1370,13 +1460,15 @@ function metric(label, value) {
 
 // ---- Dashboard: configurable charts over the recorded answers -----------------
 const BENCH_KEYS = ['mmlu', 'gsm8k', 'arc', 'hellaswag', 'math', 'winogrande',
-  'bbh', 'humaneval', 'terminal', 'terminal_hard'];
+  'bbh', 'humaneval', 'terminal', 'terminal_hard', 'classeval', 'polyglot'];
 const BENCH_SHORT = { mmlu: 'MMLU', gsm8k: 'GSM8K', arc: 'ARC', hellaswag: 'Hella',
   math: 'MATH', winogrande: 'Wino', bbh: 'BBH', humaneval: 'HumEv',
-  terminal: 'Term', terminal_hard: 'TermH' };
+  terminal: 'Term', terminal_hard: 'TermH', classeval: 'Class',
+  polyglot: 'Poly' };
 const BENCH_FULL = { mmlu: 'MMLU', gsm8k: 'GSM8K', arc: 'ARC-Challenge',
   hellaswag: 'HellaSwag', math: 'MATH', winogrande: 'WinoGrande', bbh: 'BBH',
-  humaneval: 'HumanEval', terminal: 'Terminal', terminal_hard: 'Terminal-hard' };
+  humaneval: 'HumanEval', terminal: 'Terminal', terminal_hard: 'Terminal-hard',
+  classeval: 'ClassEval', polyglot: 'Aider Polyglot' };
 
 function dashboardHtml() {
   return `<div class="card" id="dashboard-card">
@@ -1714,6 +1806,8 @@ async function toolsView() {
         <button class="btn" data-prepare="prepare.py" data-needs-idle>prepare.py</button>
         <button class="btn" data-prepare="prepare_terminal.py" data-needs-idle>prepare_terminal.py</button>
         <button class="btn" data-prepare="prepare_terminal_hard.py" data-needs-idle>prepare_terminal_hard.py</button>
+        <button class="btn" data-prepare="prepare_classeval.py" data-needs-idle>prepare_classeval.py</button>
+        <button class="btn" data-prepare="prepare_polyglot.py" data-needs-idle>prepare_polyglot.py</button>
         <button class="btn" data-prepare="download.py" data-needs-idle>download.py</button></div></div>
     <div class="card"><div class="card-head"><h2 style="margin:0">Job log</h2></div>
       <div class="log" id="live-log" aria-live="polite"></div></div>`;
@@ -1836,4 +1930,5 @@ function aboutView() {
         meta/ — meta_&lt;RUN&gt;.json · .prev_runs/ — archived runs · questions/, truth/ — the fixed sample.</p></div>`;
 }
 
+initTheme();
 boot().catch(e => { $('#main').innerHTML = `<div class="card"><h1>Failed to start</h1><p>${esc(e.message)}</p></div>`; });

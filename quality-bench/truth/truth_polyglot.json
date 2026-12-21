@@ -1,0 +1,1275 @@
+[
+  {
+    "id": "py_affine-cipher",
+    "task_id": "py_affine-cipher",
+    "name": "affine-cipher",
+    "language": "python",
+    "solution_files": [
+      "affine_cipher.py"
+    ],
+    "test_files": [
+      "affine_cipher_test.py"
+    ]
+  },
+  {
+    "id": "py_beer-song",
+    "task_id": "py_beer-song",
+    "name": "beer-song",
+    "language": "python",
+    "solution_files": [
+      "beer_song.py"
+    ],
+    "test_files": [
+      "beer_song_test.py"
+    ]
+  },
+  {
+    "id": "py_book-store",
+    "task_id": "py_book-store",
+    "name": "book-store",
+    "language": "python",
+    "solution_files": [
+      "book_store.py"
+    ],
+    "test_files": [
+      "book_store_test.py"
+    ]
+  },
+  {
+    "id": "py_bottle-song",
+    "task_id": "py_bottle-song",
+    "name": "bottle-song",
+    "language": "python",
+    "solution_files": [
+      "bottle_song.py"
+    ],
+    "test_files": [
+      "bottle_song_test.py"
+    ]
+  },
+  {
+    "id": "py_bowling",
+    "task_id": "py_bowling",
+    "name": "bowling",
+    "language": "python",
+    "solution_files": [
+      "bowling.py"
+    ],
+    "test_files": [
+      "bowling_test.py"
+    ]
+  },
+  {
+    "id": "py_connect",
+    "task_id": "py_connect",
+    "name": "connect",
+    "language": "python",
+    "solution_files": [
+      "connect.py"
+    ],
+    "test_files": [
+      "connect_test.py"
+    ]
+  },
+  {
+    "id": "py_dominoes",
+    "task_id": "py_dominoes",
+    "name": "dominoes",
+    "language": "python",
+    "solution_files": [
+      "dominoes.py"
+    ],
+    "test_files": [
+      "dominoes_test.py"
+    ]
+  },
+  {
+    "id": "py_dot-dsl",
+    "task_id": "py_dot-dsl",
+    "name": "dot-dsl",
+    "language": "python",
+    "solution_files": [
+      "dot_dsl.py"
+    ],
+    "test_files": [
+      "dot_dsl_test.py"
+    ]
+  },
+  {
+    "id": "py_food-chain",
+    "task_id": "py_food-chain",
+    "name": "food-chain",
+    "language": "python",
+    "solution_files": [
+      "food_chain.py"
+    ],
+    "test_files": [
+      "food_chain_test.py"
+    ]
+  },
+  {
+    "id": "py_forth",
+    "task_id": "py_forth",
+    "name": "forth",
+    "language": "python",
+    "solution_files": [
+      "forth.py"
+    ],
+    "test_files": [
+      "forth_test.py"
+    ]
+  },
+  {
+    "id": "py_go-counting",
+    "task_id": "py_go-counting",
+    "name": "go-counting",
+    "language": "python",
+    "solution_files": [
+      "go_counting.py"
+    ],
+    "test_files": [
+      "go_counting_test.py"
+    ]
+  },
+  {
+    "id": "py_grade-school",
+    "task_id": "py_grade-school",
+    "name": "grade-school",
+    "language": "python",
+    "solution_files": [
+      "grade_school.py"
+    ],
+    "test_files": [
+      "grade_school_test.py"
+    ]
+  },
+  {
+    "id": "py_grep",
+    "task_id": "py_grep",
+    "name": "grep",
+    "language": "python",
+    "solution_files": [
+      "grep.py"
+    ],
+    "test_files": [
+      "grep_test.py"
+    ]
+  },
+  {
+    "id": "py_hangman",
+    "task_id": "py_hangman",
+    "name": "hangman",
+    "language": "python",
+    "solution_files": [
+      "hangman.py"
+    ],
+    "test_files": [
+      "hangman_test.py"
+    ]
+  },
+  {
+    "id": "py_list-ops",
+    "task_id": "py_list-ops",
+    "name": "list-ops",
+    "language": "python",
+    "solution_files": [
+      "list_ops.py"
+    ],
+    "test_files": [
+      "list_ops_test.py"
+    ]
+  },
+  {
+    "id": "py_paasio",
+    "task_id": "py_paasio",
+    "name": "paasio",
+    "language": "python",
+    "solution_files": [
+      "paasio.py"
+    ],
+    "test_files": [
+      "paasio_test.py",
+      "test_utils.py"
+    ]
+  },
+  {
+    "id": "py_phone-number",
+    "task_id": "py_phone-number",
+    "name": "phone-number",
+    "language": "python",
+    "solution_files": [
+      "phone_number.py"
+    ],
+    "test_files": [
+      "phone_number_test.py"
+    ]
+  },
+  {
+    "id": "py_pig-latin",
+    "task_id": "py_pig-latin",
+    "name": "pig-latin",
+    "language": "python",
+    "solution_files": [
+      "pig_latin.py"
+    ],
+    "test_files": [
+      "pig_latin_test.py"
+    ]
+  },
+  {
+    "id": "py_poker",
+    "task_id": "py_poker",
+    "name": "poker",
+    "language": "python",
+    "solution_files": [
+      "poker.py"
+    ],
+    "test_files": [
+      "poker_test.py"
+    ]
+  },
+  {
+    "id": "py_pov",
+    "task_id": "py_pov",
+    "name": "pov",
+    "language": "python",
+    "solution_files": [
+      "pov.py"
+    ],
+    "test_files": [
+      "pov_test.py"
+    ]
+  },
+  {
+    "id": "py_proverb",
+    "task_id": "py_proverb",
+    "name": "proverb",
+    "language": "python",
+    "solution_files": [
+      "proverb.py"
+    ],
+    "test_files": [
+      "proverb_test.py"
+    ]
+  },
+  {
+    "id": "py_react",
+    "task_id": "py_react",
+    "name": "react",
+    "language": "python",
+    "solution_files": [
+      "react.py"
+    ],
+    "test_files": [
+      "react_test.py"
+    ]
+  },
+  {
+    "id": "py_rest-api",
+    "task_id": "py_rest-api",
+    "name": "rest-api",
+    "language": "python",
+    "solution_files": [
+      "rest_api.py"
+    ],
+    "test_files": [
+      "rest_api_test.py"
+    ]
+  },
+  {
+    "id": "py_robot-name",
+    "task_id": "py_robot-name",
+    "name": "robot-name",
+    "language": "python",
+    "solution_files": [
+      "robot_name.py"
+    ],
+    "test_files": [
+      "robot_name_test.py"
+    ]
+  },
+  {
+    "id": "py_scale-generator",
+    "task_id": "py_scale-generator",
+    "name": "scale-generator",
+    "language": "python",
+    "solution_files": [
+      "scale_generator.py"
+    ],
+    "test_files": [
+      "scale_generator_test.py"
+    ]
+  },
+  {
+    "id": "py_sgf-parsing",
+    "task_id": "py_sgf-parsing",
+    "name": "sgf-parsing",
+    "language": "python",
+    "solution_files": [
+      "sgf_parsing.py"
+    ],
+    "test_files": [
+      "sgf_parsing_test.py"
+    ]
+  },
+  {
+    "id": "py_simple-linked-list",
+    "task_id": "py_simple-linked-list",
+    "name": "simple-linked-list",
+    "language": "python",
+    "solution_files": [
+      "simple_linked_list.py"
+    ],
+    "test_files": [
+      "simple_linked_list_test.py"
+    ]
+  },
+  {
+    "id": "py_transpose",
+    "task_id": "py_transpose",
+    "name": "transpose",
+    "language": "python",
+    "solution_files": [
+      "transpose.py"
+    ],
+    "test_files": [
+      "transpose_test.py"
+    ]
+  },
+  {
+    "id": "py_tree-building",
+    "task_id": "py_tree-building",
+    "name": "tree-building",
+    "language": "python",
+    "solution_files": [
+      "tree_building.py"
+    ],
+    "test_files": [
+      "tree_building_test.py"
+    ]
+  },
+  {
+    "id": "py_two-bucket",
+    "task_id": "py_two-bucket",
+    "name": "two-bucket",
+    "language": "python",
+    "solution_files": [
+      "two_bucket.py"
+    ],
+    "test_files": [
+      "two_bucket_test.py"
+    ]
+  },
+  {
+    "id": "py_variable-length-quantity",
+    "task_id": "py_variable-length-quantity",
+    "name": "variable-length-quantity",
+    "language": "python",
+    "solution_files": [
+      "variable_length_quantity.py"
+    ],
+    "test_files": [
+      "variable_length_quantity_test.py"
+    ]
+  },
+  {
+    "id": "py_wordy",
+    "task_id": "py_wordy",
+    "name": "wordy",
+    "language": "python",
+    "solution_files": [
+      "wordy.py"
+    ],
+    "test_files": [
+      "wordy_test.py"
+    ]
+  },
+  {
+    "id": "py_zebra-puzzle",
+    "task_id": "py_zebra-puzzle",
+    "name": "zebra-puzzle",
+    "language": "python",
+    "solution_files": [
+      "zebra_puzzle.py"
+    ],
+    "test_files": [
+      "zebra_puzzle_test.py"
+    ]
+  },
+  {
+    "id": "py_zipper",
+    "task_id": "py_zipper",
+    "name": "zipper",
+    "language": "python",
+    "solution_files": [
+      "zipper.py"
+    ],
+    "test_files": [
+      "zipper_test.py"
+    ]
+  },
+  {
+    "id": "js_affine-cipher",
+    "task_id": "js_affine-cipher",
+    "name": "affine-cipher",
+    "language": "javascript",
+    "solution_files": [
+      "affine-cipher.js"
+    ],
+    "test_files": [
+      "affine-cipher.spec.js"
+    ]
+  },
+  {
+    "id": "js_alphametics",
+    "task_id": "js_alphametics",
+    "name": "alphametics",
+    "language": "javascript",
+    "solution_files": [
+      "alphametics.js"
+    ],
+    "test_files": [
+      "alphametics.spec.js"
+    ]
+  },
+  {
+    "id": "js_beer-song",
+    "task_id": "js_beer-song",
+    "name": "beer-song",
+    "language": "javascript",
+    "solution_files": [
+      "beer-song.js"
+    ],
+    "test_files": [
+      "beer-song.spec.js"
+    ]
+  },
+  {
+    "id": "js_binary",
+    "task_id": "js_binary",
+    "name": "binary",
+    "language": "javascript",
+    "solution_files": [
+      "binary.js"
+    ],
+    "test_files": [
+      "binary.spec.js"
+    ]
+  },
+  {
+    "id": "js_book-store",
+    "task_id": "js_book-store",
+    "name": "book-store",
+    "language": "javascript",
+    "solution_files": [
+      "book-store.js"
+    ],
+    "test_files": [
+      "book-store.spec.js"
+    ]
+  },
+  {
+    "id": "js_bottle-song",
+    "task_id": "js_bottle-song",
+    "name": "bottle-song",
+    "language": "javascript",
+    "solution_files": [
+      "bottle-song.js"
+    ],
+    "test_files": [
+      "bottle-song.spec.js"
+    ]
+  },
+  {
+    "id": "js_bowling",
+    "task_id": "js_bowling",
+    "name": "bowling",
+    "language": "javascript",
+    "solution_files": [
+      "bowling.js"
+    ],
+    "test_files": [
+      "bowling.spec.js"
+    ]
+  },
+  {
+    "id": "js_complex-numbers",
+    "task_id": "js_complex-numbers",
+    "name": "complex-numbers",
+    "language": "javascript",
+    "solution_files": [
+      "complex-numbers.js"
+    ],
+    "test_files": [
+      "complex-numbers.spec.js"
+    ]
+  },
+  {
+    "id": "js_connect",
+    "task_id": "js_connect",
+    "name": "connect",
+    "language": "javascript",
+    "solution_files": [
+      "connect.js"
+    ],
+    "test_files": [
+      "connect.spec.js"
+    ]
+  },
+  {
+    "id": "js_food-chain",
+    "task_id": "js_food-chain",
+    "name": "food-chain",
+    "language": "javascript",
+    "solution_files": [
+      "food-chain.js"
+    ],
+    "test_files": [
+      "food-chain.spec.js"
+    ]
+  },
+  {
+    "id": "js_forth",
+    "task_id": "js_forth",
+    "name": "forth",
+    "language": "javascript",
+    "solution_files": [
+      "forth.js"
+    ],
+    "test_files": [
+      "forth.spec.js"
+    ]
+  },
+  {
+    "id": "js_go-counting",
+    "task_id": "js_go-counting",
+    "name": "go-counting",
+    "language": "javascript",
+    "solution_files": [
+      "go-counting.js"
+    ],
+    "test_files": [
+      "go-counting.spec.js"
+    ]
+  },
+  {
+    "id": "js_grade-school",
+    "task_id": "js_grade-school",
+    "name": "grade-school",
+    "language": "javascript",
+    "solution_files": [
+      "grade-school.js"
+    ],
+    "test_files": [
+      "grade-school.spec.js"
+    ]
+  },
+  {
+    "id": "js_house",
+    "task_id": "js_house",
+    "name": "house",
+    "language": "javascript",
+    "solution_files": [
+      "house.js"
+    ],
+    "test_files": [
+      "house.spec.js"
+    ]
+  },
+  {
+    "id": "js_killer-sudoku-helper",
+    "task_id": "js_killer-sudoku-helper",
+    "name": "killer-sudoku-helper",
+    "language": "javascript",
+    "solution_files": [
+      "killer-sudoku-helper.js"
+    ],
+    "test_files": [
+      "killer-sudoku-helper.spec.js"
+    ]
+  },
+  {
+    "id": "js_ledger",
+    "task_id": "js_ledger",
+    "name": "ledger",
+    "language": "javascript",
+    "solution_files": [
+      "ledger.js"
+    ],
+    "test_files": [
+      "ledger.spec.js"
+    ]
+  },
+  {
+    "id": "js_list-ops",
+    "task_id": "js_list-ops",
+    "name": "list-ops",
+    "language": "javascript",
+    "solution_files": [
+      "list-ops.js"
+    ],
+    "test_files": [
+      "list-ops.spec.js"
+    ]
+  },
+  {
+    "id": "js_meetup",
+    "task_id": "js_meetup",
+    "name": "meetup",
+    "language": "javascript",
+    "solution_files": [
+      "meetup.js"
+    ],
+    "test_files": [
+      "meetup.spec.js"
+    ]
+  },
+  {
+    "id": "js_ocr-numbers",
+    "task_id": "js_ocr-numbers",
+    "name": "ocr-numbers",
+    "language": "javascript",
+    "solution_files": [
+      "ocr-numbers.js"
+    ],
+    "test_files": [
+      "ocr-numbers.spec.js"
+    ]
+  },
+  {
+    "id": "js_palindrome-products",
+    "task_id": "js_palindrome-products",
+    "name": "palindrome-products",
+    "language": "javascript",
+    "solution_files": [
+      "palindrome-products.js"
+    ],
+    "test_files": [
+      "palindrome-products.spec.js"
+    ]
+  },
+  {
+    "id": "js_phone-number",
+    "task_id": "js_phone-number",
+    "name": "phone-number",
+    "language": "javascript",
+    "solution_files": [
+      "phone-number.js"
+    ],
+    "test_files": [
+      "phone-number.spec.js"
+    ]
+  },
+  {
+    "id": "js_pig-latin",
+    "task_id": "js_pig-latin",
+    "name": "pig-latin",
+    "language": "javascript",
+    "solution_files": [
+      "pig-latin.js"
+    ],
+    "test_files": [
+      "pig-latin.spec.js"
+    ]
+  },
+  {
+    "id": "js_poker",
+    "task_id": "js_poker",
+    "name": "poker",
+    "language": "javascript",
+    "solution_files": [
+      "poker.js"
+    ],
+    "test_files": [
+      "poker.spec.js"
+    ]
+  },
+  {
+    "id": "js_promises",
+    "task_id": "js_promises",
+    "name": "promises",
+    "language": "javascript",
+    "solution_files": [
+      "promises.js"
+    ],
+    "test_files": [
+      "promises.spec.js"
+    ]
+  },
+  {
+    "id": "js_queen-attack",
+    "task_id": "js_queen-attack",
+    "name": "queen-attack",
+    "language": "javascript",
+    "solution_files": [
+      "queen-attack.js"
+    ],
+    "test_files": [
+      "queen-attack.spec.js"
+    ]
+  },
+  {
+    "id": "js_rational-numbers",
+    "task_id": "js_rational-numbers",
+    "name": "rational-numbers",
+    "language": "javascript",
+    "solution_files": [
+      "rational-numbers.js"
+    ],
+    "test_files": [
+      "rational-numbers.spec.js"
+    ]
+  },
+  {
+    "id": "js_react",
+    "task_id": "js_react",
+    "name": "react",
+    "language": "javascript",
+    "solution_files": [
+      "react.js"
+    ],
+    "test_files": [
+      "react.spec.js"
+    ]
+  },
+  {
+    "id": "js_rectangles",
+    "task_id": "js_rectangles",
+    "name": "rectangles",
+    "language": "javascript",
+    "solution_files": [
+      "rectangles.js"
+    ],
+    "test_files": [
+      "rectangles.spec.js"
+    ]
+  },
+  {
+    "id": "js_resistor-color-trio",
+    "task_id": "js_resistor-color-trio",
+    "name": "resistor-color-trio",
+    "language": "javascript",
+    "solution_files": [
+      "resistor-color-trio.js"
+    ],
+    "test_files": [
+      "resistor-color-trio.spec.js"
+    ]
+  },
+  {
+    "id": "js_rest-api",
+    "task_id": "js_rest-api",
+    "name": "rest-api",
+    "language": "javascript",
+    "solution_files": [
+      "rest-api.js"
+    ],
+    "test_files": [
+      "rest-api.spec.js"
+    ]
+  },
+  {
+    "id": "js_robot-name",
+    "task_id": "js_robot-name",
+    "name": "robot-name",
+    "language": "javascript",
+    "solution_files": [
+      "robot-name.js"
+    ],
+    "test_files": [
+      "robot-name.spec.js"
+    ]
+  },
+  {
+    "id": "js_say",
+    "task_id": "js_say",
+    "name": "say",
+    "language": "javascript",
+    "solution_files": [
+      "say.js"
+    ],
+    "test_files": [
+      "say.spec.js"
+    ]
+  },
+  {
+    "id": "js_scale-generator",
+    "task_id": "js_scale-generator",
+    "name": "scale-generator",
+    "language": "javascript",
+    "solution_files": [
+      "scale-generator.js"
+    ],
+    "test_files": [
+      "scale-generator.spec.js"
+    ]
+  },
+  {
+    "id": "js_simple-linked-list",
+    "task_id": "js_simple-linked-list",
+    "name": "simple-linked-list",
+    "language": "javascript",
+    "solution_files": [
+      "simple-linked-list.js"
+    ],
+    "test_files": [
+      "simple-linked-list.spec.js"
+    ]
+  },
+  {
+    "id": "js_space-age",
+    "task_id": "js_space-age",
+    "name": "space-age",
+    "language": "javascript",
+    "solution_files": [
+      "space-age.js"
+    ],
+    "test_files": [
+      "space-age.spec.js"
+    ]
+  },
+  {
+    "id": "js_state-of-tic-tac-toe",
+    "task_id": "js_state-of-tic-tac-toe",
+    "name": "state-of-tic-tac-toe",
+    "language": "javascript",
+    "solution_files": [
+      "state-of-tic-tac-toe.js"
+    ],
+    "test_files": [
+      "state-of-tic-tac-toe.spec.js"
+    ]
+  },
+  {
+    "id": "js_sum-of-multiples",
+    "task_id": "js_sum-of-multiples",
+    "name": "sum-of-multiples",
+    "language": "javascript",
+    "solution_files": [
+      "sum-of-multiples.js"
+    ],
+    "test_files": [
+      "sum-of-multiples.spec.js"
+    ]
+  },
+  {
+    "id": "js_tournament",
+    "task_id": "js_tournament",
+    "name": "tournament",
+    "language": "javascript",
+    "solution_files": [
+      "tournament.js"
+    ],
+    "test_files": [
+      "tournament.spec.js"
+    ]
+  },
+  {
+    "id": "js_transpose",
+    "task_id": "js_transpose",
+    "name": "transpose",
+    "language": "javascript",
+    "solution_files": [
+      "transpose.js"
+    ],
+    "test_files": [
+      "transpose.spec.js"
+    ]
+  },
+  {
+    "id": "js_triangle",
+    "task_id": "js_triangle",
+    "name": "triangle",
+    "language": "javascript",
+    "solution_files": [
+      "triangle.js"
+    ],
+    "test_files": [
+      "triangle.spec.js"
+    ]
+  },
+  {
+    "id": "js_twelve-days",
+    "task_id": "js_twelve-days",
+    "name": "twelve-days",
+    "language": "javascript",
+    "solution_files": [
+      "twelve-days.js"
+    ],
+    "test_files": [
+      "twelve-days.spec.js"
+    ]
+  },
+  {
+    "id": "js_two-bucket",
+    "task_id": "js_two-bucket",
+    "name": "two-bucket",
+    "language": "javascript",
+    "solution_files": [
+      "two-bucket.js"
+    ],
+    "test_files": [
+      "two-bucket.spec.js"
+    ]
+  },
+  {
+    "id": "js_variable-length-quantity",
+    "task_id": "js_variable-length-quantity",
+    "name": "variable-length-quantity",
+    "language": "javascript",
+    "solution_files": [
+      "variable-length-quantity.js"
+    ],
+    "test_files": [
+      "variable-length-quantity.spec.js"
+    ]
+  },
+  {
+    "id": "js_wordy",
+    "task_id": "js_wordy",
+    "name": "wordy",
+    "language": "javascript",
+    "solution_files": [
+      "wordy.js"
+    ],
+    "test_files": [
+      "wordy.spec.js"
+    ]
+  },
+  {
+    "id": "js_zebra-puzzle",
+    "task_id": "js_zebra-puzzle",
+    "name": "zebra-puzzle",
+    "language": "javascript",
+    "solution_files": [
+      "zebra-puzzle.js"
+    ],
+    "test_files": [
+      "zebra-puzzle.spec.js"
+    ]
+  },
+  {
+    "id": "js_zipper",
+    "task_id": "js_zipper",
+    "name": "zipper",
+    "language": "javascript",
+    "solution_files": [
+      "zipper.js"
+    ],
+    "test_files": [
+      "zipper.spec.js"
+    ]
+  },
+  {
+    "id": "cpp_all-your-base",
+    "task_id": "cpp_all-your-base",
+    "name": "all-your-base",
+    "language": "cpp",
+    "solution_files": [
+      "all_your_base.cpp",
+      "all_your_base.h"
+    ],
+    "test_files": [
+      "all_your_base_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_allergies",
+    "task_id": "cpp_allergies",
+    "name": "allergies",
+    "language": "cpp",
+    "solution_files": [
+      "allergies.cpp",
+      "allergies.h"
+    ],
+    "test_files": [
+      "allergies_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_bank-account",
+    "task_id": "cpp_bank-account",
+    "name": "bank-account",
+    "language": "cpp",
+    "solution_files": [
+      "bank_account.cpp",
+      "bank_account.h"
+    ],
+    "test_files": [
+      "bank_account_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_binary-search-tree",
+    "task_id": "cpp_binary-search-tree",
+    "name": "binary-search-tree",
+    "language": "cpp",
+    "solution_files": [
+      "binary_search_tree.cpp",
+      "binary_search_tree.h"
+    ],
+    "test_files": [
+      "binary_search_tree_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_circular-buffer",
+    "task_id": "cpp_circular-buffer",
+    "name": "circular-buffer",
+    "language": "cpp",
+    "solution_files": [
+      "circular_buffer.cpp",
+      "circular_buffer.h"
+    ],
+    "test_files": [
+      "circular_buffer_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_clock",
+    "task_id": "cpp_clock",
+    "name": "clock",
+    "language": "cpp",
+    "solution_files": [
+      "clock.cpp",
+      "clock.h"
+    ],
+    "test_files": [
+      "clock_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_complex-numbers",
+    "task_id": "cpp_complex-numbers",
+    "name": "complex-numbers",
+    "language": "cpp",
+    "solution_files": [
+      "complex_numbers.cpp",
+      "complex_numbers.h"
+    ],
+    "test_files": [
+      "complex_numbers_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_crypto-square",
+    "task_id": "cpp_crypto-square",
+    "name": "crypto-square",
+    "language": "cpp",
+    "solution_files": [
+      "crypto_square.cpp",
+      "crypto_square.h"
+    ],
+    "test_files": [
+      "crypto_square_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_diamond",
+    "task_id": "cpp_diamond",
+    "name": "diamond",
+    "language": "cpp",
+    "solution_files": [
+      "diamond.cpp",
+      "diamond.h"
+    ],
+    "test_files": [
+      "diamond_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_dnd-character",
+    "task_id": "cpp_dnd-character",
+    "name": "dnd-character",
+    "language": "cpp",
+    "solution_files": [
+      "dnd_character.cpp",
+      "dnd_character.h"
+    ],
+    "test_files": [
+      "dnd_character_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_grade-school",
+    "task_id": "cpp_grade-school",
+    "name": "grade-school",
+    "language": "cpp",
+    "solution_files": [
+      "grade_school.cpp",
+      "grade_school.h"
+    ],
+    "test_files": [
+      "grade_school_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_kindergarten-garden",
+    "task_id": "cpp_kindergarten-garden",
+    "name": "kindergarten-garden",
+    "language": "cpp",
+    "solution_files": [
+      "kindergarten_garden.cpp",
+      "kindergarten_garden.h"
+    ],
+    "test_files": [
+      "kindergarten_garden_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_knapsack",
+    "task_id": "cpp_knapsack",
+    "name": "knapsack",
+    "language": "cpp",
+    "solution_files": [
+      "knapsack.cpp",
+      "knapsack.h"
+    ],
+    "test_files": [
+      "knapsack_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_linked-list",
+    "task_id": "cpp_linked-list",
+    "name": "linked-list",
+    "language": "cpp",
+    "solution_files": [
+      "linked_list.cpp",
+      "linked_list.h"
+    ],
+    "test_files": [
+      "linked_list_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_parallel-letter-frequency",
+    "task_id": "cpp_parallel-letter-frequency",
+    "name": "parallel-letter-frequency",
+    "language": "cpp",
+    "solution_files": [
+      "parallel_letter_frequency.cpp",
+      "parallel_letter_frequency.h"
+    ],
+    "test_files": [
+      "parallel_letter_frequency_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_perfect-numbers",
+    "task_id": "cpp_perfect-numbers",
+    "name": "perfect-numbers",
+    "language": "cpp",
+    "solution_files": [
+      "perfect_numbers.cpp",
+      "perfect_numbers.h"
+    ],
+    "test_files": [
+      "perfect_numbers_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_phone-number",
+    "task_id": "cpp_phone-number",
+    "name": "phone-number",
+    "language": "cpp",
+    "solution_files": [
+      "phone_number.cpp",
+      "phone_number.h"
+    ],
+    "test_files": [
+      "phone_number_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_queen-attack",
+    "task_id": "cpp_queen-attack",
+    "name": "queen-attack",
+    "language": "cpp",
+    "solution_files": [
+      "queen_attack.cpp",
+      "queen_attack.h"
+    ],
+    "test_files": [
+      "queen_attack_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_robot-name",
+    "task_id": "cpp_robot-name",
+    "name": "robot-name",
+    "language": "cpp",
+    "solution_files": [
+      "robot_name.cpp",
+      "robot_name.h"
+    ],
+    "test_files": [
+      "robot_name_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_space-age",
+    "task_id": "cpp_space-age",
+    "name": "space-age",
+    "language": "cpp",
+    "solution_files": [
+      "space_age.cpp",
+      "space_age.h"
+    ],
+    "test_files": [
+      "space_age_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_spiral-matrix",
+    "task_id": "cpp_spiral-matrix",
+    "name": "spiral-matrix",
+    "language": "cpp",
+    "solution_files": [
+      "spiral_matrix.cpp",
+      "spiral_matrix.h"
+    ],
+    "test_files": [
+      "spiral_matrix_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_sublist",
+    "task_id": "cpp_sublist",
+    "name": "sublist",
+    "language": "cpp",
+    "solution_files": [
+      "sublist.cpp",
+      "sublist.h"
+    ],
+    "test_files": [
+      "sublist_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_yacht",
+    "task_id": "cpp_yacht",
+    "name": "yacht",
+    "language": "cpp",
+    "solution_files": [
+      "yacht.cpp",
+      "yacht.h"
+    ],
+    "test_files": [
+      "yacht_test.cpp"
+    ]
+  },
+  {
+    "id": "cpp_zebra-puzzle",
+    "task_id": "cpp_zebra-puzzle",
+    "name": "zebra-puzzle",
+    "language": "cpp",
+    "solution_files": [
+      "zebra_puzzle.cpp",
+      "zebra_puzzle.h"
+    ],
+    "test_files": [
+      "zebra_puzzle_test.cpp"
+    ]
+  }
+]

@@ -1097,3 +1097,39 @@ collected 50 terminal outputs -> runs/.../terminal/
 === [10/10] terminal_hard already complete (50/50) — skipped (RESUME)
 === run mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810 finished ===
 ALL COMPLETE — results in /mnt/d/lmstudio/ai-driven-projects/quality-bench/runs/mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810. Score with: ./.benchenv/bin/python score.py mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810
+=== model file: NemoChonk-Nano-95B-A7B-Preview-MXFP4 (auto-resolved from llama-swap config) ===
+=== RESUME: 1100 answers already in runs/mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810, target matches (NemoChonk-Nano-95B-A7B-Preview-MXFP4, ctx 131072, seed 1234) ===
+=== generation seed: 1234 (reproducible sampling; engine must honor 'seed')
+=== model params: engine=strata-nemochonk kv=q8_0 effort=high
+=== [1/10] mmlu already complete (200/200) — skipped (RESUME)
+=== [2/10] gsm8k already complete (100/100) — skipped (RESUME)
+=== [3/10] arc already complete (200/200) — skipped (RESUME)
+=== [4/10] hellaswag already complete (200/200) — skipped (RESUME)
+=== [5/10] math already complete (100/100) — skipped (RESUME)
+=== [6/10] winogrande already complete (200/200) — skipped (RESUME)
+=== [7/10] bbh already complete (100/100) — skipped (RESUME)
+=== [8/10] humaneval already complete (30/30) — skipped (RESUME)
+   (restored 50 solved tasks into stage)
+=== [9/10] terminal already complete (50/50) — skipped (RESUME)
+   (restored 50 solved tasks into stage)
+=== [10/10] terminal_hard already complete (50/50) — skipped (RESUME)
+=== run mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810 finished ===
+ALL COMPLETE — results in /mnt/d/lmstudio/ai-driven-projects/quality-bench/runs/mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810. Score with: ./.benchenv/bin/python score.py mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810
+================================================================
+RESULTS — model: mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810
+================================================================
+MMLU          178/198  =   89.9%   (MC)  [834.2s]
+GSM8K         100/100  =  100.0%   (math)  [192.1s]
+HellaSwag     163/200  =   81.5%   (MC)  [1033.8s]
+ARC-Chall     192/200  =   96.0%   (MC)  [278.2s]
+MATH          100/100  =  100.0%   (math)  [1025.5s]
+WinoGrande    170/200  =   85.0%   (MC)  [324.8s]
+BBH           100/100  =  100.0%   (exact)  [120.7s]
+HumanEval      30/30   =  100.0%   (code)  [125.9s]
+Terminal       50/50   =  100.0%   (agent)  [247.9s]
+TermHard       50/50   =  100.0%   (agent)  [256.4s]
+ClassEval       0/0    =    0.0%   (code)  incomplete: 0/86 answered
+Polyglot        0/0    =    0.0%   (code)  incomplete: 0/104 answered
+----------------------------------------------------------------
+OVERALL      1133/1228 = 92.3%  incomplete: 1228/1418 answered  [4439.5s]
+[saved] results/results_mistral5-nano-95b-a7b-strata-mxfp4_20261219-214810.json

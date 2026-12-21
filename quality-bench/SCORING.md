@@ -40,7 +40,7 @@ run's meta. Caveats: the engine must honor `seed` (llama.cpp does; check others)
 only holds for the same server build/params/GPU, and MTP speculative decoding plus batching
 can still introduce drift — treat equal-seed reruns as *nearly* identical, not bit-exact.
 
-**One fresh Docker container per benchmark** (10 launches total), started by run.sh from
+**One fresh Docker container per benchmark** (12 launches total), started by run.sh from
 the host. Each launch mounts only its own category's questions (+ clean task sandboxes for
 terminal benches) plus `runs/<RUN_NAME>/` as `/work`, so answers accumulate across launches:
 each pi session starts with a clean context and never compacts mid-run (that is the point of
@@ -75,9 +75,13 @@ bench. Raw event logs are kept at `runs/<RUN_NAME>/pi_stream_<bench>.jsonl` (plu
 `pi_stream_<bench>.attemptN.jsonl` for retries) so you can debug what the model was
 repeating.
 
-If a model loops on a particular bench (e.g. ARC), that bench will not produce answers
-and its score will be 0 — this is expected behavior for an unresponsive model. To retry
-a failed bench only:
+If a turn loops on one question (or stalls past the idle timeout), `_progress.py` kills
+the container, records that single question with `__BENCH_TIMEOUT__` (a wrong answer) in
+`.timeouts_<bench>.json`, and `run.sh` relaunches the bench for the remaining questions.
+The timed-out question is counted as answered-wrong, not as a missing blank; `score.py`
+lists it under QUESTION TIMEOUTS and in `timeouts`. HumanEval gets a dummy failing
+function and Terminal gets an `out.txt` placeholder for the blocked task. Answers already
+recorded are kept. To retry a failed bench only:
 
 ```bash
 RESUME=1 ./run.sh <MODEL> <same RUN_ID>
@@ -92,7 +96,8 @@ python3 verify.py <RUN_NAME>
 ```
 
 Compares `runs/<RUN_NAME>/answers.json` against `truth/truth_*.json` and prints accuracy
-per benchmark. Host-only — never runs in the container.
+per benchmark over answered questions; incomplete benches show their answered/total coverage.
+Host-only — never runs in the container.
 
 ### Step 2. Check that all answer files are present
 
@@ -115,6 +120,9 @@ A complete run has:
 
 Reads everything from `runs/<RUN_NAME>/` and writes `results/results_<RUN_NAME>.json`
 (per-benchmark scores + time). Run order does not matter: each run is independent.
+Accuracy is `correct / answered`; each entry also stores `total`, `answered`, `complete`,
+and for incomplete benches `unanswered`. A partial run keeps its `acc` over answered
+questions and is marked `"complete": false` at both bench and overall level.
 
 ### Step 4. Run metadata (recorded automatically)
 
@@ -189,6 +197,8 @@ purge the incomparable old runs, then re-run the whole set with one seed, e.g.
 | BBH | `norm_str(answer) == norm_str(truth)` ("yes"/"no" case-insensitive) |
 | HumanEval | unit tests (see below) |
 | Terminal, TermHard | reads `runs/<RUN_NAME>/terminal[_hard]/<task>.txt`, compares with truth (numbers 1e-6, strings normalized) |
+| ClassEval (86) | reads `runs/<RUN_NAME>/classeval/tasks/<id>/solution.py`; hidden unittest from truth runs host-side; task counts answered/ correct only with `.done` |
+| Polyglot (104) | Aider Polyglot sample (34 Python, 46 JS, 24 C++); hidden tests run host-side (unittest / mini-Jest runner / g++ Catch2); tasks marked `.done` |
 
 ### Answer format per benchmark (what the model writes into answers.json)
 
@@ -241,13 +251,31 @@ Compaction affects fairness (the model may lose task conditions/formats from
 context), so it is recorded per run. Without these values the comparison is
 **incomplete**.
 
+### ClassEval and Aider Polyglot code tasks
+
+- Task dirs live directly under `runs/<RUN_NAME>/<bench>/tasks/<id>/` (mounted as
+  `/work/<bench>/tasks/<id>/` in the container), seeded from `code_tasks/<bench>/`
+  on the first launch and preserved across `RESUME=1`.
+- A task is answered only when its dir has a `.done` file. The model edits starter
+  files in place; hidden grading tests live host-side in `truth/` (ClassEval tests
+  inside `truth_classeval.json`, Polyglot tests in `truth/code_tests/polyglot/`).
+- `score.py` runs the hidden tests for every `.done` task; a task counts correct
+  only if the whole hidden suite exits 0 (ClassEval: all classes/methods; Polyglot:
+  all enabled tests, with `xtest` enabled for grading). A missing/failing `.done`
+  task is unanswered/incomplete; a completed-but-failing task is an answered wrong.
+- Loop/timeout skipping creates `.done` for the blocked task (starter code remains,
+  so it fails hidden tests) and continues with the other tasks.
+
 ## Errors observed in past runs (do not repeat)
 
 1. **WinoGrande: 0-based instead of 1-based** → score 2.5% instead of ~95%.
    Format: "1" or "2", never "0".
-2. **Incomplete benchmark** (e.g. ARC: 100 of 200) → deflated score.
-   Protection: self-check the count before scoring; an aborted run shows 0 for every
-   benchmark after the stop point — archive it, do not read it as a real result.
+2. **Incomplete benchmark** (e.g. ARC: 100 of 200) — missing answers must not be counted
+   as wrong. Score is always `correct / answered`; the result records `answered` vs
+   `total`, sets `"complete": false`, and `verify.py` prints `incomplete answered/total`.
+   Never compare an incomplete run as complete; self-check counts before scoring. An
+   aborted bench with 0 answers is reported as `0/0`, incomplete; archive broken runs
+   instead of treating them as real results.
 3. **HumanEval: NameError from `Tuple`/`Any` in signatures, `hashlib` at file top**
    → extra failures. Imports inside the function; only `List` in annotations.
 4. **HumanEval/38 is unpassable by design** (test requires `encode_cyclic`).

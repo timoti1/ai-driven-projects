@@ -4,68 +4,90 @@
     "MMLU": {
       "correct": 173,
       "total": 198,
+      "answered": 198,
       "acc": 87.37,
+      "complete": true,
       "time_s": 154.0
     },
     "GSM8K": {
       "correct": 98,
       "total": 100,
+      "answered": 100,
       "acc": 98.0,
+      "complete": true,
       "time_s": 84.4
     },
     "HellaSwag": {
       "correct": 182,
       "total": 200,
+      "answered": 200,
       "acc": 91.0,
+      "complete": true,
       "time_s": 407.6
     },
     "ARC-Chall": {
       "correct": 193,
       "total": 200,
+      "answered": 200,
       "acc": 96.5,
+      "complete": true,
       "time_s": 125.6
     },
     "MATH": {
       "correct": 97,
       "total": 100,
+      "answered": 100,
       "acc": 97.0,
+      "complete": true,
       "time_s": 567.5
     },
     "WinoGrande": {
       "correct": 183,
       "total": 200,
+      "answered": 200,
       "acc": 91.5,
+      "complete": true,
       "time_s": 111.0
     },
     "BBH": {
       "correct": 100,
       "total": 100,
+      "answered": 100,
       "acc": 100.0,
+      "complete": true,
       "time_s": 74.3
     },
     "HumanEval": {
       "correct": 30,
       "total": 30,
+      "answered": 30,
       "acc": 100.0,
+      "complete": true,
       "time_s": 89.9
     },
     "Terminal": {
       "correct": 50,
       "total": 50,
+      "answered": 50,
       "acc": 100.0,
+      "complete": true,
       "time_s": 146.4
     },
     "TermHard": {
       "correct": 50,
       "total": 50,
+      "answered": 50,
       "acc": 100.0,
+      "complete": true,
       "time_s": 223.1
     }
   },
   "overall": {
     "correct": 1156,
     "total": 1228,
+    "answered": 1228,
     "acc": 94.14,
+    "complete": true,
     "time_s": 1983.8
   }
 }

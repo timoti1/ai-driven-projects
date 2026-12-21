@@ -25,12 +25,12 @@ def score_bench(bench, answers, truth):
     missing = [qid for qid, item in by_id.items()
                if not item.get("invalid") and qid not in answers]
     if bench == "math":
-        correct, total = score.score_math(answers, truth, questions=questions)
+        correct, total, answered = score.score_math(answers, truth, questions=questions)
     elif bench in ("gsm8k",):
-        correct, total = score.score_numeric(answers, truth)
+        correct, total, answered = score.score_numeric(answers, truth)
     else:
-        correct, total = score.score_mc(answers, truth)
-    return correct, total, missing
+        correct, total, answered = score.score_mc(answers, truth)
+    return correct, total, answered, missing
 
 def main():
     model = sys.argv[1] if len(sys.argv) > 1 else None
@@ -58,38 +58,45 @@ def main():
                 print(f"  {bench}: MISSING (no answers)")
                 continue
             truth = load_truth(bench)
-            correct, total, missing = score_bench(bench, all_answers[bench], truth)
+            correct, total, answered, missing = score_bench(bench, all_answers[bench], truth)
             total_correct += correct
-            total_questions += total
-            status = "OK" if not missing else f"{len(missing)} missing"
-            print(f"  {bench:12s}: {correct}/{total} ({correct*100//total}%) [{status}]")
+            total_questions += answered
+            status = "OK" if not missing else f"incomplete {answered}/{total}"
+            touts = score.load_timeouts(run_dir, bench)
+            if touts:
+                status += " timeout: " + ",".join(str(t.get("id", "")) for t in touts)
+            pct = 100 * correct / answered if answered else 0
+            print(f"  {bench:12s}: {correct}/{answered} ({pct:.1f}%) [{status}]")
 
     # Terminal benchmarks (per-run out files: runs/<RUN_NAME>/<bench>/<task>.txt)
     for bench, sub in [("terminal", "terminal"), ("terminal_hard", "terminal_hard")]:
         truth = load_truth(bench)
-        correct = 0
-        total = len(truth)
-        for item in truth:
-            task_id = item["id"]
-            task = task_id.split("/", 1)[1]
-            out_file = os.path.join(run_dir, sub, f"{task}.txt")
-            if not os.path.isfile(out_file):
-                continue
-            with open(out_file) as f:
-                ans = f.read().strip()
-            exp = str(item["answer"]).strip()
-            if ans.lower() == exp.lower():
-                correct += 1
+        correct, total, answered = score.score_terminal(os.path.join(run_dir, sub), truth)
         total_correct += correct
-        total_questions += total
-        print(f"  {bench:12s}: {correct}/{total} ({correct*100//total}%)")
+        total_questions += answered
+        pct = 100 * correct / answered if answered else 0
+        status = "" if answered == total else f" [incomplete {answered}/{total}]"
+        touts = score.load_timeouts(run_dir, bench)
+        if touts:
+            status += " [timeout: " + ",".join(str(t.get("id", "")) for t in touts) + "]"
+        print(f"  {bench:12s}: {correct}/{answered} ({pct:.1f}%){status}")
 
     # HumanEval (code solutions)
     he_path = os.path.join(run_dir, "solutions.py")
     if os.path.isfile(he_path):
         print(f"  {'humaneval':12s}: (requires pytest execution, see score.py)")
+    # ClassEval / Polyglot task dirs (hidden tests execute in score.py)
+    for bench in ("classeval", "polyglot"):
+        tpath = os.path.join(DIR, "truth", f"truth_{bench}.json")
+        if not os.path.isfile(tpath):
+            continue
+        truth = json.load(open(tpath))
+        done = sum(1 for item in truth if os.path.exists(
+            os.path.join(run_dir, bench, "tasks", str(item["id"]), ".done")))
+        print(f"  {bench:12s}: {done}/{len(truth)} done (hidden tests: run score.py)")
 
-    print(f"\n  OVERALL: {total_correct}/{total_questions} ({total_correct*100//total_questions}%)")
+    pct = 100 * total_correct / total_questions if total_questions else 0
+    print(f"\n  OVERALL: {total_correct}/{total_questions} ({pct:.1f}%)")
 
 if __name__ == "__main__":
     main()

@@ -40,6 +40,8 @@ is running). The page polls that endpoint every 3 s, on every route change and r
 after a job ends, so the buttons re-enable by themselves once the run finishes; no red
 error toast appears from clicking something impossible.
 
+The top bar has a Light/Dark color-theme toggle (saved in `localStorage`, initial choice follows the OS `prefers-color-scheme`); dark mode uses the same palette as the llama-metrics dashboard.
+
 Unknown routes render a not-found card. The top bar keeps an `active job` chip and
 the SSE connection state (`live`, `reconnecting`, `idle`); the status bar shows the
 version, the runs root and the last message.
@@ -88,15 +90,18 @@ the Live Dashboard history of the queue's runs lives in `qb.live.dashRuns`.
 `Preview` shows the resolved command, run name and public environment without
 starting anything. `Run` starts the job and replaces the page bottom with the live
 panel: two progress rows, elapsed time, the streaming log, a link to the run detail
-and a Score button that appears as soon as the run finishes.
+and a Score button. Web-started runs are auto-scored as soon as run.sh finishes (the
+same for single runs and queue batches), so the live dashboard gets the official score
+without pressing Score; the button remains for a manual re-score.
 
 The two bars answer two different questions:
 
-- **Overall** — questions answered across the whole run (`123 / 1230 questions (10%)`).
+- **Overall** — questions answered across the whole run (`123 / 1420 questions (9%)`).
   The total is the sum of the selected benches' question counts (200 MMLU, 100 GSM8K,
   200 ARC, 200 HellaSwag, 100 MATH, 200 WinoGrande, 100 BBH, 30 HumanEval, 50
-  Terminal, 50 Terminal-hard = 1230 for a full run, less for a subset). It is read
-  from the run directory, so it moves inside a bench, not only between benches.
+  Terminal, 50 Terminal-hard, 86 ClassEval, 104 Polyglot = 1420 for a full run,
+  less for a subset). It is read from the run directory, so it moves inside a bench,
+  not only between benches.
 - **Current bench** — progress within the bench whose container is running
   (`MMLU — 12 / 200 questions`), and the bench line above the log keeps
   `bench 3/10: ARC-Challenge`.
@@ -108,8 +113,8 @@ Progress never depends on the in-memory job: the page polls
 `GET /api/runs/<RUN>/progress` every 2.5 s while a run is live, so the bars also work
 for a run started from the CLI and for a browser refresh after `web.py` was
 restarted. With no tracked job, `reattachJob` falls back to `GET /api/active` and
-attaches to the `run.sh` process found on the host (Cancel is hidden, Score appears
-when the process ends). This runs on **every route change**, not only on a full page
+attaches to the `run.sh` process found on the host (Cancel is hidden; Score stays
+available for a manual re-score). This runs on **every route change**, not only on a full page
 load: leaving the Run page clears SSE and the timers (`detachLive`), coming back
 re-attaches to the running job or `run.sh` process automatically — no manual Refresh.
 When nothing is executing, no live panel is shown.
@@ -236,3 +241,6 @@ Skip link, `aria-current` on the active nav item, `aria-sort` on sorted headers,
 `aria-live` on the job log and the toast, focus moved to `main` on every route
 change, keyboard resizing of columns, and `prefers-reduced-motion` respected. Fonts
 fall back to the system stack; nothing is fetched from a CDN.
+The live cumulative chart also grows while ClassEval/Polyglot tasks finish: those
+`.done` tasks add progress points with the last graded accuracy (shown as `pending
+grading` in the chart note) instead of leaving the graph frozen.

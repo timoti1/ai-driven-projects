@@ -396,9 +396,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._events(parts[2])
         if method == "POST" and len(parts) == 4 and parts[:2] == ["api", "jobs"] \
                 and parts[3] == "cancel":
+            job = self.app.jobs.get(parts[2])
+            if job is None:
+                return self._error(404, "not_found", "job not found")
             ok = self.app.jobs.cancel(parts[2])
-            return self._send(200, {"cancelled": ok}) if ok \
-                else self._error(404, "not_found", "job not found")
+            return self._send(200, {"cancelled": True}) if ok else self._error(
+                409, "job_not_running", f"job is already {job.status}")
         if method == "GET" and len(parts) == 3 and parts[:2] == ["api", "jobs"]:
             job = self.app.jobs.get(parts[2])
             return self._send(200, job.public()) if job \
@@ -567,7 +570,8 @@ class Handler(BaseHTTPRequestHandler):
     def _start_run(self, body):
         step = self.app.build_step(body, set())
         self._ensure_no_external_run()
-        job = self.app.jobs.start_steps([step], mode="run", kind="run", lock=True)
+        job = self.app.jobs.start_steps([step], mode="run", kind="run", lock=True,
+                                        auto_score=True)
         return self._send(202, {**job.public(),
                                 "events_url": f"/api/jobs/{job.job_id}/events"})
 
@@ -621,7 +625,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _prepare(self, script):
         allowed = {"prepare.py", "prepare_terminal.py", "prepare_terminal_hard.py",
-                   "download.py"}
+                   "prepare_classeval.py", "prepare_polyglot.py", "download.py"}
         name = script if script.endswith(".py") else f"{script}.py"
         if name not in allowed:
             raise ValueError(f"script is not whitelisted: {script}")

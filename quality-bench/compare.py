@@ -1,6 +1,6 @@
 """Aggregate all bench/results/results_*.json into one comparison table.
 
-Fixed total width = 221 chars. The config column shows the llama-swap config model name matched
+Fixed total width = 235 chars. The config column shows the llama-swap config model name matched
 against the run name (longest prefix); runs without a match fall back to the GGUF filename from
 the run meta / model_files.json. Long names and notes are truncated with an ellipsis.
 Meta columns: Ctx = context window in use (k/M shorthand), Cmp = auto-detected context compactions,
@@ -12,9 +12,10 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 SWAP_CONFIG = os.environ.get("BENCH_SWAP_CONFIG",
                              os.path.expanduser("~/llama-swap/config.yml"))
 BENCHES = ["MMLU", "GSM8K", "HellaSwag", "ARC-Chall", "MATH",
-           "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard"]
+           "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard",
+           "ClassEval", "Polyglot"]
 
-FIXED_WIDTH = 221
+FIXED_WIDTH = 235
 FILE_W = 48
 BENCH_W = 7
 OVERALL_W = 8
@@ -23,7 +24,7 @@ CTX_W = 7
 CMP_W = 4
 SEED_W = 9
 NOTE_W = 62
-# FILE_W + BENCH_W*len(BENCHES) + OVERALL_W + TIME_W + CTX_W + CMP_W + SEED_W + NOTE_W + 1 (sep) == 221
+# FILE_W + BENCH_W*len(BENCHES) + OVERALL_W + TIME_W + CTX_W + CMP_W + SEED_W + NOTE_W + 1 (sep) == 235
 
 # alias -> GGUF filename; fallback for runs whose meta lacks an auto-resolved model_file
 MODEL_FILES = {}
@@ -78,7 +79,7 @@ SHORT = {
     "MMLU": "MMLU", "GSM8K": "GSM8K", "HellaSwag": "Hella",
     "ARC-Chall": "ARC", "MATH": "MATH", "WinoGrande": "Wino",
     "BBH": "BBH", "HumanEval": "HumEv", "Terminal": "Term",
-    "TermHard": "TermH",
+    "TermHard": "TermH", "ClassEval": "Class", "Polyglot": "Poly",
 }
 
 
@@ -201,7 +202,7 @@ def main():
             for entry in loops:
                 bench = entry["bench"]
                 reason = entry["reason"]
-                print(f"  * {run_label} / {bench}: score = 0 — {reason}")
+                print(f"  * {run_label} / {bench}: loop abort — {reason}")
 
 
 if __name__ == "__main__":

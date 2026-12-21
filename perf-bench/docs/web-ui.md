@@ -1,5 +1,8 @@
 # Web interface specification
 
+The top bar carries a Light/Dark color-theme toggle (persisted in `localStorage`, initial
+choice follows the OS `prefers-color-scheme`).
+
 The visual language follows the `ai-tutor` site: a light interface, Inter for text,
 Manrope for headings, a 264 px sidebar, a 68 px top bar, cards on a soft grey
 background, blue accent, restrained shadows and generous spacing. We reuse the
@@ -200,11 +203,24 @@ Behavior:
 |  health/ping  d=0  health_ok=1  code=200 ...                          |
 +-----------------------------------------------------------------------+
 | rows table (latest 50)                                                |
-|  test | phase | depth | metric | value | spread | src                 |
+|  model | phase | depth | metric | value | started | finished | src     |
 +-----------------------------------------------------------------------+
 ```
 
 - The log pane is an SSE consumer with a bounded DOM (keep the last 500 lines).
+- The live rows table shows the model column (and has no Test column); it keeps
+  accumulating rows across a queue batch so both models stay visible with their
+  own model name.
+- A **Performance charts** card under the rows offers three SVG views:
+  **Timeline (per condition)**, **Cumulative average** and **Bars**. Line charts
+  are split into two separate panels with one y axis each: throughput (decode and
+  prefill tok/s) and first-token latency (seconds). Their x axis is the numeric
+  context/prompt depth whenever several depths were measured, so the speed drop
+  as context fills is directly visible; series are split by model and test/phase
+  scenario. Single-run legend labels stay short (test/phase, not the full model
+  path); multi-model queues colour by model and use solid/dashed lines for
+  decode/prefill. Charts use the same hand-rolled SVG/CSS language as the
+  quality-bench dashboard and redraw on every row event.
 - The rows table appends as `row` events arrive, newest last, auto-scroll toggle.
 - `Cancel` calls the cancel endpoint, shows `cancelling...`, and moves to
   `cancelled` when the stream ends.

@@ -11,12 +11,26 @@ import subprocess
 import sys
 import tempfile
 import typing
+import codebench
 
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 def load(name):
     with open(os.path.join(OUT, "truth", name)) as f:
         return json.load(f)
+
+def load_timeouts(run_dir, bench):
+    path = os.path.join(run_dir, f".timeouts_{bench}.json")
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except Exception:
+        return []
+    if isinstance(data, list):
+        return data
+    if isinstance(data, dict) and isinstance(data.get("timeouts"), list):
+        return data["timeouts"]
+    return []
 
 # ---------- numeric helpers ----------
 def _frac_to_num(s):
@@ -358,36 +372,41 @@ def math_equal_answer(my, expected_values, question=""):
 def score_math(answers, truth, key="answer", questions=None):
     questions = questions or {}
     valid = [t for t in truth if not t.get("invalid")]
-    correct = 0
+    correct = answered = 0
     for t in valid:
         tid = str(t["id"])
+        my = answers.get(tid)
+        if my is not None:
+            answered += 1
         q = questions.get(tid, {})
         qtext = q.get("question", "") if isinstance(q, dict) else str(q or "")
-        if math_equal_answer(answers.get(tid), accepted_values(t, key), qtext):
+        if math_equal_answer(my, accepted_values(t, key), qtext):
             correct += 1
-    return correct, len(valid)
+    return correct, len(valid), answered
 
 # ---------- per-benchmark scorers ----------
 def score_mc(answers, truth, key="answer"):
     valid = [t for t in truth if not t.get("invalid")]
-    correct = 0
+    correct = answered = 0
     for t in valid:
         tid = str(t["id"])
         my = answers.get(tid)
         if my is None:
             continue
+        answered += 1
         if any(norm_str(my) == norm_str(g) for g in accepted_values(t, key)):
             correct += 1
-    return correct, len(valid)
+    return correct, len(valid), answered
 
 def score_numeric(answers, truth, key="answer"):
     valid = [t for t in truth if not t.get("invalid")]
-    correct = 0
+    correct = answered = 0
     for t in valid:
         tid = str(t["id"])
         my = answers.get(tid)
         if my is None:
             continue
+        answered += 1
         ok = False
         for g in accepted_values(t, key):
             m, gn = to_number(my), to_number(g)
@@ -397,18 +416,19 @@ def score_numeric(answers, truth, key="answer"):
                 ok = True; break
         if ok:
             correct += 1
-    return correct, len(valid)
+    return correct, len(valid), answered
 
 def score_terminal(out_dir, truth):
     """Terminal-agent benchmark. We verify the ACTUAL artifact:
     runs/<RUN_NAME>/<terminal|terminal_hard>/<task>.txt."""
-    correct = 0
+    correct = answered = 0
     for t in truth:
         tid = t["id"]
         task = tid.split("/", 1)[1]
         out_path = os.path.join(out_dir, f"{task}.txt")
         if not os.path.exists(out_path):
             continue
+        answered += 1
         with open(out_path) as f:
             my = f.read().strip()
         g = t["answer"]
@@ -417,7 +437,17 @@ def score_terminal(out_dir, truth):
             correct += 1
         elif norm_str(my) == norm_str(g):
             correct += 1
-    return correct, len(truth)
+    return correct, len(truth), answered
+
+def humaneval_answered(solutions_path, truth):
+    """HumanEval coverage: questions whose entry_point function is defined."""
+    try:
+        with open(solutions_path, encoding="utf-8") as f:
+            text = f.read()
+    except OSError:
+        return 0
+    return sum(1 for t in truth
+               if re.search(rf"^def {re.escape(str(t['entry_point']))}\(", text, re.M))
 
 def score_humaneval(solutions_path, truth):
     if not os.path.exists(solutions_path):
@@ -482,7 +512,7 @@ def load_time(run_dir, test):
         return float(m.group(1))
     return None
 
-BENCH_NAMES = ["mmlu", "gsm8k", "hellaswag", "arc", "math", "winogrande", "bbh", "humaneval", "terminal", "terminal_hard"]
+BENCH_NAMES = ["mmlu", "gsm8k", "hellaswag", "arc", "math", "winogrande", "bbh", "humaneval", "terminal", "terminal_hard", "classeval", "polyglot"]
 
 def resolve_run(argv):
     """argv[1] is a RUN_NAME or a bare MODEL; argv[2] (optional) a RUN_ID.
@@ -534,12 +564,23 @@ def main():
     summary = {}
     loop_benches = []
 
-    def report(name, correct, total, kind, test_name=None):
-        acc = 100 * correct / total if total else 0
+    def report(name, correct, total, kind, test_name=None, answered=None):
+        answered = total if answered is None else max(0, min(answered, total))
+        complete = answered == total
+        acc = 100 * correct / answered if answered else 0
         t = load_time(run_dir, test_name) if test_name else None
         t_str = f"  [{t:.1f}s]" if t is not None else ""
-        print(f"{name:12s} {correct:4d}/{total:<4d} = {acc:6.1f}%   ({kind}){t_str}")
-        entry = {"correct": correct, "total": total, "acc": round(acc, 2)}
+        note = "" if complete else f"  incomplete: {answered}/{total} answered"
+        print(f"{name:12s} {correct:4d}/{answered:<4d} = {acc:6.1f}%   ({kind}){note}{t_str}")
+        entry = {"correct": correct, "total": total, "answered": answered,
+                 "acc": round(acc, 2), "complete": complete}
+        if not complete:
+            entry["unanswered"] = total - answered
+        if test_name:
+            touts = load_timeouts(run_dir, test_name)
+            if touts:
+                entry["timeouts"] = touts
+                print(f"  timeout: {', '.join(str(x.get('id', '')) for x in touts)}")
         if t is not None:
             entry["time_s"] = t
         summary[name] = entry
@@ -552,68 +593,108 @@ def main():
                 loop_benches.append((b, f.read().strip()))
 
     # MMLU
-    c, n = score_mc(A.get("mmlu", {}), load("truth_mmlu.json"))
-    report("MMLU", c, n, "MC", "mmlu")
+    c, n, a = score_mc(A.get("mmlu", {}), load("truth_mmlu.json"))
+    report("MMLU", c, n, "MC", "mmlu", answered=a)
     # GSM8K
-    c, n = score_numeric(A.get("gsm8k", {}), load("truth_gsm8k.json"))
-    report("GSM8K", c, n, "math", "gsm8k")
+    c, n, a = score_numeric(A.get("gsm8k", {}), load("truth_gsm8k.json"))
+    report("GSM8K", c, n, "math", "gsm8k", answered=a)
     # HellaSwag
-    c, n = score_mc(A.get("hellaswag", {}), load("truth_hellaswag.json"))
-    report("HellaSwag", c, n, "MC", "hellaswag")
+    c, n, a = score_mc(A.get("hellaswag", {}), load("truth_hellaswag.json"))
+    report("HellaSwag", c, n, "MC", "hellaswag", answered=a)
     # ARC
-    c, n = score_mc(A.get("arc", {}), load("truth_arc.json"))
-    report("ARC-Chall", c, n, "MC", "arc")
+    c, n, a = score_mc(A.get("arc", {}), load("truth_arc.json"))
+    report("ARC-Chall", c, n, "MC", "arc", answered=a)
     # MATH (LaTeX-aware equivalence; plain numeric fallback kept for other benches)
     qpath = os.path.join(OUT, "questions", "questions_math.json")
     math_q = {}
     if os.path.exists(qpath):
         with open(qpath) as qf:
             math_q = {str(q["id"]): q for q in json.load(qf)}
-    c, n = score_math(A.get("math", {}), load("truth_math.json"), questions=math_q)
-    report("MATH", c, n, "math", "math")
+    c, n, a = score_math(A.get("math", {}), load("truth_math.json"), questions=math_q)
+    report("MATH", c, n, "math", "math", answered=a)
     # WinoGrande
-    c, n = score_mc(A.get("winogrande", {}), load("truth_winogrande.json"))
-    report("WinoGrande", c, n, "MC", "winogrande")
+    c, n, a = score_mc(A.get("winogrande", {}), load("truth_winogrande.json"))
+    report("WinoGrande", c, n, "MC", "winogrande", answered=a)
     # BBH
-    c, n = score_mc(A.get("bbh", {}), load("truth_bbh.json"))
-    report("BBH", c, n, "exact", "bbh")
+    c, n, a = score_mc(A.get("bbh", {}), load("truth_bbh.json"))
+    report("BBH", c, n, "exact", "bbh", answered=a)
     # HumanEval
-    res = score_humaneval(sol_path, load("truth_humaneval.json"))
+    he_truth = load("truth_humaneval.json")
+    res = score_humaneval(sol_path, he_truth)
     passed = sum(1 for _, ok, _ in res if ok)
     n = len(res)
-    report("HumanEval", passed, n, "code", "humaneval")
+    report("HumanEval", passed, n, "code", "humaneval",
+           answered=humaneval_answered(sol_path, he_truth))
     fails = [tid for tid, ok, _ in res if not ok]
     if fails:
         print(f"  HumanEval fails: {fails}")
     # Terminal (agent)
     if os.path.exists(os.path.join(OUT, "truth", "truth_terminal.json")):
-        c, n = score_terminal(os.path.join(run_dir, "terminal"), load("truth_terminal.json"))
-        report("Terminal", c, n, "agent", "terminal")
+        c, n, a = score_terminal(os.path.join(run_dir, "terminal"), load("truth_terminal.json"))
+        report("Terminal", c, n, "agent", "terminal", answered=a)
     # Terminal-hard (agent)
     if os.path.exists(os.path.join(OUT, "truth", "truth_terminal_hard.json")):
-        c, n = score_terminal(os.path.join(run_dir, "terminal_hard"), load("truth_terminal_hard.json"))
-        report("TermHard", c, n, "agent", "terminal_hard")
+        c, n, a = score_terminal(os.path.join(run_dir, "terminal_hard"), load("truth_terminal_hard.json"))
+        report("TermHard", c, n, "agent", "terminal_hard", answered=a)
+    # ClassEval / Aider Polyglot code tasks (hidden tests executed host-side)
+    for key, label in (("classeval", "ClassEval"), ("polyglot", "Polyglot")):
+        tpath = os.path.join(OUT, "truth", f"truth_{key}.json")
+        if os.path.exists(tpath):
+            truth = load(f"truth_{key}.json")
+            c, n, a, fails = codebench.score_code_bench(key, run_dir, truth, workers=6)
+            report(label, c, n, "code", key, answered=a)
+            if fails:
+                shown = ", ".join(tid for tid, _ in fails[:20])
+                more = f" (+{len(fails) - 20} more)" if len(fails) > 20 else ""
+                print(f"  {label} fails: {shown}{more}")
 
-    # overall
+    report_names = {"mmlu": "MMLU", "gsm8k": "GSM8K", "hellaswag": "HellaSwag",
+                    "arc": "ARC-Chall", "math": "MATH", "winogrande": "WinoGrande",
+                    "bbh": "BBH", "humaneval": "HumanEval", "terminal": "Terminal",
+                    "terminal_hard": "TermHard", "classeval": "ClassEval",
+                    "polyglot": "Polyglot"}
+    loop_benches = [(b, r) for b, r in loop_benches
+                    if not (summary.get(report_names.get(b, b)) or {}).get("complete")]
+
+    # overall: scored over answered questions; incomplete coverage is flagged
     tot_c = sum(v["correct"] for v in summary.values())
     tot_n = sum(v["total"] for v in summary.values())
+    tot_a = sum(v["answered"] for v in summary.values())
+    complete = tot_a == tot_n
     tot_time = sum(v.get("time_s", 0) for v in summary.values())
     print("-" * 64)
     time_str = f"  [{tot_time:.1f}s]" if any(v.get("time_s") for v in summary.values()) else ""
-    print(f"OVERALL      {tot_c}/{tot_n} = {100*tot_c/tot_n:.1f}%{time_str}")
+    cov = "" if complete else f"  incomplete: {tot_a}/{tot_n} answered"
+    print(f"OVERALL      {tot_c}/{tot_a} = {100*tot_c/tot_a if tot_a else 0:.1f}%{cov}{time_str}")
 
     # loop footnotes
     if loop_benches:
         print()
         print("!!! LOOP DETECTION FOOTNOTES !!!")
         for bench_key, reason in loop_benches:
-            print(f"  * {bench_key}: score = 0 — {reason}")
+            print(f"  * {bench_key}: loop abort — {reason}")
 
-    overall = {"correct": tot_c, "total": tot_n, "acc": round(100 * tot_c / tot_n, 2)}
+    timeout_notes = []
+    for bench_label, entry in summary.items():
+        for item in entry.get("timeouts", []):
+            timeout_notes.append({"bench": bench_label, **item})
+    if timeout_notes:
+        print()
+        print("!!! QUESTION TIMEOUTS !!!")
+        for item in timeout_notes:
+            print(f"  * {item.get('bench')}: {item.get('id')} — {item.get('reason', 'timeout')}")
+
+    overall = {"correct": tot_c, "total": tot_n, "answered": tot_a,
+               "acc": round(100 * tot_c / tot_a, 2) if tot_a else 0.0,
+               "complete": complete}
+    if not complete:
+        overall["unanswered"] = tot_n - tot_a
     if any(v.get("time_s") for v in summary.values()):
         overall["time_s"] = round(tot_time, 1)
     if loop_benches:
         overall["loop_benches"] = [{"bench": b, "reason": r} for b, r in loop_benches]
+    if timeout_notes:
+        overall["timeouts"] = len(timeout_notes)
 
     results_dir = os.path.join(OUT, "results")
     os.makedirs(results_dir, exist_ok=True)

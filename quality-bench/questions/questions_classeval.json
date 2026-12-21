@@ -1,0 +1,862 @@
+[
+  {
+    "id": "ClassEval_0",
+    "task_id": "ClassEval_0",
+    "class_name": "AccessGatewayFilter",
+    "task_dir": "classeval/tasks/ClassEval_0",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This class is a filter used for accessing gateway filtering, primarily for authentication and access log recording.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_1",
+    "task_id": "ClassEval_1",
+    "class_name": "AreaCalculator",
+    "task_dir": "classeval/tasks/ClassEval_1",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class for calculating the area of different shapes, including circle, sphere, cylinder, sector and annulus.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_2",
+    "task_id": "ClassEval_2",
+    "class_name": "ArgumentParser",
+    "task_dir": "classeval/tasks/ClassEval_2",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class for parsing command line arguments to a dictionary.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_3",
+    "task_id": "ClassEval_3",
+    "class_name": "ArrangementCalculator",
+    "task_dir": "classeval/tasks/ClassEval_3",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The Arrangement class provides permutation calculations and selection operations for a given set of data elements.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_4",
+    "task_id": "ClassEval_4",
+    "class_name": "AssessmentSystem",
+    "task_dir": "classeval/tasks/ClassEval_4",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as an student assessment system, which supports add student, add course score, calculate GPA, and other functions for students and courses.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_5",
+    "task_id": "ClassEval_5",
+    "class_name": "AutomaticGuitarSimulator",
+    "task_dir": "classeval/tasks/ClassEval_5",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This class is an automatic guitar simulator that can interpret and play based on the input guitar sheet music.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_6",
+    "task_id": "ClassEval_6",
+    "class_name": "AvgPartition",
+    "task_dir": "classeval/tasks/ClassEval_6",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that partitions the given list into different blocks by specifying the number of partitions, with each block having a uniformly distributed length.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_7",
+    "task_id": "ClassEval_7",
+    "class_name": "BalancedBrackets",
+    "task_dir": "classeval/tasks/ClassEval_7",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that checks for bracket matching\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_8",
+    "task_id": "ClassEval_8",
+    "class_name": "BankAccount",
+    "task_dir": "classeval/tasks/ClassEval_8",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as a bank account system, which supports deposit money, withdraw money, view balance, and transfer money.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_9",
+    "task_id": "ClassEval_9",
+    "class_name": "BigNumCalculator",
+    "task_dir": "classeval/tasks/ClassEval_9",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that implements big number calculations, including adding, subtracting and multiplying.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_10",
+    "task_id": "ClassEval_10",
+    "class_name": "BinaryDataProcessor",
+    "task_dir": "classeval/tasks/ClassEval_10",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class used to process binary data, which includes functions such as clearing non 0 or 1 characters, counting binary string information, and converting to corresponding strings based on different encoding methods.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_11",
+    "task_id": "ClassEval_11",
+    "class_name": "BitStatusUtil",
+    "task_dir": "classeval/tasks/ClassEval_11",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a utility class that provides methods for manipulating and checking status using bitwise operations.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_12",
+    "task_id": "ClassEval_12",
+    "class_name": "BlackjackGame",
+    "task_dir": "classeval/tasks/ClassEval_12",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class representing a game of blackjack, which includes creating a deck, calculating the value of a hand, and determine the winner based on the hand values of the player and dealer.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_13",
+    "task_id": "ClassEval_13",
+    "class_name": "BookManagement",
+    "task_dir": "classeval/tasks/ClassEval_13",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as managing books system, which supports to add and remove books from the inventory dict, view the inventory, and check the quantity of a specific book.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_14",
+    "task_id": "ClassEval_14",
+    "class_name": "BookManagementDB",
+    "task_dir": "classeval/tasks/ClassEval_14",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a database class as a book management system, used to handle the operations of adding, removing, updating, and searching books.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_15",
+    "task_id": "ClassEval_15",
+    "class_name": "BoyerMooreSearch",
+    "task_dir": "classeval/tasks/ClassEval_15",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    his is a class that implements the Boyer-Moore algorithm for string searching, which is used to find occurrences of a pattern within a given text.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_16",
+    "task_id": "ClassEval_16",
+    "class_name": "Calculator",
+    "task_dir": "classeval/tasks/ClassEval_16",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class for a calculator, capable of performing basic arithmetic calculations on numerical expressions using the operators +, -, *, /, and ^ (exponentiation).\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_18",
+    "task_id": "ClassEval_18",
+    "class_name": "CamelCaseMap",
+    "task_dir": "classeval/tasks/ClassEval_18",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a custom class that allows keys to be in camel case style by converting them from underscore style, which provides dictionary-like functionality.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_19",
+    "task_id": "ClassEval_19",
+    "class_name": "ChandrasekharSieve",
+    "task_dir": "classeval/tasks/ClassEval_19",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that uses the Chandrasekhar's Sieve method to find all prime numbers within the range\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_20",
+    "task_id": "ClassEval_20",
+    "class_name": "Chat",
+    "task_dir": "classeval/tasks/ClassEval_20",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a chat class with the functions of adding users, removing users, sending messages, and obtaining messages.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_21",
+    "task_id": "ClassEval_21",
+    "class_name": "Classroom",
+    "task_dir": "classeval/tasks/ClassEval_21",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class representing a classroom, capable of adding and removing courses, checking availability at a given time, and detecting conflicts when scheduling new courses.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_22",
+    "task_id": "ClassEval_22",
+    "class_name": "ClassRegistrationSystem",
+    "task_dir": "classeval/tasks/ClassEval_22",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as a class registration system, allowing to register students, register them for classes, retrieve students by major, get a list of all majors, and determine the most popular class within a specific major.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_23",
+    "task_id": "ClassEval_23",
+    "class_name": "CombinationCalculator",
+    "task_dir": "classeval/tasks/ClassEval_23",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that provides methods to calculate the number of combinations for a specific count, calculate all possible combinations, and generate combinations with a specified number of elements.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_24",
+    "task_id": "ClassEval_24",
+    "class_name": "ComplexCalculator",
+    "task_dir": "classeval/tasks/ClassEval_24",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that implements addition, subtraction, multiplication, and division operations for complex numbers.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_25",
+    "task_id": "ClassEval_25",
+    "class_name": "CookiesUtil",
+    "task_dir": "classeval/tasks/ClassEval_25",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as utility for managing and manipulating Cookies, including methods for retrieving, saving, and setting Cookies data.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_26",
+    "task_id": "ClassEval_26",
+    "class_name": "CSVProcessor",
+    "task_dir": "classeval/tasks/ClassEval_26",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class for processing CSV files, including readring and writing CSV data, as well as processing specific operations and saving as a new CSV file.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_27",
+    "task_id": "ClassEval_27",
+    "class_name": "CurrencyConverter",
+    "task_dir": "classeval/tasks/ClassEval_27",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class for currency conversion, which supports to convert amounts between different currencies, retrieve supported currencies, add new currency rates, and update existing currency rates.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_29",
+    "task_id": "ClassEval_29",
+    "class_name": "DataStatistics",
+    "task_dir": "classeval/tasks/ClassEval_29",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class for performing data statistics, supporting to calculate the mean, median, and mode of a given data set.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_30",
+    "task_id": "ClassEval_30",
+    "class_name": "DataStatistics2",
+    "task_dir": "classeval/tasks/ClassEval_30",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class for performing data statistics, supporting to get the sum, minimum, maximum, variance, standard deviation, and correlation of a given dataset.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_32",
+    "task_id": "ClassEval_32",
+    "class_name": "DecryptionUtils",
+    "task_dir": "classeval/tasks/ClassEval_32",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that provides methods for decryption, including the Caesar cipher, Vigenere cipher, and Rail Fence cipher.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_33",
+    "task_id": "ClassEval_33",
+    "class_name": "DiscountStrategy",
+    "task_dir": "classeval/tasks/ClassEval_33",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that allows to use different discount strategy based on shopping credit or shopping cart in supermarket.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_36",
+    "task_id": "ClassEval_36",
+    "class_name": "EmailClient",
+    "task_dir": "classeval/tasks/ClassEval_36",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that serves as an email client, implementing functions such as checking emails, determining whether there is sufficient space, and cleaning up space\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_37",
+    "task_id": "ClassEval_37",
+    "class_name": "EncryptionUtils",
+    "task_dir": "classeval/tasks/ClassEval_37",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that provides methods for encryption, including the Caesar cipher, Vigenere cipher, and Rail Fence cipher.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_39",
+    "task_id": "ClassEval_39",
+    "class_name": "ExpressionCalculator",
+    "task_dir": "classeval/tasks/ClassEval_39",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class in Python that can perform calculations with basic arithmetic operations, including addition, subtraction, multiplication, division, and modulo.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_40",
+    "task_id": "ClassEval_40",
+    "class_name": "FitnessTracker",
+    "task_dir": "classeval/tasks/ClassEval_40",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as fitness tracker that implements to calculate BMI (Body Mass Index) and calorie intake based on the user's height, weight, age, and sex.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_41",
+    "task_id": "ClassEval_41",
+    "class_name": "GomokuGame",
+    "task_dir": "classeval/tasks/ClassEval_41",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This class is an implementation of a Gomoku game, supporting for making moves, checking for a winner, and checking if there are five consecutive symbols on the game board.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_42",
+    "task_id": "ClassEval_42",
+    "class_name": "Hotel",
+    "task_dir": "classeval/tasks/ClassEval_42",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as hotel management system, managing the booking, check-in, check-out, and availability of rooms in a hotel with different room types.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_43",
+    "task_id": "ClassEval_43",
+    "class_name": "HRManagementSystem",
+    "task_dir": "classeval/tasks/ClassEval_43",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as personnel management system that implements functions such as adding, deleting, querying, and updating employees\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_46",
+    "task_id": "ClassEval_46",
+    "class_name": "Interpolation",
+    "task_dir": "classeval/tasks/ClassEval_46",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that implements the Linear interpolation operation of one-dimensional and two-dimensional data\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_47",
+    "task_id": "ClassEval_47",
+    "class_name": "IPAddress",
+    "task_dir": "classeval/tasks/ClassEval_47",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class to process IP Address, including validating, getting the octets and obtaining the binary representation of a valid IP address.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_49",
+    "task_id": "ClassEval_49",
+    "class_name": "JobMarketplace",
+    "task_dir": "classeval/tasks/ClassEval_49",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that provides functionalities to publish positions, remove positions, submit resumes, withdraw resumes, search for positions, and obtain candidate information.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_50",
+    "task_id": "ClassEval_50",
+    "class_name": "JSONProcessor",
+    "task_dir": "classeval/tasks/ClassEval_50",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class to process JSON file, including reading and writing JSON files, as well as processing JSON data by removing a specified key from the JSON object.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_53",
+    "task_id": "ClassEval_53",
+    "class_name": "LongestWord",
+    "task_dir": "classeval/tasks/ClassEval_53",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class allows to add words to a list and find the longest word in a given sentence by comparing the words with the ones in the word list.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_54",
+    "task_id": "ClassEval_54",
+    "class_name": "MahjongConnect",
+    "task_dir": "classeval/tasks/ClassEval_54",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    MahjongConnect is a class representing a game board for Mahjong Connect with features like creating the board, checking valid moves, finding paths, removing icons, and checking if the game is over.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_55",
+    "task_id": "ClassEval_55",
+    "class_name": "Manacher",
+    "task_dir": "classeval/tasks/ClassEval_55",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    his is a class that implements a manacher algorithm to find the Longest palindromic substring in a given string.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_56",
+    "task_id": "ClassEval_56",
+    "class_name": "MetricsCalculator",
+    "task_dir": "classeval/tasks/ClassEval_56",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class calculates precision, recall, F1 score, and accuracy based on predicted and true labels.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_57",
+    "task_id": "ClassEval_57",
+    "class_name": "MetricsCalculator2",
+    "task_dir": "classeval/tasks/ClassEval_57",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class provides to calculate Mean Reciprocal Rank (MRR) and Mean Average Precision (MAP) based on input data, where MRR measures the ranking quality and MAP measures the average precision.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_59",
+    "task_id": "ClassEval_59",
+    "class_name": "MovieBookingSystem",
+    "task_dir": "classeval/tasks/ClassEval_59",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    this is a class as movie booking system, which allows to add movies, book tickets and check the available movies within a given time range. \n    \"\"\""
+  },
+  {
+    "id": "ClassEval_60",
+    "task_id": "ClassEval_60",
+    "class_name": "MovieTicketDB",
+    "task_dir": "classeval/tasks/ClassEval_60",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class for movie database operations, which allows for inserting movie information, searching for movie information by name, and deleting movie information by name.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_61",
+    "task_id": "ClassEval_61",
+    "class_name": "MusicPlayer",
+    "task_dir": "classeval/tasks/ClassEval_61",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as a music player that provides to play, stop, add songs, remove songs, set volume, shuffle, and switch to the next or previous song.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_62",
+    "task_id": "ClassEval_62",
+    "class_name": "NLPDataProcessor",
+    "task_dir": "classeval/tasks/ClassEval_62",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class processes NLP data by removing stop words from a list of strings using a pre-defined stop word list.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_63",
+    "task_id": "ClassEval_63",
+    "class_name": "NLPDataProcessor2",
+    "task_dir": "classeval/tasks/ClassEval_63",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class processes NLP data by extracting words from a list of strings, calculating the frequency of each word, and returning the top 5 most frequent words.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_64",
+    "task_id": "ClassEval_64",
+    "class_name": "NumberConverter",
+    "task_dir": "classeval/tasks/ClassEval_64",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class allows to convert  decimal to binary, octal and hexadecimal repectively and contrarily\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_65",
+    "task_id": "ClassEval_65",
+    "class_name": "NumberWordFormatter",
+    "task_dir": "classeval/tasks/ClassEval_65",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that provides to convert numbers into their corresponding English word representation, including handling the conversion of both the integer and decimal parts, and incorporating appropriate connectors and units.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_66",
+    "task_id": "ClassEval_66",
+    "class_name": "NumericEntityUnescaper",
+    "task_dir": "classeval/tasks/ClassEval_66",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that provides functionality to replace numeric entities with their corresponding characters in a given string.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_67",
+    "task_id": "ClassEval_67",
+    "class_name": "Order",
+    "task_dir": "classeval/tasks/ClassEval_67",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class manages restaurant orders by allowing the addition of dishes, calculation of the total cost, and checkout.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_68",
+    "task_id": "ClassEval_68",
+    "class_name": "PageUtil",
+    "task_dir": "classeval/tasks/ClassEval_68",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    PageUtil class is a versatile utility for handling pagination and search functionalities in an efficient and convenient manner.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_70",
+    "task_id": "ClassEval_70",
+    "class_name": "PersonRequest",
+    "task_dir": "classeval/tasks/ClassEval_70",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This class validates input personal information data and sets invalid fields to None based to specific rules.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_71",
+    "task_id": "ClassEval_71",
+    "class_name": "PushBoxGame",
+    "task_dir": "classeval/tasks/ClassEval_71",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This class implements a functionality of a sokoban game, where the player needs to move boxes to designated targets in order to win.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_72",
+    "task_id": "ClassEval_72",
+    "class_name": "RegexUtils",
+    "task_dir": "classeval/tasks/ClassEval_72",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class provides to match, find all occurrences, split, and substitute text using regular expressions. It also includes predefined patterns, validating phone numbers and extracting email addresses.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_73",
+    "task_id": "ClassEval_73",
+    "class_name": "RPGCharacter",
+    "task_dir": "classeval/tasks/ClassEval_73",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class represents a role-playing game character, which allows to attack other characters, heal, gain experience, level up, and check if the character is alive.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_74",
+    "task_id": "ClassEval_74",
+    "class_name": "Server",
+    "task_dir": "classeval/tasks/ClassEval_74",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as a server, which handles a white list, message sending and receiving, and information display.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_75",
+    "task_id": "ClassEval_75",
+    "class_name": "ShoppingCart",
+    "task_dir": "classeval/tasks/ClassEval_75",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class manages items, their prices, quantities, and allows to for add, removie, view items, and calculate the total price.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_76",
+    "task_id": "ClassEval_76",
+    "class_name": "SignInSystem",
+    "task_dir": "classeval/tasks/ClassEval_76",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as sigin in system, including adding users, signing in/out, checking sign-in status, and retrieving signed-in/not signed-in users.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_77",
+    "task_id": "ClassEval_77",
+    "class_name": "Snake",
+    "task_dir": "classeval/tasks/ClassEval_77",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class is a snake game, with allows snake to move and eat food, and also enables to reset, and generat a random food position.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_78",
+    "task_id": "ClassEval_78",
+    "class_name": "SplitSentence",
+    "task_dir": "classeval/tasks/ClassEval_78",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class allows to split sentences, count words in a sentence, and process a text file to find the maximum word count.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_79",
+    "task_id": "ClassEval_79",
+    "class_name": "SQLGenerator",
+    "task_dir": "classeval/tasks/ClassEval_79",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This class generates SQL statements for common operations on a table, such as SELECT, INSERT, UPDATE, and DELETE.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_80",
+    "task_id": "ClassEval_80",
+    "class_name": "SQLQueryBuilder",
+    "task_dir": "classeval/tasks/ClassEval_80",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This class provides to build SQL queries, including SELECT, INSERT, UPDATE, and DELETE statements. \n    \"\"\""
+  },
+  {
+    "id": "ClassEval_81",
+    "task_id": "ClassEval_81",
+    "class_name": "Statistics3",
+    "task_dir": "classeval/tasks/ClassEval_81",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class that implements methods for calculating indicators such as median, mode, correlation matrix, and Z-score in statistics.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_82",
+    "task_id": "ClassEval_82",
+    "class_name": "StockPortfolioTracker",
+    "task_dir": "classeval/tasks/ClassEval_82",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as StockPortfolioTracker that allows to add stocks, remove stocks, buy stocks, sell stocks, calculate the total value of the portfolio, and obtain a summary of the portfolio.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_83",
+    "task_id": "ClassEval_83",
+    "class_name": "StudentDatabaseProcessor",
+    "task_dir": "classeval/tasks/ClassEval_83",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class with database operation, including inserting student information, searching for student information by name, and deleting student information by name.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_84",
+    "task_id": "ClassEval_84",
+    "class_name": "TextFileProcessor",
+    "task_dir": "classeval/tasks/ClassEval_84",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class handles reading, writing, and processing text files. It can read the file as JSON, read the raw text, write content to the file, and process the file by removing non-alphabetic characters.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_85",
+    "task_id": "ClassEval_85",
+    "class_name": "Thermostat",
+    "task_dir": "classeval/tasks/ClassEval_85",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class manages temperature control, including setting and retrieving the target temperature, adjusting the mode, and simulating temperature operation.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_86",
+    "task_id": "ClassEval_86",
+    "class_name": "TicTacToe",
+    "task_dir": "classeval/tasks/ClassEval_86",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class represents a game of Tic-Tac-Toe and its functions include making a move on the board, checking for a winner, and determining if the board is full.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_87",
+    "task_id": "ClassEval_87",
+    "class_name": "TimeUtils",
+    "task_dir": "classeval/tasks/ClassEval_87",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a time util class, including getting the current time and date, adding seconds to a datetime, converting between strings and datetime objects, calculating the time difference in minutes, and formatting a datetime object.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_88",
+    "task_id": "ClassEval_88",
+    "class_name": "TriCalculator",
+    "task_dir": "classeval/tasks/ClassEval_88",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class allows to calculate trigonometric values, including cosine, sine, and tangent, using Taylor series approximations.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_89",
+    "task_id": "ClassEval_89",
+    "class_name": "TwentyFourPointGame",
+    "task_dir": "classeval/tasks/ClassEval_89",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This ia a game of twenty-four points, which provides to generate four numbers and check whether player's expression is equal to 24.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_90",
+    "task_id": "ClassEval_90",
+    "class_name": "URLHandler",
+    "task_dir": "classeval/tasks/ClassEval_90",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class supports to handle URLs, including extracting the scheme, host, path, query parameters, and fragment.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_91",
+    "task_id": "ClassEval_91",
+    "class_name": "UrlPath",
+    "task_dir": "classeval/tasks/ClassEval_91",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The  class is a utility for encapsulating and manipulating the path component of a URL, including adding nodes, parsing path strings, and building path strings with optional encoding.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_92",
+    "task_id": "ClassEval_92",
+    "class_name": "UserLoginDB",
+    "task_dir": "classeval/tasks/ClassEval_92",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a database management class for user login verification, providing functions for inserting user information, searching user information, deleting user information, and validating user login.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_94",
+    "task_id": "ClassEval_94",
+    "class_name": "VendingMachine",
+    "task_dir": "classeval/tasks/ClassEval_94",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class to simulate a vending machine, including adding products, inserting coins, purchasing products, viewing balance, replenishing product inventory, and displaying product information.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_95",
+    "task_id": "ClassEval_95",
+    "class_name": "Warehouse",
+    "task_dir": "classeval/tasks/ClassEval_95",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class manages inventory and orders, including adding products, updating product quantities, retrieving product quantities, creating orders, changing order statuses, and tracking orders.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_96",
+    "task_id": "ClassEval_96",
+    "class_name": "WeatherSystem",
+    "task_dir": "classeval/tasks/ClassEval_96",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class representing a weather system that provides functionality to query weather information for a specific city and convert temperature units between Celsius and Fahrenheit.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_97",
+    "task_id": "ClassEval_97",
+    "class_name": "Words2Numbers",
+    "task_dir": "classeval/tasks/ClassEval_97",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    The class provides a text-to-number conversion utility, allowing conversion of written numbers (in words) to their numerical representation.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_98",
+    "task_id": "ClassEval_98",
+    "class_name": "XMLProcessor",
+    "task_dir": "classeval/tasks/ClassEval_98",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a class as XML files handler, including reading, writing, processing as well as finding elements in a XML file.\n    \"\"\""
+  },
+  {
+    "id": "ClassEval_99",
+    "task_id": "ClassEval_99",
+    "class_name": "ZipFileProcessor",
+    "task_dir": "classeval/tasks/ClassEval_99",
+    "files": [
+      "solution.py"
+    ],
+    "prompt": "\"\"\"\n    This is a compressed file processing class that provides the ability to read and decompress compressed files\n    \"\"\""
+  }
+]

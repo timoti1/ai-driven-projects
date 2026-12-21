@@ -20,6 +20,11 @@ llama-metrics-dashboard/
 
 ## Data sources
 
+The header has a Light/Dark theme toggle (persisted in `localStorage`, initial
+choice follows the OS preference). The light palette mirrors the quality-bench
+web UI: `#f6f7f9` background, white cards, `#e4e4e7` borders, `#18181b` ink
+and `#2563eb` accent, including theme-aware chart lines, fills and grids.
+
 The dashboard consumes the same endpoints as the pi status-bar extension plus
 the request log:
 

@@ -419,7 +419,7 @@ class JobManager:
 
     def cancel(self, job_id):
         job = self.jobs.get(job_id)
-        if not job:
+        if not job or job.status not in ("queued", "running"):
             return False
         job.cancel_event.set()
         return True

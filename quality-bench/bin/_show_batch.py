@@ -4,7 +4,13 @@ import json, re, sys
 bench, start, n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 qs = json.load(open(f"/questions/questions_{bench}.json"))
 answered = set()
-if bench == "humaneval":
+if bench in ("classeval", "polyglot"):
+    import os
+    for q in qs:
+        d = f"/work/{bench}/tasks/{q['id']}"
+        if os.path.exists(os.path.join(d, ".done")):
+            answered.add(str(q["id"]))
+elif bench == "humaneval":
     try:
         sol = open("/work/solutions.py").read()
         for q in qs:

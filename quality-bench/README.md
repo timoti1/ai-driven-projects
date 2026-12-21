@@ -2,7 +2,7 @@
 
 LLM quality benchmark: runs a fixed, seeded sample of well-known benchmarks
 (MMLU, GSM8K, HellaSwag, ARC, MATH, Winogrande, BBH, HumanEval, Terminal,
-TerminalHard) against a local model served by LM Studio, in fresh Docker
+TerminalHard, ClassEval, Aider Polyglot) against a local model served by LM Studio, in fresh Docker
 containers, and scores the results deterministically.
 
 ## Clients
@@ -25,6 +25,8 @@ contract, the interface specification and the parity matrix are in
 | `truth/` | ground-truth answers per benchmark — host-only, never mounted into containers |
 | `terminal_sandboxes/` | clean terminal task sandboxes (50 tasks) |
 | `terminal_sandboxes_hard/` | clean hard terminal task sandboxes (50 tasks) |
+| `code_tasks/` | code-task starters for ClassEval (86 class-level Python tasks) and Aider Polyglot (104 Python/JS/C++ tasks) |
+| `truth/code_tests/` | hidden test files for Polyglot (never mounted into the model container) |
 | `runs/` | per-run artifacts: `runs/<MODEL>_<RUN_ID>/` (answers, solutions, terminal outputs, event logs) |
 | `results/` | `results_<RUN_NAME>.json` — per-benchmark scores + time |
 | `meta/` | `meta_<RUN_NAME>.json` — run metadata (notes, context size, auto-resolved model file, compactions — recorded automatically by run.sh) |
@@ -36,6 +38,8 @@ contract, the interface specification and the parity matrix are in
 
 - `prepare.py`, `download.py` — Phase 1: build the fixed question/truth samples (seed=1234)
 - `prepare_terminal.py`, `prepare_terminal_hard.py` — Phase 1: generate terminal task sandboxes
+- `prepare_classeval.py`, `prepare_polyglot.py` — Phase 1: build the ClassEval (86) and Aider Polyglot (104) code-task samples + hidden tests
+- `codebench.py` — host-side hidden-test graders for ClassEval and Polyglot
 - `bin/_model_params.py` — Phase 2 helper (runs on the llama-swap host): parses the
   model's launch parameters (KV cache, draft/MTP, reasoning effort/budget, sampling,
   batch, engine) from `config.yml`; `run.sh` stores them in `meta_<RUN>.json` (`params`)
@@ -78,11 +82,11 @@ BENCH_HOST=openrouter.ai BENCH_PORT=443 BENCH_SCHEME=https BENCH_PATH_PREFIX=/ap
 #   BENCH_SKIP_FILE_LOOKUP=1                -> skip GGUF file resolution (needed for remote endpoints)
 #   LMSTUDIO_HOST / LMSTUDIO_PORT / LMSTUDIO_KEY   -> legacy aliases for BENCH_HOST/PORT/KEY
 
-# Loop detection (prevents infinite loops on a stubborn model):
+# Loop/timeout handling:
 #   bin/_progress.py watches the pi event stream inside each container and kills
-#   the container if the same assistant text or the same tool command repeats
-#   10 times in a row (LOOP_LIMIT = 10). The run moves to the next bench and the
-#   killed one is marked FAILED. Check pi_stream_<bench>.jsonl to debug.
+#   a container when a turn loops (repeated tool/text, or repeating hidden
+#   thinking). The blocked question gets a timeout (wrong) placeholder and the
+#   bench relaunches for the remaining questions. Check pi_stream_<bench>.jsonl.
 
 # 3. score + compare
 ./.benchenv/bin/python score.py <RUN_NAME>
