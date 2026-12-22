@@ -4,10 +4,6 @@
     "input": "Question: Kandi tells the truth. Ryan says Kandi lies. Michaela says Ryan tells the truth. Sima says Michaela lies. Andree says Sima tells the truth. Does Andree tell the truth?"
   },
   {
-    "id": 199,
-    "input": "Question: Kristian lies. Millie says Kristian lies. Amberly says Millie lies. Osvaldo says Amberly tells the truth. Kandi says Osvaldo tells the truth. Does Kandi tell the truth?"
-  },
-  {
     "id": 112,
     "input": "Question: Crista tells the truth. Jim says Crista lies. Delfina says Jim lies. Phoebe says Delfina lies. Bernita says Phoebe tells the truth. Does Bernita tell the truth?"
   },
@@ -20,14 +16,6 @@
     "input": "Question: Kristian lies. Sherrie says Kristian lies. Delbert says Sherrie lies. Jerry says Delbert tells the truth. Shalonda says Jerry tells the truth. Does Shalonda tell the truth?"
   },
   {
-    "id": 23,
-    "input": "Question: Phoebe tells the truth. Christie says Phoebe tells the truth. Fletcher says Christie tells the truth. Amberly says Fletcher lies. Raymond says Amberly tells the truth. Does Raymond tell the truth?"
-  },
-  {
-    "id": 233,
-    "input": "Question: Fidel tells the truth. Teressa says Fidel tells the truth. Willian says Teressa tells the truth. Conception says Willian tells the truth. Bernita says Conception lies. Does Bernita tell the truth?"
-  },
-  {
     "id": 241,
     "input": "Question: Shaunda lies. Andree says Shaunda tells the truth. Jaymie says Andree lies. Inga says Jaymie lies. Millicent says Inga tells the truth. Does Millicent tell the truth?"
   },
@@ -36,72 +24,20 @@
     "input": "Question: Fletcher lies. Tamika says Fletcher tells the truth. Ka says Tamika lies. Sima says Ka tells the truth. Ryan says Sima tells the truth. Does Ryan tell the truth?"
   },
   {
-    "id": 206,
-    "input": "Question: Vernell lies. Conception says Vernell lies. Kandi says Conception lies. Michael says Kandi tells the truth. Osvaldo says Michael tells the truth. Does Osvaldo tell the truth?"
-  },
-  {
     "id": 149,
     "input": "Question: Teressa tells the truth. Lorine says Teressa lies. Antwan says Lorine tells the truth. Fidel says Antwan tells the truth. Phoebe says Fidel lies. Does Phoebe tell the truth?"
-  },
-  {
-    "id": 8,
-    "input": "Question: Fletcher tells the truth. Conception says Fletcher tells the truth. Bernita says Conception tells the truth. Jamey says Bernita tells the truth. Teressa says Jamey lies. Does Teressa tell the truth?"
   },
   {
     "id": 171,
     "input": "Question: Shenna lies. Crista says Shenna lies. Andree says Crista tells the truth. Sherrie says Andree lies. Ka says Sherrie lies. Does Ka tell the truth?"
   },
   {
-    "id": 177,
-    "input": "Question: Millicent lies. Lorine says Millicent lies. Rashida says Lorine lies. Sima says Rashida lies. Phoebe says Sima tells the truth. Does Phoebe tell the truth?"
-  },
-  {
-    "id": 21,
-    "input": "Question: Ryan tells the truth. Sal says Ryan tells the truth. Leda says Sal tells the truth. Rashida says Leda tells the truth. Alejandro says Rashida tells the truth. Does Alejandro tell the truth?"
-  },
-  {
     "id": 25,
     "input": "Question: Amberly tells the truth. Jamey says Amberly tells the truth. Shalonda says Jamey lies. Antwan says Shalonda tells the truth. Alejandro says Antwan lies. Does Alejandro tell the truth?"
   },
   {
-    "id": 196,
-    "input": "Question: Sal tells the truth. Alejandro says Sal tells the truth. Raymond says Alejandro lies. Conception says Raymond lies. Elanor says Conception lies. Does Elanor tell the truth?"
-  },
-  {
-    "id": 90,
-    "input": "Question: Jamey lies. Gwenn says Jamey tells the truth. Yoland says Gwenn tells the truth. Kandi says Yoland tells the truth. Osvaldo says Kandi tells the truth. Does Osvaldo tell the truth?"
-  },
-  {
-    "id": 60,
-    "input": "Question: Delbert tells the truth. Delfina says Delbert lies. Antwan says Delfina tells the truth. Helene says Antwan lies. Sima says Helene lies. Does Sima tell the truth?"
-  },
-  {
-    "id": 4,
-    "input": "Question: Tamika lies. Raymond says Tamika tells the truth. Willian says Raymond tells the truth. Shaunda says Willian lies. Elanor says Shaunda tells the truth. Does Elanor tell the truth?"
-  },
-  {
-    "id": 7,
-    "input": "Question: Jim lies. Crista says Jim lies. Vernell says Crista tells the truth. Bernita says Vernell tells the truth. Millicent says Bernita tells the truth. Does Millicent tell the truth?"
-  },
-  {
-    "id": 201,
-    "input": "Question: Jamey tells the truth. Michael says Jamey lies. Sherrie says Michael lies. Bernita says Sherrie lies. Amberly says Bernita tells the truth. Does Amberly tell the truth?"
-  },
-  {
     "id": 230,
     "input": "Question: Jamey lies. Sal says Jamey tells the truth. Teressa says Sal lies. Maybelle says Teressa tells the truth. Ka says Maybelle lies. Does Ka tell the truth?"
-  },
-  {
-    "id": 88,
-    "input": "Question: Helene tells the truth. Lorine says Helene lies. Raymond says Lorine tells the truth. Ka says Raymond tells the truth. Christie says Ka tells the truth. Does Christie tell the truth?"
-  },
-  {
-    "id": 165,
-    "input": "Question: Shaunda lies. Elanor says Shaunda lies. Fidel says Elanor tells the truth. Lorine says Fidel tells the truth. Raymond says Lorine lies. Does Raymond tell the truth?"
-  },
-  {
-    "id": 159,
-    "input": "Question: Elanor lies. Millicent says Elanor tells the truth. Millie says Millicent lies. Michaela says Millie tells the truth. Kandi says Michaela lies. Does Kandi tell the truth?"
   },
   {
     "id": 123,
@@ -112,20 +48,8 @@
     "input": "Question: Delfina tells the truth. Fidel says Delfina tells the truth. Helene says Fidel lies. Crista says Helene lies. Ka says Crista lies. Does Ka tell the truth?"
   },
   {
-    "id": 118,
-    "input": "Question: Vernell lies. Michael says Vernell lies. Dallas says Michael lies. Shalonda says Dallas tells the truth. Jamey says Shalonda lies. Does Jamey tell the truth?"
-  },
-  {
     "id": 38,
     "input": "Question: Maybelle lies. Jamey says Maybelle tells the truth. Phoebe says Jamey lies. Willian says Phoebe lies. Shalonda says Willian lies. Does Shalonda tell the truth?"
-  },
-  {
-    "id": 244,
-    "input": "Question: Shaunda tells the truth. Phoebe says Shaunda tells the truth. Ryan says Phoebe tells the truth. Christie says Ryan tells the truth. Vina says Christie tells the truth. Does Vina tell the truth?"
-  },
-  {
-    "id": 46,
-    "input": "Question: Millie tells the truth. Millicent says Millie tells the truth. Raymond says Millicent tells the truth. Crista says Raymond lies. Ka says Crista tells the truth. Does Ka tell the truth?"
   },
   {
     "id": 182,
@@ -136,36 +60,8 @@
     "input": "Question: Gwenn lies. Maybelle says Gwenn tells the truth. Raymond says Maybelle tells the truth. Jamey says Raymond tells the truth. Andree says Jamey lies. Does Andree tell the truth?"
   },
   {
-    "id": 3,
-    "input": "Question: Christie tells the truth. Ka says Christie tells the truth. Delbert says Ka lies. Leda says Delbert tells the truth. Lorine says Leda tells the truth. Does Lorine tell the truth?"
-  },
-  {
     "id": 128,
     "input": "Question: Helene tells the truth. Teressa says Helene tells the truth. Jamey says Teressa lies. Alexis says Jamey lies. Osvaldo says Alexis tells the truth. Does Osvaldo tell the truth?"
-  },
-  {
-    "id": 124,
-    "input": "Question: Willian tells the truth. Phoebe says Willian lies. Alejandro says Phoebe lies. Lorine says Alejandro tells the truth. Christie says Lorine tells the truth. Does Christie tell the truth?"
-  },
-  {
-    "id": 63,
-    "input": "Question: Jerry tells the truth. Elanor says Jerry tells the truth. Gwenn says Elanor tells the truth. Kandi says Gwenn tells the truth. Dallas says Kandi tells the truth. Does Dallas tell the truth?"
-  },
-  {
-    "id": 16,
-    "input": "Question: Ka lies. Christie says Ka tells the truth. Jerry says Christie lies. Crista says Jerry lies. Yoland says Crista tells the truth. Does Yoland tell the truth?"
-  },
-  {
-    "id": 170,
-    "input": "Question: Alejandro lies. Bernita says Alejandro lies. Andree says Bernita tells the truth. Sima says Andree tells the truth. Inga says Sima tells the truth. Does Inga tell the truth?"
-  },
-  {
-    "id": 138,
-    "input": "Question: Helene tells the truth. Raymond says Helene lies. Andree says Raymond tells the truth. Michael says Andree tells the truth. Amberly says Michael tells the truth. Does Amberly tell the truth?"
-  },
-  {
-    "id": 119,
-    "input": "Question: Jim tells the truth. Ryan says Jim tells the truth. Millicent says Ryan tells the truth. Audrie says Millicent tells the truth. Elanor says Audrie tells the truth. Does Elanor tell the truth?"
   },
   {
     "id": 17,
@@ -200,32 +96,8 @@
     "input": "Question: Phoebe tells the truth. Jamey says Phoebe lies. Audrie says Jamey tells the truth. Michaela says Audrie lies. Vina says Michaela lies. Does Vina tell the truth?"
   },
   {
-    "id": 142,
-    "input": "Question: Millie lies. Jaymie says Millie tells the truth. Jamey says Jaymie tells the truth. Sal says Jamey lies. Christie says Sal lies. Does Christie tell the truth?"
-  },
-  {
     "id": 211,
     "input": "Question: Fletcher tells the truth. Willian says Fletcher tells the truth. Jamey says Willian lies. Leda says Jamey lies. Jaymie says Leda tells the truth. Does Jaymie tell the truth?"
-  },
-  {
-    "id": 225,
-    "input": "Question: Sherrie lies. Elanor says Sherrie tells the truth. Michael says Elanor tells the truth. Sima says Michael tells the truth. Shaunda says Sima lies. Does Shaunda tell the truth?"
-  },
-  {
-    "id": 77,
-    "input": "Question: Ryan tells the truth. Helene says Ryan tells the truth. Kandi says Helene tells the truth. Inga says Kandi tells the truth. Delbert says Inga lies. Does Delbert tell the truth?"
-  },
-  {
-    "id": 223,
-    "input": "Question: Antwan tells the truth. Elanor says Antwan tells the truth. Bernita says Elanor tells the truth. Osvaldo says Bernita lies. Christie says Osvaldo tells the truth. Does Christie tell the truth?"
-  },
-  {
-    "id": 232,
-    "input": "Question: Alexis tells the truth. Elanor says Alexis tells the truth. Sherrie says Elanor lies. Audrie says Sherrie tells the truth. Inga says Audrie tells the truth. Does Inga tell the truth?"
-  },
-  {
-    "id": 68,
-    "input": "Question: Fidel lies. Michael says Fidel lies. Fletcher says Michael lies. Inga says Fletcher tells the truth. Andree says Inga lies. Does Andree tell the truth?"
   },
   {
     "id": 212,
@@ -248,24 +120,12 @@
     "input": "Question: Osvaldo lies. Gwenn says Osvaldo lies. Michael says Gwenn lies. Elanor says Michael lies. Sal says Elanor tells the truth. Does Sal tell the truth?"
   },
   {
-    "id": 210,
-    "input": "Question: Andree tells the truth. Christie says Andree tells the truth. Fidel says Christie lies. Antwan says Fidel tells the truth. Alejandro says Antwan lies. Does Alejandro tell the truth?"
-  },
-  {
     "id": 227,
     "input": "Question: Helene lies. Delfina says Helene lies. Christie says Delfina tells the truth. Jerry says Christie lies. Tamika says Jerry tells the truth. Does Tamika tell the truth?"
   },
   {
-    "id": 130,
-    "input": "Question: Lorine lies. Osvaldo says Lorine lies. Alejandro says Osvaldo lies. Gwenn says Alejandro tells the truth. Dallas says Gwenn lies. Does Dallas tell the truth?"
-  },
-  {
     "id": 18,
     "input": "Question: Shalonda tells the truth. Alexis says Shalonda tells the truth. Christie says Alexis lies. Inga says Christie tells the truth. Crista says Inga tells the truth. Does Crista tell the truth?"
-  },
-  {
-    "id": 245,
-    "input": "Question: Alexis tells the truth. Amberly says Alexis tells the truth. Andree says Amberly tells the truth. Vina says Andree tells the truth. Helene says Vina tells the truth. Does Helene tell the truth?"
   },
   {
     "id": 85,
@@ -288,18 +148,6 @@
     "input": "Question: Sima tells the truth. Teressa says Sima tells the truth. Vina says Teressa lies. Crista says Vina lies. Phoebe says Crista tells the truth. Does Phoebe tell the truth?"
   },
   {
-    "id": 42,
-    "input": "Question: Jaymie tells the truth. Millicent says Jaymie lies. Millie says Millicent tells the truth. Vina says Millie lies. Leda says Vina tells the truth. Does Leda tell the truth?"
-  },
-  {
-    "id": 13,
-    "input": "Question: Inga tells the truth. Shenna says Inga lies. Rashida says Shenna tells the truth. Ka says Rashida tells the truth. Shalonda says Ka tells the truth. Does Shalonda tell the truth?"
-  },
-  {
-    "id": 19,
-    "input": "Question: Fidel lies. Sal says Fidel tells the truth. Osvaldo says Sal lies. Alexis says Osvaldo lies. Millie says Alexis tells the truth. Does Millie tell the truth?"
-  },
-  {
     "id": 150,
     "input": "Question: Elanor tells the truth. Crista says Elanor lies. Vernell says Crista lies. Shalonda says Vernell lies. Teressa says Shalonda lies. Does Teressa tell the truth?"
   },
@@ -312,20 +160,8 @@
     "input": "Question: Fidel tells the truth. Kandi says Fidel lies. Christie says Kandi tells the truth. Leda says Christie lies. Sima says Leda lies. Does Sima tell the truth?"
   },
   {
-    "id": 175,
-    "input": "Question: Sherrie lies. Gwenn says Sherrie lies. Sima says Gwenn lies. Tamika says Sima tells the truth. Millicent says Tamika tells the truth. Does Millicent tell the truth?"
-  },
-  {
     "id": 248,
     "input": "Question: Fletcher tells the truth. Alexis says Fletcher lies. Jerry says Alexis lies. Elanor says Jerry tells the truth. Jim says Elanor lies. Does Jim tell the truth?"
-  },
-  {
-    "id": 55,
-    "input": "Question: Kandi tells the truth. Alejandro says Kandi tells the truth. Millicent says Alejandro lies. Shalonda says Millicent lies. Conception says Shalonda lies. Does Conception tell the truth?"
-  },
-  {
-    "id": 181,
-    "input": "Question: Millicent tells the truth. Ka says Millicent tells the truth. Conception says Ka lies. Sal says Conception lies. Tamika says Sal lies. Does Tamika tell the truth?"
   },
   {
     "id": 6,
@@ -334,18 +170,6 @@
   {
     "id": 226,
     "input": "Question: Tamika lies. Conception says Tamika tells the truth. Kristian says Conception lies. Alejandro says Kristian tells the truth. Shaunda says Alejandro lies. Does Shaunda tell the truth?"
-  },
-  {
-    "id": 28,
-    "input": "Question: Ryan lies. Kristian says Ryan lies. Teressa says Kristian tells the truth. Amberly says Teressa tells the truth. Jamey says Amberly tells the truth. Does Jamey tell the truth?"
-  },
-  {
-    "id": 188,
-    "input": "Question: Rashida tells the truth. Jim says Rashida lies. Tamika says Jim tells the truth. Lorine says Tamika tells the truth. Vina says Lorine tells the truth. Does Vina tell the truth?"
-  },
-  {
-    "id": 179,
-    "input": "Question: Shaunda tells the truth. Conception says Shaunda lies. Shenna says Conception lies. Delbert says Shenna lies. Jerry says Delbert tells the truth. Does Jerry tell the truth?"
   },
   {
     "id": 78,
@@ -360,43 +184,219 @@
     "input": "Question: Jerry lies. Millicent says Jerry tells the truth. Sal says Millicent tells the truth. Amberly says Sal tells the truth. Shenna says Amberly lies. Does Shenna tell the truth?"
   },
   {
-    "id": 106,
-    "input": "Question: Elanor tells the truth. Leda says Elanor lies. Osvaldo says Leda tells the truth. Jim says Osvaldo lies. Gwenn says Jim lies. Does Gwenn tell the truth?"
-  },
-  {
     "id": 70,
     "input": "Question: Kandi lies. Phoebe says Kandi tells the truth. Yoland says Phoebe tells the truth. Fletcher says Yoland lies. Lorine says Fletcher tells the truth. Does Lorine tell the truth?"
-  },
-  {
-    "id": 160,
-    "input": "Question: Jerry tells the truth. Yoland says Jerry lies. Tamika says Yoland tells the truth. Alexis says Tamika tells the truth. Ryan says Alexis tells the truth. Does Ryan tell the truth?"
-  },
-  {
-    "id": 45,
-    "input": "Question: Sima tells the truth. Yoland says Sima lies. Amberly says Yoland tells the truth. Inga says Amberly lies. Alexis says Inga tells the truth. Does Alexis tell the truth?"
   },
   {
     "id": 200,
     "input": "Question: Willian lies. Raymond says Willian tells the truth. Rashida says Raymond lies. Gwenn says Rashida lies. Ka says Gwenn lies. Does Ka tell the truth?"
   },
   {
-    "id": 39,
-    "input": "Question: Jamey lies. Vernell says Jamey tells the truth. Millicent says Vernell lies. Rashida says Millicent tells the truth. Vina says Rashida tells the truth. Does Vina tell the truth?"
-  },
-  {
     "id": 76,
     "input": "Question: Conception tells the truth. Teressa says Conception lies. Sal says Teressa tells the truth. Fidel says Sal tells the truth. Shenna says Fidel lies. Does Shenna tell the truth?"
   },
   {
-    "id": 154,
-    "input": "Question: Sherrie tells the truth. Kandi says Sherrie tells the truth. Conception says Kandi tells the truth. Michael says Conception tells the truth. Christie says Michael tells the truth. Does Christie tell the truth?"
-  },
-  {
-    "id": 221,
-    "input": "Question: Antwan tells the truth. Audrie says Antwan tells the truth. Inga says Audrie lies. Shenna says Inga tells the truth. Christie says Shenna lies. Does Christie tell the truth?"
-  },
-  {
     "id": 222,
     "input": "Question: Teressa lies. Michael says Teressa tells the truth. Fidel says Michael tells the truth. Leda says Fidel lies. Lorine says Leda lies. Does Lorine tell the truth?"
+  },
+  {
+    "id": "logical_deduction_five_objects/107",
+    "input": "The following paragraphs each describe a set of five objects arranged in a fixed order. The statements are logically consistent within each paragraph. In an antique car show, there are five vehicles: a minivan, a hatchback, a bus, a convertible, and a motorcyle. The hatchback is newer than the convertible. The bus is newer than the hatchback. The bus is older than the motorcyle. The minivan is the newest.\nOptions:\n(A) The minivan is the second-oldest\n(B) The hatchback is the second-oldest\n(C) The bus is the second-oldest\n(D) The convertible is the second-oldest\n(E) The motorcyle is the second-oldest"
+  },
+  {
+    "id": "logical_deduction_five_objects/229",
+    "input": "The following paragraphs each describe a set of five objects arranged in a fixed order. The statements are logically consistent within each paragraph. A fruit stand sells five fruits: apples, mangoes, oranges, plums, and pears. The oranges are more expensive than the mangoes. The plums are the cheapest. The apples are less expensive than the mangoes. The pears are more expensive than the oranges.\nOptions:\n(A) The apples are the most expensive\n(B) The mangoes are the most expensive\n(C) The oranges are the most expensive\n(D) The plums are the most expensive\n(E) The pears are the most expensive"
+  },
+  {
+    "id": "logical_deduction_five_objects/76",
+    "input": "The following paragraphs each describe a set of five objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are five birds: an owl, a robin, a blue jay, a hawk, and a hummingbird. The owl is the second from the right. The robin is the second from the left. The robin is to the right of the blue jay. The hummingbird is to the right of the hawk.\nOptions:\n(A) The owl is the third from the left\n(B) The robin is the third from the left\n(C) The blue jay is the third from the left\n(D) The hawk is the third from the left\n(E) The hummingbird is the third from the left"
+  },
+  {
+    "id": "logical_deduction_five_objects/143",
+    "input": "The following paragraphs each describe a set of five objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are five birds: an owl, a crow, a raven, a robin, and a cardinal. The raven is to the right of the owl. The raven is the second from the left. The robin is to the left of the crow. The robin is the second from the right.\nOptions:\n(A) The owl is the rightmost\n(B) The crow is the rightmost\n(C) The raven is the rightmost\n(D) The robin is the rightmost\n(E) The cardinal is the rightmost"
+  },
+  {
+    "id": "logical_deduction_five_objects/87",
+    "input": "The following paragraphs each describe a set of five objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are five books: a blue book, a red book, a purple book, a gray book, and a white book. The white book is to the right of the gray book. The blue book is the leftmost. The red book is to the left of the gray book. The red book is the third from the left.\nOptions:\n(A) The blue book is the rightmost\n(B) The red book is the rightmost\n(C) The purple book is the rightmost\n(D) The gray book is the rightmost\n(E) The white book is the rightmost"
+  },
+  {
+    "id": "logical_deduction_five_objects/180",
+    "input": "The following paragraphs each describe a set of five objects arranged in a fixed order. The statements are logically consistent within each paragraph. In a golf tournament, there were five golfers: Rob, Amy, Eve, Mya, and Ana. Mya finished below Rob. Ana finished below Eve. Amy finished second. Eve finished below Mya.\nOptions:\n(A) Rob finished third\n(B) Amy finished third\n(C) Eve finished third\n(D) Mya finished third\n(E) Ana finished third"
+  },
+  {
+    "id": "logical_deduction_five_objects/221",
+    "input": "The following paragraphs each describe a set of five objects arranged in a fixed order. The statements are logically consistent within each paragraph. A fruit stand sells five fruits: oranges, apples, peaches, cantaloupes, and loquats. The loquats are less expensive than the cantaloupes. The cantaloupes are less expensive than the apples. The oranges are the most expensive. The apples are the third-most expensive.\nOptions:\n(A) The oranges are the cheapest\n(B) The apples are the cheapest\n(C) The peaches are the cheapest\n(D) The cantaloupes are the cheapest\n(E) The loquats are the cheapest"
+  },
+  {
+    "id": "logical_deduction_seven_objects/0",
+    "input": "The following paragraphs each describe a set of seven objects arranged in a fixed order. The statements are logically consistent within each paragraph. In a golf tournament, there were seven golfers: Ana, Eve, Ada, Dan, Rob, Amy, and Joe. Dan finished third. Ana finished above Ada. Amy finished last. Dan finished below Rob. Eve finished below Ada. Rob finished below Joe.\nOptions:\n(A) Ana finished third\n(B) Eve finished third\n(C) Ada finished third\n(D) Dan finished third\n(E) Rob finished third\n(F) Amy finished third\n(G) Joe finished third"
+  },
+  {
+    "id": "logical_deduction_seven_objects/196",
+    "input": "The following paragraphs each describe a set of seven objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are seven birds: a hawk, a raven, a hummingbird, a falcon, an owl, a quail, and a cardinal. The quail is to the left of the hummingbird. The raven is to the right of the hummingbird. The cardinal is the second from the left. The owl is to the left of the cardinal. The raven is the third from the right. The falcon is the rightmost.\nOptions:\n(A) The hawk is the rightmost\n(B) The raven is the rightmost\n(C) The hummingbird is the rightmost\n(D) The falcon is the rightmost\n(E) The owl is the rightmost\n(F) The quail is the rightmost\n(G) The cardinal is the rightmost"
+  },
+  {
+    "id": "logical_deduction_seven_objects/242",
+    "input": "The following paragraphs each describe a set of seven objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a shelf, there are seven books: an orange book, a red book, a green book, a white book, a purple book, a brown book, and a yellow book. The green book is to the left of the purple book. The white book is to the right of the orange book. The green book is to the right of the brown book. The yellow book is to the right of the white book. The red book is to the right of the yellow book. The brown book is to the right of the red book.\nOptions:\n(A) The orange book is the third from the right\n(B) The red book is the third from the right\n(C) The green book is the third from the right\n(D) The white book is the third from the right\n(E) The purple book is the third from the right\n(F) The brown book is the third from the right\n(G) The yellow book is the third from the right"
+  },
+  {
+    "id": "logical_deduction_seven_objects/73",
+    "input": "The following paragraphs each describe a set of seven objects arranged in a fixed order. The statements are logically consistent within each paragraph. A fruit stand sells seven fruits: watermelons, oranges, mangoes, cantaloupes, kiwis, pears, and peaches. The pears are the second-cheapest. The peaches are more expensive than the cantaloupes. The peaches are less expensive than the mangoes. The cantaloupes are more expensive than the kiwis. The oranges are the fourth-most expensive. The watermelons are the second-most expensive.\nOptions:\n(A) The watermelons are the cheapest\n(B) The oranges are the cheapest\n(C) The mangoes are the cheapest\n(D) The cantaloupes are the cheapest\n(E) The kiwis are the cheapest\n(F) The pears are the cheapest\n(G) The peaches are the cheapest"
+  },
+  {
+    "id": "logical_deduction_seven_objects/222",
+    "input": "The following paragraphs each describe a set of seven objects arranged in a fixed order. The statements are logically consistent within each paragraph. In an antique car show, there are seven vehicles: a sedan, a minivan, a motorcyle, a limousine, a hatchback, a truck, and a tractor. The motorcyle is older than the tractor. The hatchback is older than the limousine. The hatchback is newer than the truck. The truck is newer than the tractor. The minivan is the second-newest. The sedan is the third-newest.\nOptions:\n(A) The sedan is the oldest\n(B) The minivan is the oldest\n(C) The motorcyle is the oldest\n(D) The limousine is the oldest\n(E) The hatchback is the oldest\n(F) The truck is the oldest\n(G) The tractor is the oldest"
+  },
+  {
+    "id": "logical_deduction_seven_objects/72",
+    "input": "The following paragraphs each describe a set of seven objects arranged in a fixed order. The statements are logically consistent within each paragraph. In an antique car show, there are seven vehicles: a limousine, a minivan, a bus, a station wagon, a tractor, a truck, and a hatchback. The truck is the oldest. The tractor is older than the minivan. The minivan is the third-newest. The limousine is the fourth-newest. The station wagon is newer than the hatchback. The bus is the second-oldest.\nOptions:\n(A) The limousine is the oldest\n(B) The minivan is the oldest\n(C) The bus is the oldest\n(D) The station wagon is the oldest\n(E) The tractor is the oldest\n(F) The truck is the oldest\n(G) The hatchback is the oldest"
+  },
+  {
+    "id": "logical_deduction_seven_objects/65",
+    "input": "The following paragraphs each describe a set of seven objects arranged in a fixed order. The statements are logically consistent within each paragraph. A fruit stand sells seven fruits: watermelons, oranges, mangoes, cantaloupes, kiwis, pears, and peaches. The pears are the second-cheapest. The peaches are more expensive than the cantaloupes. The peaches are less expensive than the mangoes. The cantaloupes are more expensive than the kiwis. The oranges are the fourth-most expensive. The watermelons are the second-most expensive.\nOptions:\n(A) The watermelons are the third-most expensive\n(B) The oranges are the third-most expensive\n(C) The mangoes are the third-most expensive\n(D) The cantaloupes are the third-most expensive\n(E) The kiwis are the third-most expensive\n(F) The pears are the third-most expensive\n(G) The peaches are the third-most expensive"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/17",
+    "input": "Alice, Bob, Claire, Dave, and Eve are friends and avid readers who occasionally trade books. At the start of the semester, they each buy one new book: Alice gets The Great Gatsby, Bob gets Frankenstein, Claire gets Moby Dick, Dave gets The Fellowship of the Ring, and Eve gets Catch-22.\nAs the semester proceeds, they start trading around the new books. First, Alice and Bob swap books. Then, Dave and Eve swap books. Then, Eve and Alice swap books. Then, Dave and Eve swap books. Finally, Claire and Dave swap books. At the end of the semester, Eve has\nOptions:\n(A) The Great Gatsby\n(B) Frankenstein\n(C) Moby Dick\n(D) The Fellowship of the Ring\n(E) Catch-22"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/142",
+    "input": "Alice, Bob, Claire, Dave, and Eve are playing a game. At the start of the game, they are each holding a ball: Alice has a orange ball, Bob has a white ball, Claire has a yellow ball, Dave has a red ball, and Eve has a brown ball.\nAs the game progresses, pairs of players trade balls. First, Eve and Dave swap balls. Then, Alice and Dave swap balls. Then, Alice and Claire swap balls. Then, Dave and Bob swap balls. Finally, Eve and Dave swap balls. At the end of the game, Bob has the\nOptions:\n(A) orange ball\n(B) white ball\n(C) yellow ball\n(D) red ball\n(E) brown ball"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/204",
+    "input": "Alice, Bob, Claire, Dave, and Eve are holding a white elephant gift exchange. At the start of the event, they are each holding a present of a different color: Alice has a purple present, Bob has a red present, Claire has a pink ball, Dave has a brown present, and Eve has a orange ball.\nAs the event progresses, pairs of people swap gifts. First, Alice and Claire swap their gifts. Then, Dave and Alice swap their gifts. Then, Bob and Claire swap their gifts. Then, Eve and Dave swap their gifts. Finally, Claire and Alice swap their gifts. At the end of the event, Alice has the\nOptions:\n(A) purple present\n(B) red present\n(C) pink ball\n(D) brown present\n(E) orange ball"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/128",
+    "input": "Alice, Bob, Claire, Dave, and Eve are holding a white elephant gift exchange. At the start of the event, they are each holding a present of a different color: Alice has a white present, Bob has a green present, Claire has a yellow present, Dave has a purple present, and Eve has a pink ball.\nAs the event progresses, pairs of people swap gifts. First, Alice and Dave swap their gifts. Then, Claire and Dave swap their gifts. Then, Dave and Eve swap their gifts. Then, Bob and Dave swap their gifts. Finally, Dave and Claire swap their gifts. At the end of the event, Alice has the\nOptions:\n(A) white present\n(B) green present\n(C) yellow present\n(D) purple present\n(E) pink ball"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/84",
+    "input": "Alice, Bob, Claire, Dave, and Eve are friends and avid readers who occasionally trade books. At the start of the semester, they each buy one new book: Alice gets Hound of the Baskervilles, Bob gets Moby Dick, Claire gets The Fellowship of the Ring, Dave gets The Odyssey, and Eve gets Frankenstein.\nAs the semester proceeds, they start trading around the new books. First, Eve and Alice swap books. Then, Bob and Eve swap books. Then, Claire and Dave swap books. Then, Alice and Eve swap books. Finally, Claire and Bob swap books. At the end of the semester, Claire has\nOptions:\n(A) Hound of the Baskervilles\n(B) Moby Dick\n(C) The Fellowship of the Ring\n(D) The Odyssey\n(E) Frankenstein"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/238",
+    "input": "Alice, Bob, Claire, Dave, and Eve are playing a game. At the start of the game, they are each holding a ball: Alice has a orange ball, Bob has a black ball, Claire has a pink ball, Dave has a white ball, and Eve has a red ball.\nAs the game progresses, pairs of players trade balls. First, Alice and Dave swap balls. Then, Bob and Claire swap balls. Then, Claire and Dave swap balls. Then, Dave and Bob swap balls. Finally, Alice and Eve swap balls. At the end of the game, Claire has the\nOptions:\n(A) orange ball\n(B) black ball\n(C) pink ball\n(D) white ball\n(E) red ball"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/117",
+    "input": "Alice, Bob, Claire, Dave, and Eve are friends and avid readers who occasionally trade books. At the start of the semester, they each buy one new book: Alice gets Lolita, Bob gets The Great Gatsby, Claire gets Frankenstein, Dave gets Hound of the Baskervilles, and Eve gets Ulysses.\nAs the semester proceeds, they start trading around the new books. First, Eve and Alice swap books. Then, Dave and Bob swap books. Then, Eve and Claire swap books. Then, Bob and Alice swap books. Finally, Claire and Dave swap books. At the end of the semester, Alice has\nOptions:\n(A) Lolita\n(B) The Great Gatsby\n(C) Frankenstein\n(D) Hound of the Baskervilles\n(E) Ulysses"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/16",
+    "input": "Alice, Bob, Claire, Dave, Eve, Fred, and Gertrude are playing a game. At the start of the game, they are each holding a ball: Alice has a green ball, Bob has a brown ball, Claire has a purple ball, Dave has a pink ball, Eve has a white ball, Fred has a red ball, and Gertrude has a orange ball.\nAs the game progresses, pairs of players trade balls. First, Eve and Dave swap balls. Then, Claire and Eve swap balls. Then, Dave and Claire swap balls. Then, Bob and Fred swap balls. Then, Fred and Dave swap balls. Then, Eve and Alice swap balls. Finally, Dave and Gertrude swap balls. At the end of the game, Alice has the\nOptions:\n(A) green ball\n(B) brown ball\n(C) purple ball\n(D) pink ball\n(E) white ball\n(F) red ball\n(G) orange ball"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/218",
+    "input": "Alice, Bob, Claire, Dave, Eve, Fred, and Gertrude are holding a white elephant gift exchange. At the start of the event, they are each holding a present of a different color: Alice has a white present, Bob has a orange ball, Claire has a black ball, Dave has a pink ball, Eve has a purple present, Fred has a green present, and Gertrude has a brown present.\nAs the event progresses, pairs of people swap gifts. First, Fred and Eve swap their gifts. Then, Bob and Dave swap their gifts. Then, Dave and Alice swap their gifts. Then, Bob and Claire swap their gifts. Then, Fred and Eve swap their gifts. Then, Dave and Claire swap their gifts. Finally, Fred and Gertrude swap their gifts. At the end of the event, Dave has the\nOptions:\n(A) white present\n(B) orange ball\n(C) black ball\n(D) pink ball\n(E) purple present\n(F) green present\n(G) brown present"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/106",
+    "input": "Alice, Bob, Claire, Dave, Eve, Fred, and Gertrude are dancers at a square dance. At the start of a song, they each have a partner: Alice is dancing with Helga, Bob is dancing with Patrick, Claire is dancing with Jamie, Dave is dancing with Karl, Eve is dancing with Ophelia, Fred is dancing with Izzi, and Gertrude is dancing with Melissa.\nThroughout the song, the dancers often trade partners. First, Gertrude and Claire switch partners. Then, Eve and Alice switch partners. Then, Fred and Bob switch partners. Then, Dave and Alice switch partners. Then, Alice and Claire switch partners. Then, Dave and Bob switch partners. Finally, Gertrude and Fred switch partners. At the end of the dance, Dave is dancing with\nOptions:\n(A) Helga\n(B) Patrick\n(C) Jamie\n(D) Karl\n(E) Ophelia\n(F) Izzi\n(G) Melissa"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/142",
+    "input": "Alice, Bob, Claire, Dave, Eve, Fred, and Gertrude are friends and avid readers who occasionally trade books. At the start of the semester, they each buy one new book: Alice gets The Odyssey, Bob gets The Great Gatsby, Claire gets Lolita, Dave gets The Pearl, Eve gets The Fellowship of the Ring, Fred gets Frankenstein, and Gertrude gets Hound of the Baskervilles.\nAs the semester proceeds, they start trading around the new books. First, Claire and Bob swap books. Then, Alice and Dave swap books. Then, Gertrude and Fred swap books. Then, Bob and Alice swap books. Then, Alice and Eve swap books. Then, Dave and Gertrude swap books. Finally, Dave and Eve swap books. At the end of the semester, Dave has\nOptions:\n(A) The Odyssey\n(B) The Great Gatsby\n(C) Lolita\n(D) The Pearl\n(E) The Fellowship of the Ring\n(F) Frankenstein\n(G) Hound of the Baskervilles"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/241",
+    "input": "Alice, Bob, Claire, Dave, Eve, Fred, and Gertrude are friends and avid readers who occasionally trade books. At the start of the semester, they each buy one new book: Alice gets The Fellowship of the Ring, Bob gets Ulysses, Claire gets Hound of the Baskervilles, Dave gets Catch-22, Eve gets The Great Gatsby, Fred gets Frankenstein, and Gertrude gets Lolita.\nAs the semester proceeds, they start trading around the new books. First, Eve and Bob swap books. Then, Dave and Gertrude swap books. Then, Bob and Dave swap books. Then, Bob and Claire swap books. Then, Fred and Claire swap books. Then, Alice and Claire swap books. Finally, Claire and Dave swap books. At the end of the semester, Alice has\nOptions:\n(A) The Fellowship of the Ring\n(B) Ulysses\n(C) Hound of the Baskervilles\n(D) Catch-22\n(E) The Great Gatsby\n(F) Frankenstein\n(G) Lolita"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/91",
+    "input": "Alice, Bob, Claire, Dave, Eve, Fred, and Gertrude are friends and avid readers who occasionally trade books. At the start of the semester, they each buy one new book: Alice gets The Pearl, Bob gets The Great Gatsby, Claire gets Lolita, Dave gets Ulysses, Eve gets Frankenstein, Fred gets Moby Dick, and Gertrude gets The Odyssey.\nAs the semester proceeds, they start trading around the new books. First, Gertrude and Fred swap books. Then, Bob and Dave swap books. Then, Eve and Alice swap books. Then, Bob and Fred swap books. Then, Dave and Eve swap books. Then, Claire and Gertrude swap books. Finally, Fred and Eve swap books. At the end of the semester, Dave has\nOptions:\n(A) The Pearl\n(B) The Great Gatsby\n(C) Lolita\n(D) Ulysses\n(E) Frankenstein\n(F) Moby Dick\n(G) The Odyssey"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/113",
+    "input": "Alice, Bob, Claire, Dave, Eve, Fred, and Gertrude are dancers at a square dance. At the start of a song, they each have a partner: Alice is dancing with Lola, Bob is dancing with Ophelia, Claire is dancing with Sam, Dave is dancing with Helga, Eve is dancing with Patrick, Fred is dancing with Jamie, and Gertrude is dancing with Rodrigo.\nThroughout the song, the dancers often trade partners. First, Fred and Bob switch partners. Then, Eve and Alice switch partners. Then, Fred and Eve switch partners. Then, Claire and Fred switch partners. Then, Gertrude and Alice switch partners. Then, Alice and Bob switch partners. Finally, Dave and Fred switch partners. At the end of the dance, Claire is dancing with\nOptions:\n(A) Lola\n(B) Ophelia\n(C) Sam\n(D) Helga\n(E) Patrick\n(F) Jamie\n(G) Rodrigo"
+  },
+  {
+    "id": "word_sorting/67",
+    "input": "Sort the following words alphabetically: List: underclassmen pegging dale bartok goat martinson whoop badinage brunswick fraternity allele dar yourselves dun anthropocentric banish starkey morphemic monomer desolater"
+  },
+  {
+    "id": "word_sorting/204",
+    "input": "Sort the following words alphabetically: List: transgressor sidewinder tacky casualty shouldn't courtier leprosy avoidance gibbon merge"
+  },
+  {
+    "id": "word_sorting/48",
+    "input": "Sort the following words alphabetically: List: keller frame hippodrome bungle yolk anheuser prompt together spidery chaperon miterwort"
+  },
+  {
+    "id": "word_sorting/118",
+    "input": "Sort the following words alphabetically: List: jocund flagellate bodyguard flotation commensal involve miff ineradicable postprocess"
+  },
+  {
+    "id": "word_sorting/87",
+    "input": "Sort the following words alphabetically: List: admixture catwalk shelve panamanian reluctant higgins suction irremediable chateaux offertory malthusian coordinate tunis pecos equine"
+  },
+  {
+    "id": "word_sorting/2",
+    "input": "Sort the following words alphabetically: List: vegetate artillery harm fda doris prosody bainite incongruous monkey vivian"
+  },
+  {
+    "id": "word_sorting/13",
+    "input": "Sort the following words alphabetically: List: gentle boletus galveston aniline eddy fontainebleau wile scandalous skat sportsmen"
+  },
+  {
+    "id": "dyck_languages/194",
+    "input": "Complete the rest of the sequence, making sure that the parentheses are closed properly. Input: [ < [ [ ( ) ( ( { < { < { { } } > } > } ) ) ] ] > ( ) { ( ) }"
+  },
+  {
+    "id": "dyck_languages/106",
+    "input": "Complete the rest of the sequence, making sure that the parentheses are closed properly. Input: [ ( [ ( [ < ( ) > [ < { } { [ ] } [ ] [ ] > { ( < { < > } > ) } ] ] ) ] )"
+  },
+  {
+    "id": "dyck_languages/22",
+    "input": "Complete the rest of the sequence, making sure that the parentheses are closed properly. Input: { ( < > ) } ( ( [ ] ) < [ ( [ [ ] ] [ { } ] { } [ < { [ ] } > ] ( ) ) ]"
+  },
+  {
+    "id": "dyck_languages/9",
+    "input": "Complete the rest of the sequence, making sure that the parentheses are closed properly. Input: [ ] ( [ [ { < { { ( < > [ ] ) } } < > > } ] ] { }"
+  },
+  {
+    "id": "dyck_languages/153",
+    "input": "Complete the rest of the sequence, making sure that the parentheses are closed properly. Input: < [ { { [ [ [ < ( < [ ] { [ ( [ ] ) ] [ ] < > } > ) > ] ( [ ] ) ] ] } }"
+  },
+  {
+    "id": "dyck_languages/78",
+    "input": "Complete the rest of the sequence, making sure that the parentheses are closed properly. Input: < [ { { [ { [ { ( ( ) ) } ] } ( < < ( < > ) > { } [ [ [ ( < { } > ) ] ] ] { } > ) ( { } ) { } ] }"
+  },
+  {
+    "id": "dyck_languages/199",
+    "input": "Complete the rest of the sequence, making sure that the parentheses are closed properly. Input: ( [ [ [ ( { ( ( < [ { < > } ] > { { [ ] } } ) ) } ( [ [ < > ] ] ) ) ] ] ] ) ( < > < [ ( ) ] > ("
+  },
+  {
+    "id": "object_counting/206",
+    "input": "I have a yam, a stalk of celery, a potato, a cabbage, two cauliflowers, an onion, a lettuce head, a head of broccoli, a carrot, and a garlic. How many vegetables do I have?"
+  },
+  {
+    "id": "object_counting/216",
+    "input": "I have a fridge, a bed, a toaster, a car, a microwave, a chair, a lamp, a table, a couch, and two stoves. How many objects do I have?"
+  },
+  {
+    "id": "object_counting/175",
+    "input": "I have a potato, a carrot, two onions, a cauliflower, a plum, a lettuce head, five stalks of celery, and a yam. How many vegetables do I have?"
+  },
+  {
+    "id": "object_counting/10",
+    "input": "I have a chair, a stove, a table, two lamps, a bed, a couch, a toaster, a microwave, and a car. How many objects do I have?"
+  },
+  {
+    "id": "object_counting/46",
+    "input": "I have a trumpet, four trombones, an accordion, a clarinet, a violin, and a drum. How many musical instruments do I have?"
+  },
+  {
+    "id": "object_counting/62",
+    "input": "I have a nectarine, two toasters, an orange, four peaches, an apple, a strawberry, and a plum. How many fruits do I have?"
+  },
+  {
+    "id": "object_counting/82",
+    "input": "I have a lettuce head, a cauliflower, a yam, two cabbages, four heads of broccoli, a potato, a garlic, a carrot, a stalk of celery, and an onion. How many vegetables do I have?"
+  },
+  {
+    "id": "logical_deduction_five_objects/0",
+    "input": "The following paragraphs each describe a set of five objects arranged in a fixed order. The statements are logically consistent within each paragraph. On a branch, there are five birds: a quail, an owl, a raven, a falcon, and a robin. The owl is the leftmost. The robin is to the left of the raven. The quail is the rightmost. The raven is the third from the left.\nOptions:\n(A) The quail is the rightmost\n(B) The owl is the rightmost\n(C) The raven is the rightmost\n(D) The falcon is the rightmost\n(E) The robin is the rightmost"
   }
 ]

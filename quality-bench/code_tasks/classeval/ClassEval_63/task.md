@@ -1,7 +1,5 @@
 # ClassEval_63 — NLPDataProcessor2
 
-"""
-    The class processes NLP data by extracting words from a list of strings, calculating the frequency of each word, and returning the top 5 most frequent words.
-    """
+Complete the class `NLPDataProcessor2` in `solution.py` using only the method signatures and names. Hidden unit tests run after submission.
 
-Complete the class in `solution.py` (method signatures and contract docstrings are in the skeleton). Hidden unit tests run after submission.
+

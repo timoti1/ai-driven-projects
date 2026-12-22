@@ -417,6 +417,26 @@ class JobManager:
     def get(self, job_id):
         return self.jobs.get(job_id)
 
+    def reorder_steps(self, order_ids):
+        """Reorder pending steps of the active run job to match queue order."""
+        job = self.active_job()
+        if job is None or job.kind != "run" or not order_ids:
+            return False
+        idx = max(0, min(job.step_index, len(job.steps)))
+        pending = job.steps[idx:]
+        by_id = {s.get("item_id"): s for s in pending if s.get("item_id")}
+        new_pending = []
+        used = set()
+        for item_id in order_ids:
+            if item_id in by_id and item_id not in used:
+                new_pending.append(by_id[item_id])
+                used.add(item_id)
+        for step in pending:
+            if step.get("item_id") not in used:
+                new_pending.append(step)
+        job.steps[:] = job.steps[:idx] + new_pending
+        return True
+
     def cancel(self, job_id):
         job = self.jobs.get(job_id)
         if not job or job.status not in ("queued", "running"):

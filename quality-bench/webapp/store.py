@@ -28,6 +28,10 @@ BENCHES = [
     ("math", "MATH", "MATH"),
     ("winogrande", "WinoGrande", "Wino"),
     ("bbh", "BBH", "BBH"),
+    ("mmlu_pro", "MMLU-Pro", "MMLU-P"),
+    ("supergpqa", "SuperGPQA", "SGPQA"),
+    ("gpqa", "GPQA", "GPQA"),
+    ("aime", "AIME", "AIME"),
     ("humaneval", "HumanEval", "HumEv"),
     ("terminal", "Terminal", "Term"),
     ("terminal_hard", "Terminal-hard", "TermH"),
@@ -37,7 +41,7 @@ BENCHES = [
 BENCH_KEYS = [b[0] for b in BENCHES]
 BENCH_LABEL = {b[0]: b[1] for b in BENCHES}
 BENCH_SHORT = {b[0]: b[2] for b in BENCHES}
-TEXT_BENCHES = {"mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh"}
+TEXT_BENCHES = {"mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh", "mmlu_pro", "supergpqa", "gpqa", "aime"}
 AGENT_BENCHES = {"terminal", "terminal_hard"}
 CODE_BENCHES = {"classeval", "polyglot"}
 
@@ -139,6 +143,37 @@ def known_runs():
 
 
 # ---------- per-run progress ------------------------------------------------
+def _answers_by_id(answers, ids=None):
+    raw = {str(k): v for k, v in (answers or {}).items()}
+    if ids is None:
+        out = dict(raw)
+        for k, v in raw.items():
+            if "_" in k:
+                out.setdefault(k.rsplit("_", 1)[-1], v)
+        return out
+    ids = [str(x) for x in ids]
+    idset = set(ids)
+    out = {k: v for k, v in raw.items() if k in idset}
+    by_suffix = {}
+    for tid in ids:
+        tail = tid.rsplit("/", 1)[-1] if "/" in tid else tid.rsplit("_", 1)[-1]
+        by_suffix.setdefault(tail, []).append(tid)
+    for k, v in raw.items():
+        if k in out:
+            continue
+        cands = []
+        if "/" in k:
+            cands.append(k.rsplit("/", 1)[-1])
+        if "_" in k:
+            cands.append(k.rsplit("_", 1)[-1])
+        for c in cands:
+            matches = by_suffix.get(c, [])
+            if len(matches) == 1 and matches[0] not in out:
+                out[matches[0]] = v
+                break
+    return out
+
+
 def answered_counts(run_name, run_dir=None):
     """Answered question count per bench, exactly as run.sh counts them."""
     run_dir = run_dir or os.path.join(RUNS, run_name)
@@ -147,7 +182,8 @@ def answered_counts(run_name, run_dir=None):
     answers = _json(answers_path) if os.path.exists(answers_path) else {}
     for key, _, _ in BENCHES:
         if key in TEXT_BENCHES:
-            counts[key] = len(answers.get(key, {}) or {})
+            qids = [q["id"] for q in _load_bench_file("questions", key)]
+            counts[key] = len(_answers_by_id(answers.get(key, {}) or {}, qids))
         elif key in CODE_BENCHES:
             questions = _load_bench_file("questions", key)
             count = 0
@@ -580,7 +616,8 @@ def question_rows(run_name, bench, limit=500, offset=0, only_missing=False):
     else:
         answers = _json(os.path.join(run_dir, "answers.json")) \
             if os.path.exists(os.path.join(run_dir, "answers.json")) else {}
-        answers = (answers.get(bench, {}) or {})
+        answers = _answers_by_id(answers.get(bench, {}) or {},
+                                 [q["id"] for q in questions])
         for item in questions:
             qid = str(item["id"])
             expected = truth.get(qid, {})
@@ -627,7 +664,7 @@ def _equal(bench=None, agent=False, mine="", expected="", accept=None, question=
         return False
     if bench == "math":
         return scorer.math_equal_answer(mine, vals, question)
-    if bench in ("gsm8k",):
+    if bench in ("gsm8k", "aime"):
         for exp in vals:
             a, g = scorer.to_number(mine), scorer.to_number(exp)
             if a is not None and g is not None and abs(a - g) < 1e-6:
@@ -635,6 +672,8 @@ def _equal(bench=None, agent=False, mine="", expected="", accept=None, question=
             if scorer.norm_str(mine) == scorer.norm_str(exp):
                 return True
         return False
+    if bench == "bbh":
+        return any(scorer._norm_bbh(mine) == scorer._norm_bbh(exp) for exp in vals)
     return any(scorer.norm_str(mine) == scorer.norm_str(exp) for exp in vals)
 
 
@@ -668,8 +707,8 @@ def compare_rows():
 
 
 SCORE_BENCHES = ["MMLU", "GSM8K", "ARC-Chall", "HellaSwag", "MATH",
-                 "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard",
-                 "ClassEval", "Polyglot"]
+                 "WinoGrande", "BBH", "MMLU-Pro", "SuperGPQA", "GPQA", "AIME",
+                 "HumanEval", "Terminal", "TermHard", "ClassEval", "Polyglot"]
 SCORE_LABEL = compare.SHORT  # short labels used by compare.py / report.py
 
 
@@ -751,8 +790,10 @@ def resolve_key(api_key_env, api_key, env=None):
 SCORE_KEY_TO_BENCH = {
     "MMLU": "mmlu", "GSM8K": "gsm8k", "ARC-Chall": "arc",
     "HellaSwag": "hellaswag", "MATH": "math", "WinoGrande": "winogrande",
-    "BBH": "bbh", "HumanEval": "humaneval", "Terminal": "terminal",
-    "TermHard": "terminal_hard", "ClassEval": "classeval", "Polyglot": "polyglot",
+    "BBH": "bbh", "MMLU-Pro": "mmlu_pro", "SuperGPQA": "supergpqa",
+    "GPQA": "gpqa", "AIME": "aime", "HumanEval": "humaneval",
+    "Terminal": "terminal", "TermHard": "terminal_hard",
+    "ClassEval": "classeval", "Polyglot": "polyglot",
 }
 BENCH_TO_SCORE_KEY = {v: k for k, v in SCORE_KEY_TO_BENCH.items()}
 
@@ -817,7 +858,8 @@ def _walk_answers(run_name):
                 points.append([answered_total, round(
                     100.0 * correct_total / graded_answered, 2)])
         else:
-            bench_answers = answers.get(key, {}) or {}
+            bench_answers = _answers_by_id(answers.get(key, {}) or {},
+                                           [q["id"] for q in questions])
             for item in questions:
                 qid = str(item["id"])
                 mine = bench_answers.get(qid, bench_answers.get(item["id"]))

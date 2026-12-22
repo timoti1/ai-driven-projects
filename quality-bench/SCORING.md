@@ -194,7 +194,9 @@ purge the incomparable old runs, then re-run the whole set with one seed, e.g.
 |---|---|
 | MMLU, HellaSwag, ARC, WinoGrande | `norm_str(answer) == norm_str(truth)` — string compare after normalization |
 | GSM8K, MATH | `to_number(answer) ≈ to_number(truth)` within 1e-6; understands fractions "a/b", `\frac{a}{b}`, `\pi`, `\sqrt{}` |
-| BBH | `norm_str(answer) == norm_str(truth)` ("yes"/"no" case-insensitive) |
+| BBH | normalized answers (`(D)`=`D`, commas/spaces in word sorting) |
+| MMLU-Pro, SuperGPQA, GPQA | `norm_str(answer) == norm_str(truth)` (option letters A-J / A-D) |
+| AIME | numeric equivalence (`score_numeric`) |
 | HumanEval | unit tests (see below) |
 | Terminal, TermHard | reads `runs/<RUN_NAME>/terminal[_hard]/<task>.txt`, compares with truth (numbers 1e-6, strings normalized) |
 | ClassEval (86) | reads `runs/<RUN_NAME>/classeval/tasks/<id>/solution.py`; hidden unittest from truth runs host-side; task counts answered/ correct only with `.done` |
@@ -203,7 +205,7 @@ purge the incomparable old runs, then re-run the whole set with one seed, e.g.
 ### Answer format per benchmark (what the model writes into answers.json)
 
 `answers.json` is one JSON object: `{ "<bench>": { "<question_id>": <answer> } }`.
-Bench keys: `mmlu, gsm8k, arc, hellaswag, math, winogrande, bbh`. (A stray
+Bench keys: `mmlu, gsm8k, arc, hellaswag, math, winogrande, bbh, mmlu_pro, supergpqa, gpqa, aime`. (A stray
 `humaneval` key with placeholder values is ignored — HumanEval lives in
 `solutions.py`, not in answers.json.)
 

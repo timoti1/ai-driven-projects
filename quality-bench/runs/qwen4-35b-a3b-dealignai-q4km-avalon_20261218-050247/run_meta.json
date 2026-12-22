@@ -1,9 +1,0 @@
-{
- "model": "qwen4-35b-a3b-dealignai-q4km-avalon",
- "model_file": "",
- "context_size": "131072",
- "seed": "1234",
- "endpoint": "192.168.1.104:8080",
- "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,humaneval,terminal,terminal_hard",
- "created": "2026-12-18T05:02:48"
-}

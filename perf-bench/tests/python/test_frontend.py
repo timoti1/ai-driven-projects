@@ -51,6 +51,8 @@ class FrontendContractTests(unittest.TestCase):
     def test_table_preferences_and_compare_controls_are_present(self):
         for marker in ("resetUiSettings", "DataTable", "label:",
                        "DETAIL_METRIC_COLS", "DETAIL_ROW_COLS",
+                       "DETAIL_TIME_COL", "DETAIL_MODEL_COL", "parseDetailAttrs",
+                       "detailAttrColumns", "detail_attrs",
                        "#f-l-host", "#f-ab-reps", "row form-grid"):
             self.assertIn(marker, self.js)
 

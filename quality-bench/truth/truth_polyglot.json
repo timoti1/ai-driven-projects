@@ -1,17 +1,5 @@
 [
   {
-    "id": "py_affine-cipher",
-    "task_id": "py_affine-cipher",
-    "name": "affine-cipher",
-    "language": "python",
-    "solution_files": [
-      "affine_cipher.py"
-    ],
-    "test_files": [
-      "affine_cipher_test.py"
-    ]
-  },
-  {
     "id": "py_beer-song",
     "task_id": "py_beer-song",
     "name": "beer-song",
@@ -241,18 +229,6 @@
     ]
   },
   {
-    "id": "py_proverb",
-    "task_id": "py_proverb",
-    "name": "proverb",
-    "language": "python",
-    "solution_files": [
-      "proverb.py"
-    ],
-    "test_files": [
-      "proverb_test.py"
-    ]
-  },
-  {
     "id": "py_react",
     "task_id": "py_react",
     "name": "react",
@@ -361,18 +337,6 @@
     ]
   },
   {
-    "id": "py_variable-length-quantity",
-    "task_id": "py_variable-length-quantity",
-    "name": "variable-length-quantity",
-    "language": "python",
-    "solution_files": [
-      "variable_length_quantity.py"
-    ],
-    "test_files": [
-      "variable_length_quantity_test.py"
-    ]
-  },
-  {
     "id": "py_wordy",
     "task_id": "py_wordy",
     "name": "wordy",
@@ -409,18 +373,6 @@
     ]
   },
   {
-    "id": "js_affine-cipher",
-    "task_id": "js_affine-cipher",
-    "name": "affine-cipher",
-    "language": "javascript",
-    "solution_files": [
-      "affine-cipher.js"
-    ],
-    "test_files": [
-      "affine-cipher.spec.js"
-    ]
-  },
-  {
     "id": "js_alphametics",
     "task_id": "js_alphametics",
     "name": "alphametics",
@@ -454,18 +406,6 @@
     ],
     "test_files": [
       "binary.spec.js"
-    ]
-  },
-  {
-    "id": "js_book-store",
-    "task_id": "js_book-store",
-    "name": "book-store",
-    "language": "javascript",
-    "solution_files": [
-      "book-store.js"
-    ],
-    "test_files": [
-      "book-store.spec.js"
     ]
   },
   {
@@ -673,18 +613,6 @@
     ]
   },
   {
-    "id": "js_poker",
-    "task_id": "js_poker",
-    "name": "poker",
-    "language": "javascript",
-    "solution_files": [
-      "poker.js"
-    ],
-    "test_files": [
-      "poker.spec.js"
-    ]
-  },
-  {
     "id": "js_promises",
     "task_id": "js_promises",
     "name": "promises",
@@ -817,18 +745,6 @@
     ]
   },
   {
-    "id": "js_space-age",
-    "task_id": "js_space-age",
-    "name": "space-age",
-    "language": "javascript",
-    "solution_files": [
-      "space-age.js"
-    ],
-    "test_files": [
-      "space-age.spec.js"
-    ]
-  },
-  {
     "id": "js_state-of-tic-tac-toe",
     "task_id": "js_state-of-tic-tac-toe",
     "name": "state-of-tic-tac-toe",
@@ -838,18 +754,6 @@
     ],
     "test_files": [
       "state-of-tic-tac-toe.spec.js"
-    ]
-  },
-  {
-    "id": "js_sum-of-multiples",
-    "task_id": "js_sum-of-multiples",
-    "name": "sum-of-multiples",
-    "language": "javascript",
-    "solution_files": [
-      "sum-of-multiples.js"
-    ],
-    "test_files": [
-      "sum-of-multiples.spec.js"
     ]
   },
   {
@@ -934,30 +838,6 @@
     ],
     "test_files": [
       "wordy.spec.js"
-    ]
-  },
-  {
-    "id": "js_zebra-puzzle",
-    "task_id": "js_zebra-puzzle",
-    "name": "zebra-puzzle",
-    "language": "javascript",
-    "solution_files": [
-      "zebra-puzzle.js"
-    ],
-    "test_files": [
-      "zebra-puzzle.spec.js"
-    ]
-  },
-  {
-    "id": "js_zipper",
-    "task_id": "js_zipper",
-    "name": "zipper",
-    "language": "javascript",
-    "solution_files": [
-      "zipper.js"
-    ],
-    "test_files": [
-      "zipper.spec.js"
     ]
   },
   {
@@ -1156,19 +1036,6 @@
     ]
   },
   {
-    "id": "cpp_perfect-numbers",
-    "task_id": "cpp_perfect-numbers",
-    "name": "perfect-numbers",
-    "language": "cpp",
-    "solution_files": [
-      "perfect_numbers.cpp",
-      "perfect_numbers.h"
-    ],
-    "test_files": [
-      "perfect_numbers_test.cpp"
-    ]
-  },
-  {
     "id": "cpp_phone-number",
     "task_id": "cpp_phone-number",
     "name": "phone-number",
@@ -1270,6 +1137,138 @@
     ],
     "test_files": [
       "zebra_puzzle_test.cpp"
+    ]
+  },
+  {
+    "id": "java_word-search",
+    "task_id": "java_word-search",
+    "name": "word-search",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/WordSearcher.java"
+    ],
+    "test_files": [
+      "src/test/java/WordSearcherTest.java"
+    ]
+  },
+  {
+    "id": "java_forth",
+    "task_id": "java_forth",
+    "name": "forth",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/ForthEvaluator.java"
+    ],
+    "test_files": [
+      "src/test/java/ForthEvaluatorTest.java"
+    ]
+  },
+  {
+    "id": "java_custom-set",
+    "task_id": "java_custom-set",
+    "name": "custom-set",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/CustomSet.java"
+    ],
+    "test_files": [
+      "src/test/java/CustomSetTest.java"
+    ]
+  },
+  {
+    "id": "java_rational-numbers",
+    "task_id": "java_rational-numbers",
+    "name": "rational-numbers",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/Rational.java"
+    ],
+    "test_files": [
+      "src/test/java/RationalTest.java"
+    ]
+  },
+  {
+    "id": "java_house",
+    "task_id": "java_house",
+    "name": "house",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/House.java"
+    ],
+    "test_files": [
+      "src/test/java/HouseTest.java"
+    ]
+  },
+  {
+    "id": "java_twelve-days",
+    "task_id": "java_twelve-days",
+    "name": "twelve-days",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/TwelveDays.java"
+    ],
+    "test_files": [
+      "src/test/java/TwelveDaysTest.java"
+    ]
+  },
+  {
+    "id": "java_food-chain",
+    "task_id": "java_food-chain",
+    "name": "food-chain",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/FoodChain.java"
+    ],
+    "test_files": [
+      "src/test/java/FoodChainTest.java"
+    ]
+  },
+  {
+    "id": "java_bowling",
+    "task_id": "java_bowling",
+    "name": "bowling",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/BowlingGame.java"
+    ],
+    "test_files": [
+      "src/test/java/BowlingGameTest.java"
+    ]
+  },
+  {
+    "id": "java_pov",
+    "task_id": "java_pov",
+    "name": "pov",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/Tree.java"
+    ],
+    "test_files": [
+      "src/test/java/PovTest.java"
+    ]
+  },
+  {
+    "id": "java_bank-account",
+    "task_id": "java_bank-account",
+    "name": "bank-account",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/BankAccount.java"
+    ],
+    "test_files": [
+      "src/test/java/BankAccountTest.java"
+    ]
+  },
+  {
+    "id": "java_mazy-mice",
+    "task_id": "java_mazy-mice",
+    "name": "mazy-mice",
+    "language": "java",
+    "solution_files": [
+      "src/main/java/MazeGenerator.java"
+    ],
+    "test_files": [
+      "src/test/java/MazeGeneratorTest.java"
     ]
   }
 ]

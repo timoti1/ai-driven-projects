@@ -1,8 +1,7 @@
 # quality-bench
 
 LLM quality benchmark: runs a fixed, seeded sample of well-known benchmarks
-(MMLU, GSM8K, HellaSwag, ARC, MATH, Winogrande, BBH, HumanEval, Terminal,
-TerminalHard, ClassEval, Aider Polyglot) against a local model served by LM Studio, in fresh Docker
+(MMLU, GSM8K, HellaSwag, ARC, MATH, Winogrande, BBH, MMLU-Pro, SuperGPQA, GPQA, AIME, HumanEval, Terminal, TerminalHard, ClassEval, Aider Polyglot) against a local model served by LM Studio, in fresh Docker
 containers, and scores the results deterministically.
 
 ## Clients
@@ -25,7 +24,7 @@ contract, the interface specification and the parity matrix are in
 | `truth/` | ground-truth answers per benchmark — host-only, never mounted into containers |
 | `terminal_sandboxes/` | clean terminal task sandboxes (50 tasks) |
 | `terminal_sandboxes_hard/` | clean hard terminal task sandboxes (50 tasks) |
-| `code_tasks/` | code-task starters for ClassEval (86 class-level Python tasks) and Aider Polyglot (104 Python/JS/C++ tasks) |
+| `code_tasks/` | code-task starters for ClassEval (86 class-level Python tasks) and Aider Polyglot (104 Python/JS/C++/Java tasks) |
 | `truth/code_tests/` | hidden test files for Polyglot (never mounted into the model container) |
 | `runs/` | per-run artifacts: `runs/<MODEL>_<RUN_ID>/` (answers, solutions, terminal outputs, event logs) |
 | `results/` | `results_<RUN_NAME>.json` — per-benchmark scores + time |
@@ -39,6 +38,7 @@ contract, the interface specification and the parity matrix are in
 - `prepare.py`, `download.py` — Phase 1: build the fixed question/truth samples (seed=1234)
 - `prepare_terminal.py`, `prepare_terminal_hard.py` — Phase 1: generate terminal task sandboxes
 - `prepare_classeval.py`, `prepare_polyglot.py` — Phase 1: build the ClassEval (86) and Aider Polyglot (104) code-task samples + hidden tests
+- `prepare_extra.py` — build the four harder replacement benchmarks and trim the four 200-item text benches to 100
 - `codebench.py` — host-side hidden-test graders for ClassEval and Polyglot
 - `bin/_model_params.py` — Phase 2 helper (runs on the llama-swap host): parses the
   model's launch parameters (KV cache, draft/MTP, reasoning effort/budget, sampling,

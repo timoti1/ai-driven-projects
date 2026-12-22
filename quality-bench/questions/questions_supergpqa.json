@@ -1,0 +1,1773 @@
+[
+  {
+    "id": "5dd1390559da401ca00fdfec399fd6ca",
+    "question": "Fixed mass of an ideal gas contained in a $24.63L$ sealed rigid vessel at $1$ atm is heated from $-{ 73 }^{ o }C$ to ${ 27 }^{ o }C$. Calculate change in Gibb's energy if entropy of gas is a function of temperature as $S=2+{ 10 }^{ -2 }T(J/K)$: (Use $1$ atm $L=0.1kJ$)",
+    "choices": [
+      "$$0$$",
+      "$$1281.5J$$",
+      "881.5J",
+      "831.5J",
+      "$$781.5J$$",
+      "1331.5J",
+      "$$1231.5J$$",
+      "731.5J",
+      "681.5J"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "87719b82ea0d4cd4a2ff68b107829995",
+    "question": "Charcoal samples from Stonehenge in England were burned in $\\mathrm{O_2},$ and the resultant $CO_{2}$ gas bubbled into a solution of $Ca(OH)_{2}$ (limewater), resulting in the precipitation of $CaCO_{3}$. The $CaCO_{3}$ was removed by fil- tration and dried. A 788-mg sample of the $CaCO_{3}$ had a radioactivity of $1. 5 \\times1 0^{-2}$ Bq due to carbon-14. By com- parison, living organisms undergo 15.3 disintegrations per minute per gram of carbon. Using the half-life of car- bon-14, 5715 yr, the age of the charcoal sample is().",
+    "choices": [
+      "$$\n3. 9 1 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n6. 3 8 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n4. 4 7 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n7. 2 5 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n5. 0 6 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n5. 7 0 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n1. 8 3 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n2. 4 5 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n2. 6 9 \\times1 0^{3} \\mathrm{~ y r}\n$$",
+      "$$\n4. 8 9 \\times1 0^{3} \\mathrm{~ y r}\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "12309f612834451e9be4350b43a1fbdd",
+    "question": "A smooth uniform road of mass $M$ and length $l$ has two ring each of mass $m$. The rod is given an initial spin angular velocity $\\omega_0$ such that it rotate about the vertical axis in horizontal plane passing through its $CM$. Find the velocities of rings just before they leave the rod. $(M = m)$",
+    "choices": [
+      "$$\\dfrac{\\omega_0l}{14}\\sqrt{\\dfrac{155}{2}}$$",
+      "$$\\dfrac{\\omega_0l}{14}\\sqrt{\\dfrac{135}{2}}$$",
+      "$$\\dfrac{\\omega_0l}{7}\\sqrt{\\dfrac{147}{2}}$$",
+      "$$\\dfrac{\\omega_0l}{28}\\sqrt{\\dfrac{155}{2}}$$",
+      "$$\\dfrac{\\omega_0l}{7}\\sqrt{\\dfrac{135}{2}}$$",
+      "\\(\\dfrac{\\omega_0l}{14}\\sqrt{\\dfrac{137}{2}}\\)",
+      "$$\\dfrac{\\omega_0l}{28}\\sqrt{\\dfrac{5}{2}}$$",
+      "\\(\\dfrac{\\omega_0l}{14}\\sqrt{\\dfrac{145}{2}}\\)",
+      "$$\\dfrac{\\omega_0l}{7}\\sqrt{\\dfrac{145}{2}}$$",
+      "$$\\dfrac{\\omega_0l}{14}\\sqrt{\\dfrac{147}{2}}$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "255b9e74b7e446f0963c0fddf9d58546",
+    "question": "A particle of charge $q$ and mass $m$ starts moving from the origin under the action of an electric field $E = E_oi$ and $B = B_oi$ with a velocity $V = V_oi$.The speed of the article will become $\\frac {\\sqrt 5}{2} v_o$ after a time",
+    "choices": [
+      "$$\\frac{{\\sqrt 5 - m{v_0}}}{{qE}}$$",
+      "$$\\frac{{\\sqrt 3 m{v_0}}}{{qE}}$$",
+      "$$\\frac{{m{v_0}}}{{qE}}$$",
+      "$$\\frac{{\\sqrt 7 m{v_0}}}{{2qE}}$$",
+      "$$\\frac{{\\sqrt 4 m{v_0}}}{{qE}}$$",
+      "$$\\frac{{m{v_0}}}{{2qE}}$$",
+      "$$\\frac{{\\sqrt 2 m{v_0}}}{{2qE}}$$",
+      "$$\\frac{{\\sqrt 6 m{v_0}}}{{2qE}}$$",
+      "$$\\frac{{2\\sqrt 3 m{v_0}}}{{qE}}$$",
+      "$$\\frac{{\\sqrt 2 m{v_0}}}{{qE}}$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "8cb6f2d0bf4e42f48e5d60c9495bd94f",
+    "question": "What is the nerve that passes superficially over the internal and external carotid arteries from posterior to anterior, below the angle of the jaw?",
+    "choices": [
+      "Superficial temporal artery",
+      "hypoglossal nerve",
+      "Auriculotemporal nerve",
+      "Facial branch of the mandibular nerve",
+      "Glossopharyngeal nerve",
+      "Transverse cervical nerve",
+      "Facial branch of the occipital nerve",
+      "Lateral branch of the superior laryngeal nerve",
+      "Dorsal scapular nerve",
+      "Medial branch of the superior laryngeal nerve"
+    ],
+    "discipline": "Medicine",
+    "field": "Stomatology"
+  },
+  {
+    "id": "0e9ae67466474359a2c81227ce6b89cb",
+    "question": "${ H }_{ 2 }A$ is a diprotic acid for which ${ K }_{ { a }_{ 1 } }={ 10 }^{ -7 }\\ and\\ { K }_{ { a }_{ 2 } }={ 10 }^{ -11 }$. The  solution which will have a pH closest to 9 is:",
+    "choices": [
+      "0.1 M ${ H }_{ 2 }A + 0.01 M { Na }_{ 2 }A$",
+      "0.1 M ${ H }_{ 2 }A + 0.1 M { Na }_{ 2 }A$",
+      "0.1 M NaHA + 0.001 M ${ Na }_{ 2 }A$",
+      "0.1 M ${ Na }_{ 2 }A + 0.01 M NaHA$",
+      "0.1 M ${ Na }_{ 2 }A$",
+      "0.1 M NaHA",
+      "0.1 M NaHA + 0.1 M ${ Na }_{ 2 }A$",
+      "0.01 M NaHA + 0.1 M ${ Na }_{ 2 }A$",
+      "0.1 M ${ H }_{ 2 }A$",
+      "0.1 M NaHA + 0.01 M ${ Na }_{ 2 }A$"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "1029163d824f4b9c998a455c95238b9b",
+    "question": "For $0 \\leq p \\leq 1/2$, let $X_1, X_2, \\dots$ be independent random variables such that \\[ X_i = \\begin{cases} 1 & \\mbox{with probability $p$,} \\\\ -1 & \\mbox{with probability $p$,} \\\\ 0 & \\mbox{with probability $1-2p$,} \\end{cases} \\] for all $i \\geq 1$. Given a positive integer $n$ and integers $b, a_1, \\dots, a_n$, let $P(b, a_1, \\dots, a_n)$ denote the probability that $a_1 X_1 + \\cdots + a_n X_n = b$. Find the maximum value of $p$ for which it is the case that \\[ P(0, a_1, \\dots, a_n) \\geq P(b, a_1, \\dots, a_n) \\] for all positive integers $n$ and all integers $b, a_1, \\dots, a_n$?",
+    "choices": [
+      "\\frac{1}{10}",
+      "\\frac{1}{7}",
+      "\\frac{1}{12}",
+      "\\frac{1}{3}",
+      "\\frac{1}{4}",
+      "\\frac{1}{9}",
+      "\\frac{1}{6}",
+      "\\frac{1}{11}",
+      "\\frac{1}{8}",
+      "\\frac{1}{5}"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "ba9179824d684f61982600f4d135daaa",
+    "question": "The interval of existence for the solution of the equation $\\mathbf{y}'=\\frac{y^{2}-1}{2}$ passing through the point $(\\ln 2, -3)$ is _____.",
+    "choices": [
+      "$$(-\\infty, 0)$$",
+      "$$(-\\infty, +\\infty)$$",
+      "$$(-3, 3)$$",
+      "$$( 0,+\\infty)$$",
+      "$$(-\\infty, -1)$$",
+      "$$[0, +\\infty)$$",
+      "$$[-1, 1]$$",
+      "$$(1, +\\infty)$$"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "458772312d194dbaa5a9baa4ba172fe3",
+    "question": "In an infinitely long smooth-walled tube with a radius of 2 cm, a plane wave with a frequency of 300 Hz and a power of 0.1 $\\mathbf{W}$ propagates along the axis of the tube. If there is a small hole with a radius of 0.5 cm on the tube wall, find: the reflected sound power; the transmitted sound power; and the sound power passing through the small hole.",
+    "choices": [
+      "$$ 0. 0 2 8 8 \\ {\\bf w} ;0. 0 0 8 2 \\ {\\bf w} ;0 \\ {\\bf w} $$",
+      "$$ 0. 0 5 9 8 \\ {\\bf w} ;0. 0 0 5 2 \\ {\\bf w} ;0 \\ {\\bf w} $$",
+      "$$ 0. 0 7 9 8 \\ {\\bf w} ;0. 0 0 1 2 \\ {\\bf w} ;0 \\ {\\bf w} $$",
+      "$$ 0. 0 3 9 8 \\ {\\bf w} ;0. 0 0 7 2 \\ {\\bf w} ;0 \\ {\\bf w} $$",
+      "$$ 0. 0 1 9 8 \\ {\\bf w} ;0. 0 0 9 2 \\ {\\bf w} ;0 \\ {\\bf w} $$",
+      "$$ 0. 0 6 9 8 \\ {\\bf w} ;0. 0 0 4 2 \\ {\\bf w} ;0 \\ {\\bf w} $$",
+      "$$ 0. 0 4 7 8 \\ {\\bf w} ;0. 0 0 6 2 \\ {\\bf w} ;0 \\ {\\bf w} $$",
+      "$$ 0. 0 0 5 8 \\ {\\bf w} ;0. 0 0 1 0 \\ {\\bf w} ;0 \\ {\\bf w} $$",
+      "$$\n0. 0 9 7 8 \\ {\\bf w} ;0. 0 0 2 2 \\ {\\bf w} ;0 \\ {\\bf w}\n$$",
+      "$$ 0. 0 8 7 8 \\ {\\bf w} ;0. 0 0 3 2 \\ {\\bf w} ;0 \\ {\\bf w} $$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "479826d1a36a4f578f6d4008771e2c40",
+    "question": "Bob Wilson borrowed $20,000 from Ted Lamar to open a hardware store. Ted's only interest in the business was the repayment of his 5-year unsecured loan. Bob was so grateful for the loan that he named his business \"Wilson and Lamar Hardware\" and purchased signs and advertising displaying this name. He also listed Bob Wilson and Ted Lamar as \"partners\" on his stationery. When Ted found out, he was flattered to the point that he voluntarily reduced Bob's interest rate from 9 percent to 8 percent per annum. A few weeks later, Pete Smith, who had assumed that both Wilson and Lamar were operating the hardware store and was not familiar with the true situation, sold goods to Wilson and Lamar Hardware. Pete Smith has been unable to collect for the goods and he seeks your advice. Your advice to Pete is",
+    "choices": [
+      "Both Bob Wilson and Ted Lamar are independently liable.",
+      "Bob Wilson is liable up to the amount of the initial loan, and Ted Lamar is liable for the remainder.",
+      "Neither Bob Wilson nor Ted Lamar is liable.",
+      "Only the de jure partnership arising from the relationship between Wilson and Lamar is liable.",
+      "The Wilson and Lamar Hardware business entity is solely liable.",
+      "Ted Lamar is solely liable.",
+      "only Bob Wilson is liable.",
+      "Bob Wilson and Ted Lamar are liable jointly.",
+      "only the de facto partnership arising from the relationship between Wilson and Lamar is liable.",
+      "Bob Wilson is liable for the entire amount and Ted Lamar is liable only to the extent the debt cannot be collected from Bob Wilson."
+    ],
+    "discipline": "Law",
+    "field": "Law"
+  },
+  {
+    "id": "9430559b87fa44cd919f1aa57fd21267",
+    "question": "If Mercury's effective Reynolds number Q is 200, how long would it take for tidal friction to stop its rotation?",
+    "choices": [
+      "$1.3\\times10^{10}$ years",
+      "$1.3\\times10^9$ years",
+      "$1.3\\times10^6$ years",
+      "$1.3\\times10^7$ years",
+      "$1.3\\times10^5$ years",
+      "$1.3 \\times10^8$ years",
+      "$1.3\\times10^{14}$ years",
+      "$1.3\\times10^{12}$ years",
+      "$1.3\\times10^{11}$ years",
+      "$1.3\\times10^{13}$ years"
+    ],
+    "discipline": "Science",
+    "field": "Geophysics"
+  },
+  {
+    "id": "739e826f25124a2ea1f77820fb8ecb4a",
+    "question": "Two wires AO and OC carry currents $i$ as shown in figure. One end of both the wires extends to infinity $\\angle AOC$ =\u0007$\\alpha$, the magnitude of magnetic field at a point P on the bisector of the two wires at a distance $r$ from O is",
+    "choices": [
+      "$$\\dfrac{\\mu _{0}i}{4\\pi r}\\sin\\left ( \\dfrac{\\alpha }{2} \\right)$$",
+      "\\dfrac{\\mu _{0}i}{2\\pi r}\\dfrac{\\left ( 1+\\cos\\dfrac{\\alpha }{2} \\right )}{\\cos\\left ( \\dfrac{\\alpha }{2} \\right )}",
+      "$$\\dfrac{\\mu_{0}i}{2\\pi r}\\cot\\left ( \\dfrac{\\alpha}{2} \\right)$$",
+      "$$\\dfrac{\\mu_{0}i}{2\\pi r}\\dfrac{\\left ( 1+\\cos\\dfrac{\\alpha }{2} \\right )}{\\sin\\left ( \\dfrac{\\alpha}{2} \\right)}$$",
+      "\\dfrac{\\mu _{0}i}{2\\pi r}\\dfrac{\\left ( 1+\\sin\\dfrac{\\alpha }{2} \\right )}{\\cos\\left ( \\dfrac{\\alpha }{2} \\right )}",
+      "$$\\dfrac{\\mu _{0}i}{2\\pi r}\\dfrac{\\left ( 1-\\sin\\dfrac{\\alpha }{2} \\right )}{\\cos\\left ( \\dfrac{\\alpha }{2} \\right )}$$",
+      "\\dfrac{\\mu _{0}i}{4\\pi r}\\dfrac{\\left ( 1+\\cos\\dfrac{\\alpha }{2} \\right )}{\\sin\\left ( \\dfrac{\\alpha }{2} \\right )}",
+      "$$\\dfrac{\\mu_{0}i}{4\\pi r}\\cot\\left ( \\dfrac{\\alpha}{2} \\right)$$",
+      "$$\\dfrac{\\mu _{0}i}{2\\pi r}\\dfrac{\\left ( 1-\\cos\\dfrac{\\alpha }{2} \\right )}{\\cos\\left ( \\dfrac{\\alpha }{2} \\right )}$$",
+      "$$\\dfrac{\\mu _{0}i}{2\\pi r}\\dfrac{\\left ( 1-\\cos\\dfrac{\\alpha }{2} \\right )}{\\sin\\left ( \\dfrac{\\alpha }{2} \\right )}$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Electrical Engineering"
+  },
+  {
+    "id": "12e15d707a2a4888a99a2e47786ddb5b",
+    "question": "When a silver foil (Z=47) was used in an $\\alpha$-ray scattering experiment, the number of $\\alpha $ partied scattered at $30^{\\circ}$ aws found to be 200 per minute. If the silver foil is replaced by aluminium (z=13) foil of same thickness, the number of $\\alpha $-particles scattered per minute at  $30^{\\circ}$ is nearly equal to",
+    "choices": [
+      "$$10$$",
+      "14",
+      "24",
+      "$$15$$",
+      "$$30$$",
+      "$$22$$",
+      "32",
+      "$$26$$",
+      "28",
+      "20"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "409ec83c03d744a2a5f3dddfcf32bdea",
+    "question": "Assume that the independent random variables X and Y follow the same type of probability distribution (though their distribution parameters may not be the same). Furthermore, X + Y also follows the same type of probability distribution. Then X and Y cannot follow the ( ).",
+    "choices": [
+      "Beta Distribution",
+      "Exponential Distribution",
+      "Binomial Distribution",
+      "Geometric Distribution",
+      "Pareto Distribution",
+      "Bernoulli Distribution",
+      "Uniform Distribution",
+      "Gamma Distribution",
+      "Poisson Distribution"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "5432e2b7c6014d90b1f979352cb35788",
+    "question": "A 76-year-old man presents to the Emergency Department with altered mental status. The pre-hospital providers state that the patient's wife called for an ambulance as the patient has been increasingly somnolent and confused over the last 1.5 weeks. There is no history of fever, vomiting, headaches, or trauma. The patient's medical history includes Type-2 diabetes, hypertension, and hyperlipidemia. On examination, his temperature is 37ᵒC, blood pressure 140/90 mmHg, pulse 109 beats/min, respira- tory rate 18 breaths/min, oxygen saturation is 98% on room air, and glucose level is 700mg/dL (39 mmol/L). The patient is somnolent, moans when his name is called, and responds to painful stimuli appropriately in all extremities. Pupils are 4mm bilaterally and reactive to light. Which of the following is the most appropriate next step in management for this patient's condition?",
+    "choices": [
+      "IV insulin continuous infusion",
+      "IV hypertonic 3% NaCl",
+      "IV heparin loading dose",
+      "IV dopamine infusion",
+      "IV sodium bicarbonate drip",
+      "IV lactated Ringer's infusion",
+      "IV 5% dextrose bolus",
+      "IV insulin bolus",
+      "IV calcium gluconate push",
+      "IV 0.9% NaCl bolus"
+    ],
+    "discipline": "Medicine",
+    "field": "Clinical Medicine"
+  },
+  {
+    "id": "29acf5ad0a9b4571b086b49e9af257f5",
+    "question": "What is the power series expansion of $f ( \\, z \\, )={\\frac{z^{2}-8 z+5} {( \\, z+2 \\, ) \\, ( \\, z-3 \\, )^{2}}}$ at the point $z=0$ in terms of $z$?",
+    "choices": [
+      "$$\n= \\frac{4} {1 9}-\\frac{2 8 z} {9 7}+\\frac{1 2 z^{2}} {2 2 8}-\\frac{3 1 1 z^{3}} {3 6 8 8}+\\cdots, \\qquad\\mid z \\mid< 6.\n$$",
+      "$$\n= \\frac{2} {2 6}-\\frac{5 1 z} {1 0 4}+\\frac{9 z^{2}} {2 0 6}-\\frac{4 9 1 z^{3}} {3 4 8 8}+\\cdots, \\qquad\\mid z \\mid< 3.\n$$",
+      "$$\n= \\frac{7} {1 6}-\\frac{2 5 z} {9 6}+\\frac{1 5 z^{2}} {2 0 8}-\\frac{2 8 3 z^{3}} {3 5 9 9}+\\cdots, \\qquad\\mid z \\mid< 1.\n$$",
+      "$$\n= \\frac{4} {2 4}-\\frac{4 6 z} {9 5}+\\frac{1 8 z^{2}} {2 7 6}-\\frac{3 7 1 z^{3}} {3 6 8 8}+\\cdots, \\qquad\\mid z \\mid< 3.\n$$",
+      "$$\n= \\frac{8} {2 0}-\\frac{1 9 z} {9 8}+\\frac{1 7 z^{2}} {1 9 6}-\\frac{3 6 1 z^{3}} {3 7 9 9}+\\cdots, \\qquad\\mid z \\mid< 1.\n$$",
+      "$$\n= \\frac{6} {1 2}-\\frac{3 4 z} {1 2 0}+\\frac{1 3 z^{2}} {2 3 6}-\\frac{3 2 1 z^{3}} {2 9 8 8}+\\cdots, \\qquad\\mid z \\mid< 4.\n$$",
+      "$$\n= \\frac{3} {2 3}-\\frac{5 3 z} {1 1 8}+\\frac{8 z^{2}} {2 4 6}-\\frac{3 9 1 z^{3}} {3 7 9 8}+\\cdots, \\qquad\\mid z \\mid< 2.\n$$",
+      "$$\n= \\frac{1} {2 1}-\\frac{2 9 z} {8 8}+\\frac{1 0 z^{2}} {2 5 6}-\\frac{3 3 1 z^{3}} {3 5 8 8}+\\cdots, \\qquad\\mid z \\mid< 5.\n$$",
+      "$$\n= \\frac{9} {1 7}-\\frac{4 1 z} {1 2 8}+\\frac{1 4 z^{2}} {2 1 8}-\\frac{3 5 1 z^{3}} {3 9 8 8}+\\cdots, \\qquad\\mid z \\mid< 4.\n$$",
+      "$$\n= \\frac{5} {1 8}-\\frac{4 3 z} {1 0 8}+\\frac{1 1 z^{2}} {2 1 6}-\\frac{3 7 1 z^{3}} {3 \\ 8 8 8}+\\cdots, \\qquad\\mid z \\mid< 2.\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "c52ddb9b99164f3984bc3b0b5373e810",
+    "question": "The cascade refrigeration system consists of two-stage compression using R-22 and single-stage compression using R-23. The condensing temperature of the high-temperature section is $35^{\\circ} \\mathrm{C}$, the evaporating temperature of the low-temperature section is $-86^{\\circ} \\mathrm{C}$, and the condensing temperature of the low-temperature section is $-50^{\\circ} \\mathrm{C}$. To improve the operation of the refrigeration compressor in the low-temperature section, a Gas-liquid recuperator is added to the R-23 refrigeration system. This raises the low-pressure refrigerant vapor temperature by $\\Delta t_{0 - 1}=30 \\, \\mathrm{°C}$ to subcool the high-pressure refrigerant liquid. To enhance the overall cycle efficiency and reduce the thermal load on the condenser-evaporator, a water-cooled cooler is used to cool the exhaust temperature $t_{3}$ of the low-temperature section compressor to $t_{3^{\\prime}}=40 \\mathrm{°C}$. Additionally, a gas-gas heat exchanger is installed to further increase the low-pressure refrigerant vapor temperature by $\\Delta t_{1 - 2}=30 \\mathrm{°C}$, which is used to cool the outlet gas from the water-cooled cooler.\nCalculate the minimum amount of cooling energy that the high-temperature section must provide to the low-temperature section when the cooling demand required by the user is 4000 kW.",
+    "choices": [
+      "3800kW",
+      "5600kW",
+      "4400kW",
+      "5200kW",
+      "3600kW",
+      "6200kW",
+      "5000kW",
+      "6000kW",
+      "4200kW",
+      "4800kW"
+    ],
+    "discipline": "Engineering",
+    "field": "Power Engineering and Engineering Thermophysics"
+  },
+  {
+    "id": "a01831241c074f0099a8066b2d7b4d0d",
+    "question": "A star of apparent magnitude 10 lies 500 pc from Earth. If interstellar absorption results in an average extinction of $2$ mag/kpc, calculate the star's absolute magnitude and luminosity.",
+    "choices": [
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 7 2 \\mathrm{~ a n d ~} L=5 3. 3 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 8 0 \\mathrm{~ a n d ~} L=6 3. 0 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 7 8 \\mathrm{~ a n d ~} L=5 9. 7 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 6 7 \\mathrm{~ a n d ~} L=4 9. 9 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 7 3 \\mathrm{~ a n d ~} L=5 3. 7 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 6 5 \\mathrm{~ a n d ~} L=4 8. 3 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 6 0 \\mathrm{~ a n d ~} L=4 2. 5 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 9 0 \\mathrm{~ a n d ~} L=7 1. 3 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 9 5 \\mathrm{~ a n d ~} L=7 4. 2 L\n$$",
+      "$$\n\\operatorname{l o g}_{1 0} L=1. 7 5 \\mathrm{~ a n d ~} L=5 6. 2 L\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Astronomy"
+  },
+  {
+    "id": "423099d02b5642939e9550ce9eca1f31",
+    "question": "For a sparse matrix (with m rows and n columns, and t non-zero elements) stored in a triplet sequence list, the time complexity of the fast transpose algorithm is ( )?",
+    "choices": [
+      "O(n*t + n)",
+      "O(n+t)",
+      "O(n*t + m)",
+      "O(n*t + t)",
+      "O(n*t + m + n)",
+      "O(m+t)",
+      "O(n*t + n + t)",
+      "O(n*t)",
+      "O(m*n + t)",
+      "O(m+n+t)"
+    ],
+    "discipline": "Engineering",
+    "field": "Computer Science and Technology"
+  },
+  {
+    "id": "d9f393707c644063817ef1ecd6b8e631",
+    "question": "The problem is about comparing the error size and nature of two sets of measurements taken by two individuals on the same object. The two sets of data are:\nPerson X: 10.5, 9.7, 9.9, 10.1, 10.3\nPerson Y: 10.0, 10.6, 9.0, 11.0, 9.5\nTo compare the error size and nature of these two sets of data, the appropriate indicator is:( ).",
+    "choices": [
+      "System Gap",
+      "Mean Absolute Error",
+      "Integral Error Size",
+      "Variance Ratio",
+      "Accuracy",
+      "Deviation Coefficient",
+      "Coefficient of Variation",
+      "Median Absolute Deviation",
+      "Standard Deviation",
+      "Root Mean Square Error"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "c9a90d77920e426592a8016b8282d0b4",
+    "question": "Let the curve $y=y \\left(x \\right)$have a second order continuous derivative, $y^{\\prime\\prime} \\left(x \\right) > 0$, any point on it $ (x, y) curvature at $K=\\frac{1} {2 y^{2} \\operatorname{c o s} \\alpha} \\left(\\operatorname{c o s} \\alpha> 0 \\right)$, Where $\\alpha$is the inclination of the tangent of the curve at the corresponding point, and the curve obtains the minimum value at the point $(1, 1)$, and the curve is ().",
+    "choices": [
+      "$$y=\\frac{1} {5} \\left( x-1 \\right)^{2}+1$$",
+      "$$y=\\frac{1} {3} \\left( x-2 \\right)^{3}+4$$",
+      "$$y=\\frac{1} {3} \\left( x-2 \\right)^{2}+4$$",
+      "$$y=\\frac{1} {6} \\left( x-1 \\right)^{2}+1$$",
+      "$$y=\\frac{1} {4} \\left( x-1 \\right)^{2}+1$$",
+      "$$y=\\frac{2} {3} \\left( x-2 \\right)^{2}+2$$",
+      "$$y=\\frac{1} {3} \\left( x-2 \\right)^{2}+3$$",
+      "$$y=\\frac{1} {3} \\left( x-2 \\right)^{2}+2$$",
+      "$$y=\\frac{} {} \\left( x-2 \\right)^{2}+2$$",
+      "$$y=\\frac{1} {3} \\left( x-2 \\right)^{3}+2$$"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "6c75caefb51f4d09a4e582e533b4dac1",
+    "question": "Please select suitable circuits to form a two-stage amplifier circuit based on the following requirements: the input resistance should be between 1kΩ and 2kΩ, and the voltage gain should be greater than 3000. The first stage should use ( ), and the second stage should use ( ).",
+    "choices": [
+      "Common-emitter circuit; Common-collector circuit",
+      "Common-source circuit; Common-emitter circuit",
+      "Common-source circuit; Common-base circuit",
+      "Common-base circuit; Common-collector circuit",
+      "Common-drain circuit; Common-base circuit",
+      "Common-base circuit; Common-base circuit",
+      "Common-base circuit; Common-drain circuit",
+      "Common-collector circuit; Common-source circuit",
+      "Common-source circuit; Common-drain circuit",
+      "Common-emitter circuit; Common-emitter circuit"
+    ],
+    "discipline": "Engineering",
+    "field": "Electronic Science and Technology"
+  },
+  {
+    "id": "b3e11522dc054558955d7e2e3e3657d9",
+    "question": "Ann, Bea, and Carla were three friends who lived in the same neighborhood. While Ann was away on a business trip, someone broke into her garage and stole her golf clubs. The next week, Ann was planning to go on vacation and asked Bea if she could borrow her golf clubs. Bea agreed and loaned her golf clubs to Ann, who promised to return them after her vacation. When Ann returned home, she kept the golf clubs and continued to use them. A few weeks later, Bea was having dinner with Carla and learned that Carla owed Ann $4,000. Carla had just been laid off from her job and did not have the money to repay Ann. Bea told Carla that she would contact Ann and make arrangements to repay the loan on her behalf. Thereupon, Ann and Bea entered into a written agreement wherein Bea promised to pay Ann, at a rate of $400 a month, the matured $4,000 debt that Carla owed Ann. In the same written instrument, Ann promised to return Bea's golf clubs, which she still had in her possession. Ann, however, made no written or oral. commitment to forbear to sue Carla to collect the $4,000 debt; and Bea made no oral or written request for any such forbearance. After this agreement between Ann and Bea was signed and executed, Ann promptly returned the golf clubs to Bea. For the next six months, Bea made and Ann accepted the $400 monthly payments as agreed. During that period, Ann, in fact, did forbear to take any legal action against Carla. However, Bea then repudiated her agreement with Ann, and 30 days later Ann filed a contract action against Bea. Assume that the applicable statute of limitations on Ann's antecedent claim against Carla expired the day before Ann filed her contract action against Bea. Which of the following is the most persuasive argument that Bea is not liable to Ann under the terms of their written agreement?",
+    "choices": [
+      "Since Ann did not expressly promise to forbear to sue Carla to collect the antecedent $4,000 debt, Ann's forbearance for six months could not constitute consideration for Bea's promise.",
+      "Since Ann had a pre-existing duty to return Bea's golf clubs to her when the agreement between Ann and Bea was made, there was no consideration for Bea's promise to Ann.",
+      "Since Bea had made no oral or written request for Ann's forbearance, Bea's promise to repay the debt lacks consideration.",
+      "Since Ann did not take any legal action against Carla, Bea's promise to repay the debt was unnecessary and thus lacks consideration.",
+      "Since the statute of limitations on Ann's claim against Carla had expired, Bea's promise to repay the debt is not enforceable.",
+      "Since the agreement did not specify the consequences if Bea failed to make the payments, Bea is not liable to Ann.",
+      "Since Ann returned Bea's golf clubs before the agreement was signed, Bea's promise to repay the $4,000 debt lacks consideration.",
+      "Since the written agreement between Bea and Ann shows a gross imbalance between the values of the promises exchanged, the consideration for Bea's promise was legally insufficient to support it.",
+      "Since Bea had already begun making payments to Ann, there was no valid contract between them.",
+      "Since Carla, when the agreement between Ann and Bea was made, had a pre-existing duty to repay the $4,000 debt to Ann, there was no consideration for Bea's promise to Ann."
+    ],
+    "discipline": "Law",
+    "field": "Law"
+  },
+  {
+    "id": "99a57a8ecb994d2398eeb11d5a4f4287",
+    "question": "A heavy object with a mass of $m = 200$ kg is placed on a rough inclined plane. Both the angle of inclination and the coefficient of sliding friction can be assigned different values. Currently, it is assumed that the inclination angle $\\gamma$ and the friction coefficient $f$ are independent random variables following Gaussian distributions, with mathematical expectations of $m_{\\gamma} = 0$ and $m_{f} = 0.2$, and mean square errors of $\\sigma_{\\gamma} = 3^{\\circ}$ and $\\sigma_{f} = 0.04$, respectively. Find the force level $Q$ needed to make the probability of the object starting to slide down the inclined plane reaching a level of 0.999 . What is the value of $Q$ ?\nHint: The approximate value of $\\cos \\gamma$ is taken as 1.",
+    "choices": [
+      "$$\n720N\n$$",
+      "$$\n850N\n$$",
+      "$$\n740N\n$$",
+      "$$\n800N\n$$",
+      "$$\n865N\n$$",
+      "$$\n780N\n$$",
+      "$$\n810N\n$$",
+      "$$\n795N\n$$",
+      "$$\n770N\n$$",
+      "$$\n690N\n$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Mechanics"
+  },
+  {
+    "id": "4b8147344b9a47f097fd00c577a00b75",
+    "question": "Known$\\mathbf{y}=\\mathbf{x} / \\mathrm{l n x}$ is the solution of differential equation $\\mathbf{y}^{\\prime}=\\mathbf{y} / \\mathbf{x}+\\varphi\\ \\ ( \\mathbf{x} / \\mathbf{y} )$, then $( \\mathbf{x} / \\mathbf{y} )$ expression for ().",
+    "choices": [
+      "$$- \\mathrm{y}^{2} / \\mathrm{x}^{2}$$",
+      "$$- \\mathrm{x}^{2} / \\mathrm{y}$$",
+      "$$\n\\mathbf{y}^{2} / \\mathbf{x}^{2}\n$$",
+      "$$\\mathrm{y}^{2} / \\mathrm{x}^{3}$$",
+      "$$- \\mathrm{x}^{2} / \\mathrm{y}^{2}$$",
+      "$$\\mathrm{x}^{2} / \\mathrm{y}^{2}$$",
+      "$$\\mathrm{y} / \\mathrm{x}^{2}$$",
+      "$$\\mathrm{y}^{3} / \\mathrm{x}^{2}$$",
+      "$$\\mathrm{x} / \\mathrm{y}^{2}$$",
+      "$$\\mathrm{y} / \\mathrm{x}$$"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "487043f4abcd400f87ac77e6a3fa08ea",
+    "question": "The electric field inside a sphere which carries a charge density proportional to the distance from the centre $\\rho = \\alpha r \\quad (\\alpha \\text{ is a constant})$",
+    "choices": [
+      "$$\\dfrac { \\alpha { r }^{ 2 } }{ 2{ \\epsilon }_{ 0 } }$$",
+      "$$\\dfrac { \\alpha { r }^{ 2 } }{ 6{ \\epsilon }_{ 0 } }$$",
+      "$$\\dfrac { \u0007lpha { r }^{ 2 } }{ 8{ \\epsilon }_{ 0 } }$$",
+      "$$\\dfrac { \\alpha { r }^{ 3 } }{ 4{ \\epsilon }_{ 0 } }$$",
+      "$$\\dfrac { \\alpha { r }^{ 2 } }{ 5{ \\epsilon }_{ 0 } }$$",
+      "$$none\\ of\\ these$$",
+      "$$\\dfrac { \\alpha { r }^{ 3 } }{ 3{ \\epsilon }_{ 0 } }$$",
+      "$$\\dfrac { \\alpha { r }^{ 2 } }{ 3{ \\epsilon }_{ 0 } }$$",
+      "$$\\dfrac { \\alpha { r }^{ 2 } }{ 4{ \\epsilon }_{ 0 } }$$",
+      "$$\\dfrac { \\alpha { r }^{ 2 } }{ 7{ \\epsilon }_{ 0 } }$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "cc84f5ef1bfa4c9c820ba39d6f17897b",
+    "question": "A mobile crane used for repairing street power grids is mounted on a vehicle with a mass of 1 ton. The crane's jib $K$ is installed on rod $L$, which can rotate around a horizontal axis $O$ perpendicular to the plane of the diagram. Initially, the crane is in a horizontal position and the vehicle is stationary. When the crane rotates by 60°.What is the displacement of the unbraked vehicle ?The homogeneous rod $L$ has a length of 3 meters and a mass of 100 kg, while the mass of the jib $K$ is 200 kg. The distance from the center of gravity $C$ to the axis $O$ is $OC = 3.5 \\mathrm{~m}$. Ignore any resistance to motion.",
+    "choices": [
+      "Move 32.7 cm to the right.",
+      "Slide 17.3 cm backward.",
+      "Travel 32.7 cm to the front.",
+      "Move 25.4 cm to the right.",
+      "Travel 56.8 cm forward.",
+      "Drift 32.7 cm downward.",
+      "Shift 39.5 cm forward.",
+      "Move 32.7 cm to the left.",
+      "Move 48.2 cm to the left.",
+      "Shift 32.7 cm upward."
+    ],
+    "discipline": "Engineering",
+    "field": "Mechanics"
+  },
+  {
+    "id": "91566dbcb7264b47b3e2fb5449d62435",
+    "question": "Which of the following statements are correct(Choose the option that includes all the correct statements): 1. The initial heat release rate of a gasoline engine is higher than that of a diesel engine. 2. When the engine load increases while other conditions remain unchanged, the charging efficiency increases. 3. Compared to gasoline engines, the operating range of the excess air coefficient for diesel engines is narrower. 4. The optimal fuel injection advance angle increases as the speed of the diesel engine rises. 5. Typically, the exhaust losses of diesel engines are lower than those of gasoline engines.",
+    "choices": [
+      "3,5",
+      "1,4,5",
+      "2,3,5",
+      "4,5",
+      "1",
+      "1,2,3,4,5",
+      "2,4,5"
+    ],
+    "discipline": "Engineering",
+    "field": "Power Engineering and Engineering Thermophysics"
+  },
+  {
+    "id": "8fc8b46a7aab4b1086235b161dfc3bfb",
+    "question": "The standard deviations of Stocks A and B are respectively 6% and 18%. If their correlation is 0.2 and an equal weighted portfolio is formed, what is the standard deviation of such a portfolio?",
+    "choices": [
+      "8.50%",
+      "3.40%",
+      "5%",
+      "10%",
+      "15%",
+      "11%",
+      "12%",
+      "9.70%",
+      "7%",
+      "6.30%"
+    ],
+    "discipline": "Economics",
+    "field": "Applied Economics"
+  },
+  {
+    "id": "2b0a411c51c2487ea53de007a7ec2c4b",
+    "question": "Consider a random walk on a connected graph with 4 edges. What is the highest possible entropy rate? Use base 2 logarithm and return the entropy rate in bits.",
+    "choices": [
+      "1.094",
+      "1.047",
+      "Both 1.094 and 1.386 are correct",
+      "1.184",
+      "1.500",
+      "0.875",
+      "1.294",
+      "0.962",
+      "1.321",
+      "0.984"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "b54b85a3dc9d4464b9d8b7f8dbf672cd",
+    "question": "Evaluate the triple integral $\\int \\int \\int f(x,y,z) \\, dx \\, dy \\, dz$ over the solid $f(x,y,z) = e^{\\sqrt{x^2+y^2}}$, $1 \\le x^2+y^2 \\le 4$, $y \\le 0$, $x \\le y \\cdot \\sqrt{3}$, $2 \\le z \\le 3$.",
+    "choices": [
+      "π * e^2 / 7",
+      "π * e^2 / 8",
+      "π * e^2 / 4",
+      "π * e^2 / 10",
+      "π * e^2 / 3",
+      "π * e^2 / 5",
+      "π * e^2 / 12",
+      "π * e^2 / 9",
+      "π * e^2 / 6",
+      "π * e^2 / 18"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "d8f7c6633b104a72baf208f0b1c18412",
+    "question": "A ball falls vertically downward and bounces off a horizontal floor. The speed of the ball just before reaching the floor $(u_1)$ is equal to the speed just after leaving contact with the floor $(u_2);\\, u_1\\, =\\, u_2$. The corresponding magnitudes of accelerations are denoted respectively by $a_1$ and $a_2$. The air resistance during motion is proportional to speed and is not negligible. If $g$ is acceleration due to gravity, then",
+    "choices": [
+      "$$a_1\\, <\\, a_2\\, -\\, g$$",
+      "$$a_1\\, >\\, a_2\\, +\\, g$$",
+      "$$a_1\\, =\\, a_2\\, +\\, g$$",
+      "$a_1\\, =\\, a_2\\,\neq\\, g$",
+      "$$a_1\\, =\\, a_2\\, =\\, 2g$$",
+      "$$a_1\\, <\\, a_2\\, +\\, g$$",
+      "$$a_1\\, <\\, a_2$$",
+      "$$a_1\\, =\\, a_2\\, =\\, g$$",
+      "$$a_1\\, >\\, a_2$$",
+      "$$a_1\\, >\\, a_2\\, +\\, 2g$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "fec6215d67d941d5913214d0f3ae0f68",
+    "question": "A non-rectangle parallelogram is called integrized if it has integer sides and integer altitudes. How many non-congruent integrized parallelograms have a perimeter of $1000$ ?",
+    "choices": [
+      "209",
+      "208",
+      "200",
+      "207",
+      "201",
+      "203",
+      "204",
+      "205",
+      "206",
+      "202"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "ff59891341f942d8b362b8c8ac1d869d",
+    "question": "The mass of a muon is approximately $100 \\mathrm{MeV}/c^{2}$, and its rest lifetime is $2 \\mu s$. Assuming the Earth's magnetic field is strong enough to keep it moving in orbit, how much energy at least does a muon need to complete a trip around the Earth?",
+    "choices": [
+      "$$\n2. 9 \\times1 0^{9} ( \\mathrm{M e V} )\n$$",
+      "$$\n7. 8 \\times1 0^{8} ( \\mathrm{M e V} )\n$$",
+      "$$\n3. 2 \\times1 0^{5} ( \\mathrm{M e V} )\n$$",
+      "$$\n5. 5 \\times1 0^{7} ( \\mathrm{M e V} )\n$$",
+      "$$\n6. 7 \\times1 0^{6} ( \\mathrm{M e V} )\n$$",
+      "$$\n4. 1 \\times1 0^{5} ( \\mathrm{M e V} )\n$$",
+      "$$\n8. 6 \\times1 0^{7} ( \\mathrm{M e V} )\n$$",
+      "$$\n9. 4 \\times1 0^{4} ( \\mathrm{M e V} )\n$$",
+      "$$\n1. 0 \\times1 0^{6} ( \\mathrm{M e V} )\n$$",
+      "$$\n3. 3 \\times1 0^{8} ( \\mathrm{M e V} )\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "e69c2b02354b4f05a5f0f46a89ea0199",
+    "question": "In euclidean space $R^{4}$ , there is a unit vector that is orthogonal to $\\alpha_{1} \\!=\\! ( 1, 1, 0, 0 ), \\ \\ \\alpha_{2} \\!=\\! ( 1, 1, \\ -1, \\ -1 ), \\ \\ \\alpha_{3} \\!=\\! ( 1, \\ -1, 1, \\ -1 )$ , so what is this vector?",
+    "choices": [
+      "$$\n\\varepsilon=\\left( \\frac{1} {2},\\frac{1} {2},-\\frac{1} {2}, \\frac{1} {2} \\right)\n$$",
+      "$$\n\\varepsilon=\\left(- \\frac{1} {2},\\frac{1} {2},-\\frac{1} {2}, \\frac{1} {2} \\right)\n$$",
+      "$$\n\\varepsilon=\\left( -\\frac{1} {2},\\frac{1} {2},\\frac{1} {2}, -\\frac{1} {2} \\right)\n$$",
+      "$$\n\\varepsilon=\\left( \\frac{1} {2},\\frac{1} {2},\\frac{1} {2}, -\\frac{1} {2} \\right)\n$$",
+      "$$\n\\varepsilon=\\left( -\\frac{1} {2},\\frac{1} {2},\\frac{1} {2}, \\frac{1} {4} \\right)\n$$",
+      "$$\n\\varepsilon=\\left( \\frac{1} {2},\\frac{1} {2},\\frac{1} {2}, -\\frac{1} {4} \\right)\n$$",
+      "$$\n\\varepsilon=\\left( \\frac{1} {2},-\\frac{1} {2},-\\frac{1} {2}, \\frac{1} {2} \\right)\n$$",
+      "$$\n\\varepsilon=\\left( \\frac{1} {2},\\frac{1} {2},\\frac{1} {2}, \\frac{1} {2} \\right)\n$$",
+      "$$\n\\varepsilon=\\left(- \\frac{1} {2},-\\frac{1} {2},-\\frac{1} {2}, \\frac{1} {2} \\right)\n$$",
+      "$$\n\\varepsilon=\\left( -\\frac{1} {2},\\frac{1} {2},\\frac{1} {2}, \\frac{1} {2} \\right)\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "593c409ca5d34db58eede68c410fe03a",
+    "question": "The amplitude of a wave disturbance propagating in the positive x-direction is $y=\\dfrac{1}{1+x^2}$ at time t=0 and t=0 and $y=\\dfrac{1}{1+(x-2)^2}$ at t=1 seconds. Where x and y are in meters. The shape of the wave disturbance does not change during the propagation. The velocity of the wave is ______",
+    "choices": [
+      "0.875 m/s",
+      "1.25 m/s",
+      "1 m/s",
+      "1.75 m/s",
+      "2m/s",
+      "0.625 m/s",
+      "0.5 m/s",
+      "0.9 m/s",
+      "1.5 m/s",
+      "0.75 m/s"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "4f0856b743764143a16d4d62ef855a50",
+    "question": "The focal length of a biconvex lens is 20 cm and its refractive index is 1.5. If the radii of curvatures of two surfaces of lens are in the ratio 1 : 2, then the larger radius of curvature is :",
+    "choices": [
+      "15 cm",
+      "30 cm",
+      "40 cm",
+      "10 cm",
+      "45 cm",
+      "28 cm",
+      "25 cm",
+      "35 cm",
+      "22 cm",
+      "20 cm"
+    ],
+    "discipline": "Engineering",
+    "field": "Optical Engineering"
+  },
+  {
+    "id": "ce6a74054bd5403a9366a348fcc7ef8f",
+    "question": "The given initial value problem\n$$\n\\left\\{\\begin{array} {l} {y^{\\prime}=ax+b,} \\\\ {y(0)=0} \\\\ \\end{array} \\right.\n$$\nhas the exact solution $y(x)=\\frac{a}{2}x^{2}+bx$. Prove that the global truncation error of the approximate solution $y_n$ obtained using the Euler method with step size $h$ is ().",
+    "choices": [
+      "$$\n\\varepsilon_{n}= \\frac{b} {2} \\, h^{2} x_{n}\n$$",
+      "$$\n\\varepsilon_{n}= a \\, h x_{n}^{2}\n$$",
+      "$$\n\\varepsilon_{n}= \\frac{a} {4} \\, h x_{n}\n$$",
+      "$$\n\\varepsilon_{n}= \\frac{a} {2} \\, x_{n} h\n$$",
+      "$$\n\\varepsilon_{n}= \\frac{b} {2} \\, h x_{n}\n$$",
+      "$$\n\\varepsilon_{n}= \\frac{a} {2} \\, h^{2} x_{n}\n$$",
+      "$$\n\\varepsilon_{n}= a \\, h^{2} x_{n}\n$$",
+      "$$\n\\varepsilon_{n}= \\frac{a} {2} \\, h x_{n}^{2}\n$$",
+      "$$\n\\varepsilon_{n}= \\frac{a} {2} \\, h x_{n}\n$$",
+      "$$\n\\varepsilon_{n}= \\frac{a} {3} \\, h x_{n}\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "6198d4f119404bdaac61c3f702a96ff5",
+    "question": "Given a unit feedback typical second-order system with the closed-loop transfer function $\\Phi(s) = \\frac{100}{s^2 + 10s + 100}$, a PD controller is proposed to improve the dynamic performance of the system. The transfer function of the PD controller is $G_c(s) = 1 + K_D s$. Determine the range of $K_D$ for which the system remains stable and underdamped.",
+    "choices": [
+      "$-0.1 < K_{D} < 0$",
+      "$-0.1 < K_{D} < 0.2$",
+      "$0 < K_{D} < 0.4$",
+      "$ K_{D} < 0.1$",
+      "$0 < K_{D} < 0.1$",
+      "$0 < K_{D} < 0.2$",
+      "$-0.2 < K_{D} < 0.5$",
+      "$-0.1 < K_{D} < 0.1$",
+      "$-0.2 < K_{D} < 0.2$",
+      "$ K_{D} < 0$"
+    ],
+    "discipline": "Engineering",
+    "field": "Control Science and Engineering"
+  },
+  {
+    "id": "10a829ac8fd6444e993e9af9f0b6b7c8",
+    "question": "Consider a model of the star Dschubba ( $\\delta$ Sco), the center star in the head of the constellation Scorpius. Assume that Dschubba is a spherical blackbody with a surface temperature of 28,000 K and a radius of $5. 1 6 \\times1 0^{9}$ m. Let this model star be located at a distance of 123 pc from Earth. Determine the following for the star:\\\nRadiant flux at Earth's surface (compare this with the solar irradiance).",
+    "choices": [
+      "$$\n5. 4 \\times1 0^{-6} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n9. 9 \\times1 0^{-8} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n3. 2 \\times1 0^{-8} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n2. 1 \\times1 0^{-9} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n1. 0 \\times1 0^{-7} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n4. 8 \\times1 0^{-9} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n6. 5 \\times1 0^{-8} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n8. 3 \\times1 0^{-8} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n7. 6 \\times1 0^{-9} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$",
+      "$$\n4. 7 \\times1 0^{-7} \\ \\mathrm{W} \\ \\mathrm{m}^{-2}\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Astronomy"
+  },
+  {
+    "id": "84c32c0dac6c4cd98609eb32acbbc87f",
+    "question": "The standard reduction potential data at $25^{\\circ}C$ is given below:\n$E^{\\circ}_{Fe^{3+}/ Fe^{2+}} = +0.77\\ V; E^{\\circ}_{Fe^{2+}/ Fe} = -0.44\\ V$;\n$E^{\\circ}_{Cu^{2+}/ Cu} = +0.34\\ V; E^{\\circ}_{Cu^{+}/ Cu} = +0.52\\ V$;\n$$E^{\\circ}_{[O_{2}(g) + 4H^{+} + 4e^{-} \\rightarrow 2H_{2}O]} = +1.23\\ V$$\n$E^{\\circ}_{[O_{2}(g) + 2H_{2}O + 4e^{-}\\rightarrow 4OH]} = +0.40\\ V$;\n$$E^{\\circ}_{(Cr^{3+} / Cr)} = -0.74\\ V; E^{\\circ}_{(Cr^{2+}/Cr)} = -0.91\\ V$$\nMatch $E^{\\circ}$ of the redox pair in List-I with the values given in List - II and select the correct answer using the code given below the lists:List - IList - II(P)$E^{\\circ}_{Fe^{3+}/ Fe}$\n(1)$-0.18\\ V$\n(Q)$E^{\\circ}_{(4H_{2}O \\rightleftharpoons 4H^{+} + 4OH^{-})}$\n(2)$-0.4\\ V$\n(R)$E^{\\circ}_{(Cu^{2+} + Cu \\rightarrow 2Cu^{+})}$(3)$-0.04\\ V$(S)$E^{\\circ}_{(Cr^{3+}/ Cr^{2+})}$(4)$-0.83\\ V$",
+    "choices": [
+      "P = 1, Q = 4, R = 3, S = 2",
+      "$$P = 1, Q = 3, R = 4, S = 2$$",
+      "$$P = 2, Q = 3, R = 4, S = 1$$",
+      "P = 1, Q = 4, R = 2, S = 3",
+      "$$P = 4, Q = 2, R = 3, S = 1$$",
+      "P = 4, Q = 3, R = 1, S = 2",
+      "$$P = 1, Q = 2, R = 3 S = 4$$",
+      "$$P = 4, Q = 1, R = 2, S = 3$$",
+      "$$P = 3, Q = 4, R = 1, S = 2$$",
+      "P = 4, Q = 3, R = 2, S = 1"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "13821d6918e24b61b1df3e758548b328",
+    "question": "Assume the depth of the sound channel in shallow water at the same sound speed is 50m, and the frequency of the sound wave is 1kHz. Estimate the transmission loss when the propagation distance is 10km. The seabed is liquid, with a density 1.5 times that of seawater. The speed in the seabed is 1700m/s, and the sound speed in seawater is 1500m/s. Both the sound source and receiver are at a depth of 25m. It is assumed that within the above distance range, the contribution of only the lowest mode is significant.",
+    "choices": [
+      "65.1dB",
+      "72.5dB",
+      "71.3dB",
+      "68.9dB",
+      "80.2dB",
+      "52.6dB",
+      "66.3dB",
+      "59.4dB",
+      "48.7dB",
+      "60.8dB"
+    ],
+    "discipline": "Science",
+    "field": "Oceanography"
+  },
+  {
+    "id": "dcda6bd53e67499aa32d00e303a95dd0",
+    "question": "A block of mass $m=0.1kg$ is released from a height of $4\\ m$ on a curved smooth surface. On the horizontal surface, path $AB$ is smooth and path $BC$ offers coefficient of friction $\\mu =0.1$. If the impact of block with the vertical wall at $C$ be perfectly elastic, the total distance covered by the block on the horizontal surfaces before coming to rest will be (Take $g=10\\ m/{ s }^{ -2 }$)",
+    "choices": [
+      "$$79\\ m$$",
+      "$$44\\ m$$",
+      "$$69\\ m$$",
+      "$$49\\ m$$",
+      "$$109\\ m$$",
+      "$$39\\ m$$",
+      "$$64\\ m$$",
+      "$$29\\ m$$",
+      "$$59\\ m$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Mechanics"
+  },
+  {
+    "id": "eec8b8ec468b4a9aaccd49ef0d1afeb1",
+    "question": "A certain amount of idea mono atomic gas undergoes, process given by $U{V^{\\frac{1}{2}}} = C$ where $U$ is the internal energy of the gas. The molar specific heat of the gas for the process will be",
+    "choices": [
+      "$$3R$$",
+      "$$\\frac{5R}{3}$$",
+      "$$\\frac{{5R}}{2}$$",
+      "$$\\frac{2R}{2}$$",
+      "$$\\frac{R}{2}$$",
+      "$$\\frac{3R}{3}$$",
+      "$$\\frac{3R}{2}$$",
+      "$$\\frac{{ - R}}{2}$$",
+      "$$\\frac{4R}{2}$$",
+      "$$\\frac{6R}{3}$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "37f441c3d4cc4880a66158cd0a84813f",
+    "question": "A parallel combination of $0.1 M \\;\\Omega $ resistor and a $10\\; \\mu F$ capacitor is connected across a battery of emf, $E=1.5 \\;V$ source of negligible resistance. The time required for the capacitor to get charged upto $0.75 \\;V$ is approximately (in seconds)",
+    "choices": [
+      "$$log_e 8$$",
+      "$$log_e 6$$",
+      "$$log_e 2$$",
+      "$$log_e 3$$",
+      "$$log_e 5$$",
+      "$$log_e 4$$",
+      "$$log_{10} 2$$",
+      "$$log_e 7$$",
+      "$$\\infty$$",
+      "$$zero$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Electrical Engineering"
+  },
+  {
+    "id": "867ec10d55204f9dba10e5d3ae81c097",
+    "question": "To find an expression for the frequency $v_{\\operatorname*{max}}$ at which the Planck function $B_{\\nu}$ attains its maximum value. (Warning: $v_{\\operatorname*{max}} \\neq c / \\lambda_{\\operatorname*{max}}.$)",
+    "choices": [
+      "$$\n9. 5 5 \\times1 0^{8} \\mathrm{~ s^{-1} ~ K^{-1} ~}\n$$",
+      "$$\n7. 2 2 \\times1 0^{7} \\mathrm{~ s^{-1} ~ K^{-1} ~}\n$$",
+      "$$\n3. 7 7 \\times1 0^{8} \\mathrm{~ s^{-1} ~ K^{-2} ~}\n$$",
+      "$$\n3. 3 3 \\times1 0^{9} \\mathrm{~ s^{-1} ~ K^{-2} ~}\n$$",
+      "$$\n2. 6 6 \\times1 0^{8} \\mathrm{~ s^{-1} ~ K^{-1} ~}\n$$",
+      "$$\n6. 1 1 \\times1 0^{7} \\mathrm{~ s^{-1} ~ K^{-2} ~}\n$$",
+      "$$\n5. 8 8 \\times1 0^{1 0} \\mathrm{~ s^{-1} ~ K^{-1} ~}\n$$",
+      "$$\n1. 0 0 \\times1 0^{1 1} \\mathrm{~ s^{-1} ~ K^{-2} ~}\n$$",
+      "$$\n4. 9 9 \\times1 0^{9} \\mathrm{~ s^{-1} ~ K^{-1} ~}\n$$",
+      "$$\n8. 3 3 \\times1 0^{9} \\mathrm{~ s^{-1} ~ K^{-2} ~}\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "0112315ce72f418cb92ae5063a4e9432",
+    "question": "A ship is traveling at a speed of $10 \\text{km/h}$ towards the northeast. The surface pressure increases northwestward at a rate of $5 \\text{hPa/km}$. If the pressure on the ship decreases at a rate of $100 \\text{hPa/3h}$, what is the pressure tendency at a nearby island observatory?",
+    "choices": [
+      "$-61.4 \\text{hPa/h}$",
+      "-56.8 \\text{hPa/h}",
+      "$-50.1 \\text{hPa/h}$",
+      "$-49.2 \\text{hPa/h}$",
+      "-62.3 \\text{hPa/h}",
+      "-72.4 \\text{hPa/h}",
+      "$-67.5 \\text{hPa/h}$",
+      "$-57.8 \\text{hPa/h}$",
+      "$-68.7 \\text{hPa/h}$",
+      "$-75.2 \\text{hPa/h}$"
+    ],
+    "discipline": "Science",
+    "field": "Atmospheric Science"
+  },
+  {
+    "id": "548dd037384948568ec2eaa055711da3",
+    "question": "We now define an algorithm: The definition of a(n) is Blue code for n: in the binary coding of a polynomial over GF(2), substitute x+1 for x. (Consider the binary representation of n as the coefficient vector of a polynomial over the finite field GF(2). Apply the substitution x+1 for x in this polynomial, and then convert the resulting polynomial back to a binary number.) Given the input x_list (a series of values): [57, 58, 59, 60, 61, 62, 63, 64, 65, 66], determine the corresponding output sequence y_list.",
+    "choices": [
+      "[24, 26, 27, 20, 21, 23, 22, 65, 64, 66]",
+      "[04, 06, 07, 00, 01, 03, 02, 45, 44, 46]",
+      "[94, 96, 97, 90, 91, 93, 92, 135, 134, 136]",
+      "[44, 46, 47, 40, 41, 43, 42, 85, 84, 86]",
+      "[74, 76, 77, 70, 71, 73, 72, 115, 114, 116]",
+      "[54, 56, 59, 50, 51, 53, 52, 95, 94, 96]",
+      "[14, 16, 17, 10, 11, 13, 12, 55, 54, 56]",
+      "[64, 66, 67, 60, 61, 63, 62, 105, 104, 106]",
+      "[34, 36, 39, 30, 31, 33, 32, 75, 74, 76]",
+      "[84, 86, 87, 80, 81, 83, 82, 125, 124, 126]"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "3fe980779587454593951c0c0caf6054",
+    "question": "Compare momentum of $10^{5}\\ eV$ $X-$ray photon $(P_{x})$ with that of a $10^{5}\\ eV$ electron $(P_{e})$",
+    "choices": [
+      "$$\\dfrac {P_{e}}{P_{x}}=\\dfrac {51}{16}$$",
+      "$$\\dfrac {P_{e}}{P_{x}}=\\dfrac {1}{5}$$",
+      "\\dfrac {P_{e}}{P_{x}}=\\dfrac {16}{51}",
+      "\\dfrac {P_{e}}{P_{x}}=\\dfrac {10}{3}",
+      "\\dfrac {P_{e}}{P_{x}}=\\dfrac {51}{8}",
+      "$$\\dfrac {P_{e}}{P_{x}}=\\dfrac {5}{1}$$",
+      "\\dfrac {P_{e}}{P_{x}}=\\dfrac {51}{10}",
+      "$$\\dfrac {P_{e}}{P_{x}}=\\dfrac {16}{5}$$",
+      "\\dfrac {P_{e}}{P_{x}}=\\dfrac {16}{1}",
+      "\\dfrac {P_{e}}{P_{x}}=\\dfrac {16}{8}"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "ef93bc6c40e0419eb7d636a7478491f5",
+    "question": "Titrate $\\mathrm{Cu}^{2+}$ ions of the same concentration with EDTA solution $(2.0 \\times 10^{-2} \\mathrm{mol/L})$. If the solution's pH is 10 and the free ammonia concentration is $0.20 \\mathrm{mol/L}$, calculate the pCu' at the equivalence point.",
+    "choices": [
+      "5.50",
+      "9.35",
+      "5.90",
+      "3.75",
+      "6.25",
+      "8.10",
+      "4.80",
+      "7.45",
+      "2.60",
+      "6.95"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "42432d79d0af4c2fa1612e6ca53f2882",
+    "question": "A pivoted beam of negligible mass has a mass suspended from one end and an Atwood's machine suspended from the other. The frictionless pulley has negligible mass and dimension. Gravity is directed downward and $\\displaystyle M_{2}=3M_{3},l_{2}=3l_{1}.$ Find the ratio  $\\displaystyle \\frac{M_{1}}{M_{2}}$ which will ensure that the beam has no tendency to rotate just after the masses are released",
+    "choices": [
+      "$$\\displaystyle \\frac{M_{1}}{M_{2}}= 2.75$$",
+      "$$\\displaystyle \\frac{M_{1}}{M_{2}}=4$$",
+      "$$\\displaystyle \\frac{M_{1}}{M_{2}}= 3$$",
+      "$$\\frac{M_{1}}{M_{2}}= 2.5$$",
+      "$$\\displaystyle \\frac{M_{1}}{M_{2}}= 2.25$$",
+      "$$\\frac{M_{1}}{M_{2}}= 3.5$$",
+      "None of these",
+      "$$\\displaystyle \\frac{M_{1}}{M_{2}}= 1.75$$",
+      "$$\\displaystyle \\frac{M_{1}}{M_{2}}= 2$$",
+      "$$\\displaystyle \\frac{M_{1}}{M_{2}}= 1.5$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Mechanics"
+  },
+  {
+    "id": "bfa44f9c371841739135b8a9c0d380f7",
+    "question": "The elevation of the bottom slab of the Jinjiji Barrage is the same as the elevation of the upstream riverbed, both being $5 \\mathrm{m}$. There are 28 sluice openings, each with a width of $10 \\mathrm{m}$. The thickness of the sluice piers is $d=1.6 \\mathrm{m}$, with the pier heads being semicircular and the side piers forming a 1/4 circle arc with a radius of $r=1.9 \\mathrm{m}$. The width of the river upstream from the sluice is $B_{0}=327 \\mathrm{m}$. Determine the flow rate when the sluice gates are fully open, the normal upstream water level is $9 \\mathrm{m}$, and the water flowing through the sluice is in free discharge.",
+    "choices": [
+      "$$\n\\! 5 2 3 4 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 4 9 6 0 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 3 6 0 0 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 5 0 0 7 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 4 1 8 3 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 4 5 0 0 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 4 2 9 1 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 4 5 2 7 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 5 0 1 2 {\\mathrm{m}}^{3} / s\n$$",
+      "$$\n\\! 4 8 3 9 {\\mathrm{m}}^{3} / s\n$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Hydraulic Engineering"
+  },
+  {
+    "id": "0d365dca99064e6ba8b772133314d687",
+    "question": "Compute the integral:\n$$\n8 \\cdot \\int \\cot(-4 \\cdot x)^5 \\cdot \\csc(4 \\cdot x)^4 \\, dx\n$$",
+    "choices": [
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 + \\frac{1}{7} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 + \\frac{1}{10} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 - \\frac{1}{8} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 + \\frac{1}{5} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 - \\frac{1}{4} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 + \\frac{1}{8} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 + \\frac{1}{9} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 + \\frac{1}{4} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 - \\frac{1}{5} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8",
+      "C + \\frac{1}{3} \\cdot \\left(\\cot(4 \\cdot x)\\right)^6 + \\frac{1}{6} \\cdot \\left(\\cot(4 \\cdot x)\\right)^8"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "0d5adbc43a32455c890cec1c24ab0e67",
+    "question": "The figure below shows a glass flask whose hemispherical base is of diameter 0.20 m. The height of the flask is 0.25 m. The flask is filled to the brim with 2.5 litres $(1 \\:litre = 10^{-3} m^3)$ of water and sealed with a glass lid.\nWhat is the approximate magnitude of the total vertical force exerted by the water on the curved surface of the flask? (Take the acceleration due to gravity, g, to be $10 \\:ms^{-2}$).",
+    "choices": [
+      "35.5 N",
+      "25.0 N",
+      "78.5 N",
+      "45.5 N",
+      "43.5 N",
+      "38.5 N",
+      "53.5 N",
+      "0 N",
+      "48.5 N",
+      "58.5 N"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "8815c8a0759c4d5c90a5bb7c49e932d7",
+    "question": "Compute the sum of all $n$ less than $450$ such that\n$$$2^n-187n$$$\nleaves a remainder of $69$ when divided by $420$ .",
+    "choices": [
+      "175",
+      "235",
+      "119",
+      "295",
+      "115",
+      "55",
+      "179"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "9a488eca026e4f06864ed56e622e79de",
+    "question": "A heavy mass $M$ resting on the ground is connected to a lighter mass $m$ through a light inextensible string passing over an ideal pulley. The string connected to mass $M$ is loose. Let lighter mass $m$ be allowed to fall freely through a height $h$ such that the string becomes taut. If $t$ is the time from this instant onward when the heavier mass again makes contact with the ground and $\\Delta E$ is change in kinetic energy then",
+    "choices": [
+      "$$t=\\cfrac { 2m }{ 2M+m } \\sqrt { \\cfrac { 2h }{ g } }$$",
+      "$$t=\\cfrac { 2m }{ M+3m } \\sqrt { \\cfrac { 2h }{ g } }$$",
+      "$$\\Delta E=-\\left( \\cfrac { Mm }{ m+m } \\right) gh$$",
+      "$$t=\\cfrac { 2m }{ M+m } \\sqrt { \\cfrac { 2h }{ g } }$$",
+      "$$\\Delta E=-Mgh$$",
+      "$$t=\\cfrac { 2m }{ M+2m } \\sqrt { \\cfrac { 2h }{ g } }$$",
+      "$$t=\\cfrac { 2m }{ M-m } \\sqrt { \\cfrac { 2h }{ g } } $$",
+      "$$t=\\cfrac { 2m }{ 2M+3m } \\sqrt { \\cfrac { 2h }{ g } }$$",
+      "$$t=\\cfrac { 2m }{ 3M-m } \\sqrt { \\cfrac { 2h }{ g } }$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Mechanics"
+  },
+  {
+    "id": "9ab01344792c42cb87956b09902a3a6a",
+    "question": "In a fluid with density $\\rho = 850 \\, \\mathrm{kg/m^3}$ and viscosity coefficient $\\mu = 0.0128 \\, \\mathrm{Pa} \\cdot \\mathrm{s}$, there is a rectangular plate. The width of this rectangle is $b = 0.6 \\, \\mathrm{m}$ and the length is $L = 50 \\, \\mathrm{m}$. If the rectangular plate moves at a constant speed of $U = 10 \\, \\mathrm{m/s}$ along its length within its own plane, and the known rotational Reynolds number is $Re_{or} = 5 \\times 10^5$, what is the resistance force $F$ on the plate ?",
+    "choices": [
+      "$$\n7. 0 8 8 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n7. 5 9 2 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n5. 0 6 8 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n6. 9 2 7 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n4. 7 5 0 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n6. 8 4 3 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n5. 3 8 9 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n4. 3 1 9 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n5. 7 7 6 \\, ( \\mathrm{k N} )\n$$",
+      "$$\n6. 3 0 4 \\, ( \\mathrm{k N} )\n$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Power Engineering and Engineering Thermophysics"
+  },
+  {
+    "id": "f5d038b0baa64365b3001b363fdb6f4f",
+    "question": "Steam enters a converging-diverging nozzle at 2 MPa and 400°C with a negligible velocity and a mass flow rate of 2.5 kg/s, and it exits at a pressure of 300 kPa. The flow is isentropic between the nozzle entrance and throat, and the overall nozzle efficiency is 93 percent. Based on this information, choose the correct combination of answers:\nWhat are the throat area, exit area, Mach number at the throat, and at the nozzle exit, respectively?",
+    "choices": [
+      "10.34 cm², 18.20 cm², 1.003, 1.805",
+      "10.35 cm², 18.25 cm², 1.005, 1.807",
+      "10.32 cm², 18.22 cm², 1.003, 1.805",
+      "10.32 cm², 18.21 cm², 1.002, 1.803",
+      "10.31 cm², 18.24 cm², 1.001, 1.803",
+      "10.30 cm², 18.20 cm², 1.000, 1.800",
+      "10.33 cm², 18.22 cm², 1.002, 1.805",
+      "10.32 cm², 18.23 cm², 1.003, 1.805",
+      "10.33 cm², 18.21 cm², 1.002, 1.804",
+      "10.34 cm², 18.23 cm², 1.004, 1.806"
+    ],
+    "discipline": "Engineering",
+    "field": "Power Engineering and Engineering Thermophysics"
+  },
+  {
+    "id": "51320fbbcaf84690b72e1242f568ab81",
+    "question": "Glutamate Dehydrogenase Catalyzed Reaction:\nGlutamate $+ \\mathbf{NAD}^{+} + \\mathbf{H}_{2}O ⇄ \\alpha$-ketoglutarate $+ NADH$\n$$+ \\mathbf{NH}_{4}^{+} + \\mathbf{H}^{+}$$\nThe initial concentrations of glutamate and $NAD^{+}$ are $20 \\, \\text{mM}$ and $1 \\, \\text{mM}$ respectively. If the reaction takes place in a phosphate buffer at $pH 7$. The concentration of $NADH$ is measured by spectrophotometry. $A_{340 \\text{nm}}$ (in a absorption cup with a thickness of 1 cm) increases to 0.561. Calculate the equilibrium constant for the above reaction.",
+    "choices": [
+      "$$\n9. 0 1 \\times1 0^{-9} \\; M\n$$",
+      "$$\n4. 7 8 \\times1 0^{-5} \\; M\n$$",
+      "$$\n8. 9 3 \\times1 0^{-7} \\; M\n$$",
+      "$$\n1. 9 9 \\times1 0^{-1 2} \\; M\n$$",
+      "$$\n7. 6 4 \\times1 0^{-1 1} \\; M\n$$",
+      "$$\n2. 3 1 \\times1 0^{-1 4} \\; M\n$$",
+      "$$\n6. 4 7 \\times1 0^{-8} \\; M\n$$",
+      "$$\n3. 5 2 \\times1 0^{-6} \\; M\n$$",
+      "$$\n4. 0 5 \\times1 0^{-1 5} \\; M\n$$",
+      "$$\n5. 8 7 \\times1 0^{-1 3} \\; M\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Biology"
+  },
+  {
+    "id": "e253c12ecb4b49ddaf4a08ad6b6ced17",
+    "question": "If a bomber dives at an angle of $\\theta=45^{\\circ}$ with a diving speed of $u=1000\\mathbf{km/h}$ and an altitude of $h=1800\\mathbf{m}$, how far ahead of the target should the bomber release the bomb, at angle $\\delta$, in order to hit the target?",
+    "choices": [
+      "$5^{\\circ}$",
+      "$1^{\\circ}$",
+      "$8^{\\circ}$",
+      "$7^{\\circ}$",
+      "$6^{\\circ}$",
+      "$10^{\\circ}$",
+      "$4^{\\circ}$",
+      "$3^{\\circ}$",
+      "$9^{\\circ}$",
+      "$2^{\\circ}$"
+    ],
+    "discipline": "Engineering",
+    "field": "Weapon Science and Technology"
+  },
+  {
+    "id": "7afca52190b84b2fadddeccb892768a8",
+    "question": "10 mL of $\\frac{M}{5}CH_3COONa$ solution is titrated with $\\frac{M}{5} HCl$ solution. The pH value at equivalence point is $(pK_a(CH_3COOH) = 4.76)$",
+    "choices": [
+      "3.76",
+      "1.88",
+      "2.76",
+      "0.7",
+      "1.76",
+      "2.46",
+      "4.76",
+      "3.88",
+      "1",
+      "2.88"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "e9562baffb6b4c07ab476b55bd8cf695",
+    "question": "Two parallel long straight power lines, belonging to the same circuit, have currents flowing in opposite directions. Their radii are $a$ and $b$, respectively, and the distance between their axes is $d$. The currents are uniformly distributed across their respective cross-sections. What is the value of the self-inductance per unit length when $a \\!=\\! b \\!=\\! 10 \\text{ mm}$ and $d \\!=\\! 20 \\text{ cm}$?",
+    "choices": [
+      "$$\n4. 3~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n1. 1~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n0. 5~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n0. 7~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n2. 3~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n2. 7~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n3. 1~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n1. 9~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n1. 3~\\mu\\mathrm{H} / \\mathrm{m}\n$$",
+      "$$\n2. 5~\\mu\\mathrm{H} / \\mathrm{m}\n$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Electrical Engineering"
+  },
+  {
+    "id": "bba65e6a3854425b8ac4229bd6e12799",
+    "question": "A transparent slab of thickness d has a refractive index n(z) that increases with z. Here z is the vertical  distance inside the slab, measured from the top. The slab is placed between two media with uniform refractive indices ${ n }_{ 1 }$ and ${ n }_{ 2 }$ $(>{ n }_{ 1 })$, as shown in the figure. A ray of light incident with angle ${ \\theta  }_{ i }$ from medium 1 and emerges in medium 2 with refraction angle ${ \\theta  }_{ f }$ with lateral displacement $l$.\nWhich of the following statement(s) is (are) true?",
+    "choices": [
+      "$l$ is independent of $n(z)$",
+      "$${ n }_{ 1 }\\sin { { \\theta }_{ 1 } } = \\left( { n }_{ 2 }-{ n }_{ 1 } \\right) \\sin { { \\theta }_{ f } } $$",
+      "$l$ is independent of ${ n }_{ 1 }$",
+      "$l$ is dependent on ${ n }_{ 2 }$",
+      "$l$ is independent of ${ n }_{ 2 }$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "511c6217678f484c901b7a963f3b4990",
+    "question": "A superconducting rod of mass $m$ is placed on two resistanceless parallel smooth rails connected by a resistor of resistance $R$. Uniform magnetic field $B$ is acting perpendicular to the plane of loop. At $t=0$ velocity $v_0$ is given to the rod. The total heat generated in rod before coming to rest is :",
+    "choices": [
+      "\\(\\dfrac{1}{2}mv_0^2 - \\dfrac{(Bvl)^2}{4R}\\)",
+      "\\(\\dfrac{1}{2}mv_0^2 - \\dfrac{(Bvl)^2}{R}\\)",
+      "\\(\\dfrac{1}{2}mv_0^2 + (Bvl)^2/R \\)",
+      "none of these",
+      "zero",
+      "$$\\dfrac{1}{2}mv_0^2$$",
+      "$$(Bvl)^2/R$$",
+      "\\(\\dfrac{1}{2}mv_0^2 - (Bvl)^2/R \\)",
+      "$$\\dfrac{1}{2}mv_0^2 - \\dfrac{(Bvl)^2}{3R}$$",
+      "\\(\\dfrac{1}{2}mv_0^2 - \\dfrac{(Bvl)^2}{2R}\\)"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "dc469e2d4b9646399db743394cd8dca6",
+    "question": "Calculate: At 500 °C, the percentage of molecules in mercury vapor whose translational energy falls within the range of $(kT-0.1kT) \\sim (kT+0.1kT)$ compared to the total number of molecules.",
+    "choices": [
+      "0.078",
+      "0.012",
+      "0.067",
+      "0.089",
+      "0.102",
+      "0.034",
+      "0.088",
+      "0.056",
+      "0.045",
+      "0.123"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "bf4c00a69b6a4d6b8e360fd3da200c40",
+    "question": "$A$ , $B$ , and $C$ are chosen randomly on a unit circle. Let $H$ be the orthocenter of triangle $ABC$ , and let region $R$ be the locus of $H$ . The area of region $R$ can be expressed as $n\\pi$ , for some integer $n$ . Compute $n$ .",
+    "choices": [
+      "6",
+      "11",
+      "7",
+      "12",
+      "9",
+      "8",
+      "10"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "421ec9d389da40d4badf2d3919c46564",
+    "question": "We now define an algorithm: The definition of a(n) is: Triangular array that counts rooted polyominoes, where a rooted polyomino is a polyomino with one designated cell that serves as its root, arranged in triangle form. Given the input x_list (a series of values): [53, 54, 55, 56, 57, 58, 59, 60, 61, 62], determine the corresponding output sequence y_list.",
+    "choices": [
+      "[15, 5, 17305, 15030, 11465, 7592, 4303, 2066, 827, 262]",
+      "[11, 4, 17320, 15120, 11515, 7575, 4300, 2068, 826, 268]",
+      "[10, 1, 17303, 15115, 11505, 7590, 4302, 2067, 825, 265]",
+      "[14, 3, 17250, 15025, 11475, 7595, 4305, 2070, 828, 264]",
+      "[12, 2, 17203, 15015, 11455, 7490, 4301, 2065, 822, 266]",
+      "[13, 2, 17325, 15100, 11525, 7585, 4299, 2074, 829, 261]",
+      "[18, 2, 17310, 15095, 11425, 7580, 4295, 2063, 824, 267]",
+      "[16, 1, 17330, 15125, 11555, 7600, 4310, 2075, 830, 263]",
+      "[17, 3, 17255, 15065, 11490, 7588, 4306, 2064, 823, 269]",
+      "[19, 4, 17280, 15130, 11535, 7597, 4304, 2069, 821, 270]"
+    ],
+    "discipline": "Engineering",
+    "field": "Computer Science and Technology"
+  },
+  {
+    "id": "23da1b9a8f084af6a05af531a6a8c5c4",
+    "question": "At 262.5 K, dissolving 3.30 mol of $\\mathrm{KCl (s)}$ in 1.0 kg of water forms a saturated solution, with the saturated solution and ice coexisting in equilibrium at this temperature. Taking pure water as the standard state, calculate the activity and activity coefficient of water in the saturated solution. (It is known that the molar freezing point depression of water is $\\Delta_{\\mathrm{f r e}} H_{\\mathrm{m}}=601 \\mathrm{~J \\cdot~mol^{-1}}$.)",
+    "choices": [
+      "0.9300,1.060",
+      "0.9250,1.065",
+      "0.9350,1.053",
+      "0.9480,1.043",
+      "0.9155,1.073",
+      "0.9205,1.068",
+      "0.9321,1.058",
+      "0.9600,1.038",
+      "0.9439,1.048",
+      "0.9550,1.033"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "a08f30bb1a6c4e9fb91e8205cca1d24a",
+    "question": "Bromopahenol blue is an indicator with vale of $K_{ a }=5.84\\times 10^{ -5 }$ Calculate the % of this indicator in these basic form at a pH of 4.84.",
+    "choices": [
+      "80%",
+      "40%",
+      "60%",
+      "30%",
+      "70%",
+      "90%",
+      "20%",
+      "15%",
+      "96%",
+      "10%"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "1bd5099374a64eb6945009c06048e2d8",
+    "question": "Two point charges $+8q$ and $-2q$ are located at $x\\,=\\,0$ and $x\\,=\\,L$ respectively. The location of a point on the $X-axis$ at  which the net electric field due to these two point charges is zero, is",
+    "choices": [
+      "$$\\frac{L}{6}$$",
+      "$$\\frac{L}{9}$$",
+      "$$2L$$",
+      "$$\\frac{L}{4}$$",
+      "$$\\frac{L}{2}$$",
+      "$$\\frac{L}{5}$$",
+      "$$\\frac{L}{7}$$",
+      "$$4L$$",
+      "$$8L$$",
+      "$$\\frac{L}{3}$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "86b2f50ec5944c78b6a1bd99ae6c2983",
+    "question": "We now define an algorithm: The definition of a(n) is: Array of numbers read by upward antidiagonals, arising from Gilbreath's conjecture: the leading row lists the prime numbers in ascending order, and the following rows give the absolute values of the differences of the terms in the previous row. Given the input x_list (a series of values): [90, 91, 92, 93, 94, 95, 96, 97, 98, 99], determine the corresponding output sequence y_list.",
+    "choices": [
+      "[41, 0, 0, 0, 0, 1, 2, 0, 0, 1]",
+      "[40, 1, 0, 0, 1, 1, 1, 0, 0, 0]",
+      "[41, 2, 1, 0, 0, 0, 1, 0, 0, 1]",
+      "[41, 1, 0, 0, 0, 0, 2, 0, 0, 0]",
+      "[40, 1, 0, 0, 0, 0, 3, 0, 1, 0]",
+      "[42, 0, 0, 0, 1, 0, 1, 0, 0, 0]",
+      "[41, 1, 1, 0, 0, 0, 2, 1, 0, 0]",
+      "[40, 1, 0, 0, 0, 2, 1, 0, 0, 0]",
+      "[42, 1, 0, 1, 0, 0, 2, 0, 0, 0]",
+      "[41, 1, 0, 1, 0, 0, 0, 0, 1, 1]"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "23cf21adfb23469ebdc0c327b3de79d1",
+    "question": "Calculate the cell emf for the following reaction\n$2 Ag^{+} (0.010 M)+H_{2}(1atm)$$\\longrightarrow$$2Ag(s)+2H^{+}(pH=10.0).$",
+    "choices": [
+      "1.04 V",
+      "1.06 V",
+      "0.92 V",
+      "1.10 V",
+      "1.08 V",
+      "1.27 V",
+      "0.56 V",
+      "1.07 V",
+      "1.12 V",
+      "1.15 V"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "3129f7e12ab6431dbbebe72084459100",
+    "question": "Three bodies $A,\\: B\\: and\\: C$ have equal surface area and thermal emissivities in the ratio $e_{A}:e_{B}:e_{C}=1: \\displaystyle \\frac {1}{2}: \\displaystyle \\frac {1}{4}$. All the three bodies are radiating at same rate. Their wavelengths corresponding to maximum intensity are $ \\lambda_{A},\\: \\lambda_{B}\\:and\\: \\lambda_{C}$ respectively and their temperatures are $T_{A},\\: T_{B}\\: and\\: T_{C}$ on kelvin scale, then select the incorrect statement :",
+    "choices": [
+      "\\sqrt {e_{A} \\lambda_{A} T_{A} + e_{C} \\lambda_{C} T_{C}} = e_{B} \\lambda_{B} T_{B}",
+      "$$\\sqrt {T_{A} T_{C}}=T_{B}$$",
+      "$$\\sqrt {\\lambda_{A} \\lambda_{C}}=\\lambda_{B}$$",
+      "$$\\sqrt {e_{A} \\lambda_{A} T_{A}.e_{B} \\lambda_{B} T_{B}}=e_{C} \\lambda_{C} T_{C}$$",
+      "\\sqrt {e_{A} T_{A} + e_{C} T_{C}} = e_{B} T_{B}",
+      "\\sqrt {e_{A} T_{A}^2 \\cdot e_{C} T_{C}^2} = e_{B} T_{B}^2",
+      "$$\\sqrt {e_{A} T_{A}} \\sqrt {e_{C} T_{C}}=e_{B} T_{B}$$",
+      "\\sqrt {e_{A} \\lambda_{A} T_{A}.e_{C} \\lambda_{C} T_{C}}=e_{B} \\lambda_{B} T_{B}",
+      "\\sqrt {e_{A} T_{A}^2 + e_{C} T_{C}^2} = e_{B} T_{B}"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "f8e131a40c08460d890fba07fab53470",
+    "question": "Identify the smallest natural number (positive integer) $i$ such that for every integer $x$ with $0 < x < 2784$, there exists an integer $l$ for which satisfies the expression \\[ \\frac{x}{2784} < \\frac{l}{i} < \\frac{m+1}{2785}. \\]",
+    "choices": [
+      "5567",
+      "5565",
+      "5566",
+      "5574",
+      "5570",
+      "5572",
+      "5569",
+      "5568",
+      "5573",
+      "5571"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "e73f4fbbc74049a5bf937c1f155f3867",
+    "question": "At $40^oC$, a brass wire of $1 mm$ radius is hung from the ceiling. A small mass, $M$ is hung from the free end of the wire. When the wire is cooled down from $40^oC$ to $20^oC$ it regains its original length of $0.2 m$. The value of $M$ is close to : (Coefficient of linear expansion and Young's modulus of brass are $10^{-5} / ^oC$ and $10^{11} \\ N/m^2$, respectively; $g = 10 ms^{-2}$)",
+    "choices": [
+      "0.8 \\ kg",
+      "$$0.9 \\ kg$$",
+      "1.2 \\ kg",
+      "$$0.5 \\ kg$$",
+      "1.1 \\ kg",
+      "1.3 \\ kg",
+      "$$9 \\ kg$$",
+      "7.5 \\ kg",
+      "1.8 \\ kg",
+      "$$1.5\\ kg$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Materials Science and Engineering"
+  },
+  {
+    "id": "c760b6119d7249e3b5cb9d7fce5786dc",
+    "question": "In the  given circuit the capacitor has capacitance and it is filled with a resistance material of effective resistance r. The switch is closed at time $\\tau=0$. The charge on capacitor as a function of time t is",
+    "choices": [
+      "\\dfrac{CEr}{(R+r)} \\left(1-e^{\\dfrac{-t}{2\\tau}}\\right), \\tau=\\dfrac{C(R+r)}{R}",
+      "\\dfrac{CEr}{(R+r)} \\left(1-e^{\\dfrac{-3t}{\\tau}}\\right), \\tau=\\dfrac{CRr}{(R+r)}",
+      "\\dfrac{CEr}{(R+r)} \\left(1-e^{\\dfrac{-t}{2\\tau}}\\right), \\tau=\\dfrac{CRr}{(R+r)}",
+      "$$ \\dfrac {CEr}{(R+r)} \\left (1-e^{\\dfrac {-t}{\\tau}}\\right), \\tau=\\dfrac{CRr}{(R+r)} $$",
+      "$$CE \\left(1-e^{\\dfrac{-t}{\\tau}}\\right), \\tau=(R+r)C$$",
+      "\\dfrac{CEr}{(R+r)} \\left(1-e^{\\dfrac{-t}{\\tau}}\\right), \\tau=\\dfrac{CrR}{(R+r)}",
+      "$$\\dfrac{CEr}{(R+r)} \\left(1-e^{\\dfrac{-2t}{\\tau}}\\right), \\tau=\\dfrac{CRr}{(R+r)}$$",
+      "$$EC \\left(1-e ^\\dfrac {-t}{\\tau}\\right),\\tau= \\dfrac {CrR}{(R+r) }$$",
+      "$$\\dfrac{CEr}{(R+r}\\left(1-e^{\\dfrac{-t}{\\tau}}\\right),\\tau=(R+r)c$$",
+      "\\dfrac{CEr}{(R+r)} \\left(1-e^{\\dfrac{-t}{\\tau}}\\right), \\tau=\\dfrac{C(R+r)}{2}"
+    ],
+    "discipline": "Engineering",
+    "field": "Electrical Engineering"
+  },
+  {
+    "id": "ffb26bb80cad4e04b655e78f6ccb3a26",
+    "question": "The function table for $\\operatorname{cos} x, 0^{\\circ} \\leq x \\leq 90^{\\circ}$ is given, with a step size $h=1^{\\prime}=\\left( 1 / 60 \\right)^{\\circ}$. If the function table has 5 significant figures, study the total error bound for approximating $\\operatorname{cos} x$ using linear interpolation as ______.",
+    "choices": [
+      "$$\n3. 8 9 5 0 \\times1 0^{-6}\n$$",
+      "$$\n5. 9 4 1 3 \\times1 0^{-6}\n$$",
+      "$$\n2. 7 6 3 5 \\times1 0^{-6}\n$$",
+      "$$\n7. 2 4 5 8 \\times1 0^{-6}\n$$",
+      "$$\n4. 9 8 2 7 \\times1 0^{-6}\n$$",
+      "$$\n3. 0 2 3 4 \\times1 0^{-6}\n$$",
+      "$$\n8. 1 0 2 4 \\times1 0^{-6}\n$$",
+      "$$\n5. 0 1 0 6 \\times1 0^{-6}\n$$",
+      "$$\n6. 1 5 0 9 \\times1 0^{-6}\n$$",
+      "$$\n9. 3 6 7 1 \\times1 0^{-6}\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "3e391db40d054c73ad247e93438e85c9",
+    "question": "A particle moves along the X-axis according to the equation $x = 10{\\sin ^3}(\\pi t)$. the amplitudes and frequencies of component SHMs are",
+    "choices": [
+      "$$amplitude 10 , 10 ; frequencies 1/2 , 2/2$$",
+      "$$amplitude 10 , 10 ; frequencies 3/2 , 3/2$$",
+      "$$amplitude 30/4, 10/4; frequencies 3/2,1/2$$",
+      "$$amplitude 10 , 10 ; frequencies 1/2 , 1/2$$",
+      "$$amplitude 10, 10; frequencies 3/2, 1/2$$",
+      "$$amplitude 30/4, 10/4; frequencies 1/2, 1/2$$",
+      "$$amplitude 30/4 ,10 ; frequencies 3/2,2$$",
+      "$$amplitude 10 , 10 ; frequencies 1/2 , 3/2$$",
+      "$$amplitude 30/4 , 10/4; frequencies 1/2 , 3/2$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Mechanics"
+  },
+  {
+    "id": "a29dc971f34244a284258c8d7686add3",
+    "question": "What are the values of \\(\\delta_e\\), \\(\\theta_e\\), \\(T_{0,e}\\), and \\(T_e\\) for \\(\\text{Pb(N}_3)_2\\), given the following parameters: \\(\\rho = 3.62 \\, \\text{g·cm}^{-3}\\), \\(\\lambda = 70 \\times 10^{-4} \\, \\text{J·s}^{-1}\\text{·K}^{-1}\\text{·cm}^{-1}\\), \\(Q = 481.5 \\, \\text{KJ·mol}^{-1}\\), \\(E = 154.7 \\, \\text{KJ·mol}^{-1}\\), \\(Z = 10^{14} \\, \\text{s}^{-1}\\), \\(x = 0.05 \\, \\text{cm}\\), \\(\\omega_0 = 2.86\\).",
+    "choices": [
+      "\\(\\delta_e = 2.48 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.05 \\, \\text{K}, \\, T_{0,e} = 28.75 \\, \\text{K}, \\, T_e = 25.6 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.54 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.13 \\, \\text{K}, \\, T_{0,e} = 28.92 \\, \\text{K}, \\, T_e = 25.9 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.52 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.10 \\, \\text{K}, \\, T_{0,e} = 28.85 \\, \\text{K}, \\, T_e = 25.7 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.58 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.15 \\, \\text{K}, \\, T_{0,e} = 29.10 \\, \\text{K}, \\, T_e = 26.0 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.60 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.20 \\, \\text{K}, \\, T_{0,e} = 29.00 \\, \\text{K}, \\, T_e = 26.0 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.55 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.12 \\, \\text{K}, \\, T_{0,e} = 29.00 \\, \\text{K}, \\, T_e = 25.9 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.70 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.50 \\, \\text{K}, \\, T_{0,e} = 29.50 \\, \\text{K}, \\, T_e = 26.5 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.50 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.00 \\, \\text{K}, \\, T_{0,e} = 28.80 \\, \\text{K}, \\, T_e = 25.5 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.54 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.11 \\, \\text{K}, \\, T_{0,e} = 28.91 \\, \\text{K}, \\, T_e = 25.8 \\, \\text{K}\\)",
+      "\\(\\delta_e = 2.53 \\times 10^{-4} \\, \\text{cm}, \\, \\theta_e = 3.10 \\, \\text{K}, \\, T_{0,e} = 28.90 \\, \\text{K}, \\, T_e = 25.7 \\, \\text{K}\\)"
+    ],
+    "discipline": "Engineering",
+    "field": "Weapon Science and Technology"
+  },
+  {
+    "id": "89e025899e794a51b006a2fae9bd56fd",
+    "question": "In maize (corn) plants, a dominant allele I inhibit kernel color, while recessive allele i permits color when homozygous. At a different locus, the dominant allele P causes purple kernel color, while the homozygous recessive genotype pp causes red kernels. If plants heterozygous at both loci are crossed, what will be the phenotypic ratio of the offspring?",
+    "choices": [
+      "9:4:3:0",
+      "9:4:3:1",
+      "9:3:2:2",
+      "9:3:2:0",
+      "9:3:4:0",
+      "9:3:4:1",
+      "9:3:3:2",
+      "9:3:2:1",
+      "9:3:3:1",
+      "9:3:4:2"
+    ],
+    "discipline": "Science",
+    "field": "Biology"
+  },
+  {
+    "id": "ef612ca7f0484df0abf766c80fa17cfc",
+    "question": "The amount of $(NH_{4})_{2}SO_{4}$ having degree of dissocation 75% which should be dissolved in 1500 ml of 1 M $NH_{4}OH$ to decrease its degree of dissociation by 200 times, is [$k_{b}$ of $NH_{4}OH$ = $1.8$ $\\times10^{-5}$]:",
+    "choices": [
+      "112.1gm",
+      "56.0gm",
+      "28.0gm",
+      "140.1gm",
+      "65.4gm",
+      "224.2 gm",
+      "112.2gm"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "3bcaab6bee0d4ac383b119e0a3426f66",
+    "question": "In the reaction $4NO_{2_{(g)}}+O_2{_{(g)}}\\rightarrow 2N_2O_{5_{(g)}}, \\Delta H =-111$kJ if $N_2O_{5_{(s)}}$ is formed instead of $N_2O_{5_{(g)}}$, the $\\Delta$H value in kJ is: $[\\Delta H_{sublimation}$ for $N_2O_5=54$ kJ $mol^{-1}]$",
+    "choices": [
+      "$$-57$$",
+      "$$-111$$",
+      "$$-219$$",
+      "$$-273$$",
+      "$$-165$$",
+      "$$-225$$",
+      "$$-171$$",
+      "$$-177$$",
+      "$$+219$$"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "bb96a86917bc4572a7528b5a73194f79",
+    "question": "What is the execution result of the following program?\nSET TALK OFF\np=1\nm=7\nn=2\nDO WHILE m< >1\nIF INT(m/2)< >m/2 THEN\np=p*n\nENDIF\nn=n*n\nm=INT(m/2)\n? n\n? p\nENDDO\np=p*n\n? p\nRETURN",
+    "choices": [
+      "2\n16\n4\n8\n128",
+      "4\n2\n16\n8\n128",
+      "4\n16\n2\n8\n128",
+      "8\n2\n16\n4\n128",
+      "8\n16\n4\n2\n128",
+      "2\n4\n8\n16\n128",
+      "16\n8\n4\n2\n128",
+      "16\n4\n8\n2\n128",
+      "8\n4\n16\n2\n128",
+      "2\n8\n16\n4\n128"
+    ],
+    "discipline": "Engineering",
+    "field": "Computer Science and Technology"
+  },
+  {
+    "id": "2304647c33d942c286177ebffcb48309",
+    "question": "An open pipe is in resonance in its $2^nd$ harmonic with tuning fork of frequency $f_1$. Now it is closed at one end. If the frequency of the tuning fork is increased slowly from $f_1$ then again a resonance is obtained with a frequency $f_2$. If in this case, the pipe vibrates harmonics then",
+    "choices": [
+      "$$n = 5, f_2 = \\dfrac{4}{3}f_1$$",
+      "$$n = 5, f_2 = \\dfrac{4}{5}f_1$$",
+      "$$n = 5, f_2 = \\dfrac{5}{3}f_1$$",
+      "$$n = 5, f_2 = \\dfrac{5}{6}f_1$$",
+      "$$n = 5, f_2 = \\dfrac{5}{4}f_1$$",
+      "$$n = 5, f_2 = \\dfrac{6}{5}f_1$$",
+      "$$n = 3, f_2 = \\dfrac{3}{4}f_1$$",
+      "$$n = 3, f_2 = \\dfrac{4}{5}f_1$$",
+      "$$n = 3, f_2 = \\dfrac{5}{4}f_1$$",
+      "$$n = 5, f_2 = \\dfrac{3}{4}f_1$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "23b9a56f17c04fb58e3ff3eef40a23c6",
+    "question": "In corn, the allele *b* causes the kernel endosperm to be white, while *b+* is the wild-type purple. Another gene *w* (*waxy*) causes the kernel endosperm to be waxy, while *wx+* is the wild-type starchy. A third gene *cn* causes the cotyledon to be pink, while *cnt* is the wild-type yellow cotyledon. A testcross is performed with the heterozygote female of these three genes, resulting in the following 1000 kernel phenotypes and their counts: 5 wild-type; 6 with white, waxy endosperm and pink cotyledon; 69 with waxy endosperm and pink cotyledon; 67 with white endosperm; 382 with pink cotyledon; 379 with white, waxy endosperm; 48 with waxy endosperm; and 44 with white endosperm and pink cotyledon. Among the phenotypes of the offspring, except where mentioned otherwise, all are wild-type.\nWhat is the map distance between *wx* and *b*?",
+    "choices": [
+      "10.3",
+      "19.3",
+      "13.6",
+      "25.6",
+      "11.1",
+      "22.8",
+      "9.2",
+      "7.5",
+      "15.9",
+      "14.7"
+    ],
+    "discipline": "Agronomy",
+    "field": "Crop Science"
+  },
+  {
+    "id": "ba52e06cbe1a4310a77a7d12cd1db943",
+    "question": "We now define an algorithm: The definition of a(n) is a self-inverse permutation of the positive integers where 1 is fixed, followed by an infinite number of adjacent transpositions (n, n+1). Given the input x_list (a series of values): [63, 64, 65, 66, 67, 68, 69, 70, 71, 72], determine the corresponding output sequence y_list.",
+    "choices": [
+      "[62, 63, 66, 65, 68, 67, 70, 69, 71, 72]",
+      "[63, 64, 66, 65, 68, 67, 70, 69, 72, 71]",
+      "[62, 64, 65, 66, 68, 67, 69, 71, 70, 73]",
+      "[63, 64, 65, 67, 68, 66, 69, 71, 70, 72]",
+      "[63, 65, 64, 68, 66, 69, 67, 71, 70, 72]",
+      "[64, 63, 65, 67, 66, 68, 70, 69, 71, 73]",
+      "[62, 65, 66, 64, 68, 67, 69, 71, 70, 72]",
+      "[62, 65, 64, 67, 66, 69, 68, 71, 70, 73]",
+      "[62, 63, 65, 67, 66, 68, 70, 71, 69, 73]",
+      "[62, 65, 63, 67, 64, 69, 66, 71, 68, 73]"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "e6bd982f726446a4b19041ecb37e458e",
+    "question": "A N-P-N transistor is connected in common emitter configuration in which collector supply is $8 volt$ and the voltage drop across the load resistor of $800 ohm$ connected to the collector circuit is $0.8 volt.$ If current amplification factor $\u0007lpha $ is $\\dfrac{{25}}{{26}}$ and the input resistance of the transistor is $200 ohm$ then the collector emitter voltage, base current, the voltage and power gain are",
+    "choices": [
+      "3.5V,\\,3 \\times {10^{ - 5}}A$ and ${A_V} = 50V,\\,{A_P} = 6500",
+      "$4.5V,\\,3 \\times {10^{ - 5}}A$ and ${A_V} = 50V,\\,{A_P} = 6500$",
+      "$3.5V,\\,2 \\times {10^{ - 5}}A$ and ${A_V} = 50V,\\,{A_P} = 6500$",
+      "$3.5V,\\,3 \\times {10^{ - 5}}A$ and ${A_V} = 60V,\\,{A_P} = 6500$",
+      "$3.5V,\\,2 \\times {10^{ - 5}}A$ and ${A_V} = 50V,\\,{A_P} = 6000",
+      "$7.5 V,\\,4 \\times {10^{ - 5}}A$ and ${A_V} = 100V,\\,{A_P} = 2500$",
+      "$5.6V,\\,3 \\times {10^{ - 5}}A$ and ${A_V} = 60V,\\,{A_P} = 7500$",
+      "$4.5V,\\,2 \\times {10^{ - 5}}A$ and ${A_V} = 60V,\\,{A_P} = 7000$",
+      "5.5V,\\,3 \\times {10^{ - 5}}A$ and ${A_V} = 50V,\\,{A_P} = 7000",
+      "4.5V,\\,2 \\times {10^{ - 5}}A$ and ${A_V} = 50V,\\,{A_P} = 7000"
+    ],
+    "discipline": "Engineering",
+    "field": "Electronic Science and Technology"
+  },
+  {
+    "id": "4573671c7fae46ff89cf11ea0f0e3011",
+    "question": "The chlorate ion can disproportionate in basic solution according to reaction,\n$$\\quad 2ClO_3^- \\rightleftharpoons ClO_2^-+ClO_4^-$$\nwhat is the equilibrium concentration of perchlorate ions from a solution initially at $0.1\\space M$ in chlorate ions at $298\\space K$?\nGiven that :$\\quad E^{\\small\\circ}_{ClO_4^-|ClO_3^-} = 0.36\\space V \\space and \\space E^{\\small\\circ}_{ClO_3^-|ClO_2^-} = 0.33\\space V \\space at \\space 298\\space K$.",
+    "choices": [
+      "$$0.024\\space M$$",
+      "0.021\\space M",
+      "$$0.019\\space M$$",
+      "$$0.19\\space M$$",
+      "0.015\\space M",
+      "0.029\\space M",
+      "0.023\\space M",
+      "0.027\\space M",
+      "0.025\\space M",
+      "$$0.1\\space M$$"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "f4fe0fc973f7495d810892bf956920d4",
+    "question": "LiF crystal has a NaCl structure, and the closest distance between positive and negative ions has been experimentally measured $r_{0} \\!=\\! 0. 2 0 1 4 \\mathrm{n m} ( 1$ molar cohesive energy $U_{c }=$ 1012.8kJ/mo, taking the internal energy of the isolated ion system as the zero point of energy). Try to calculate the bulk elastic modulus $B_{m}$ of the crystal.$B_{m}$=______.",
+    "choices": [
+      "$$ 7. 20 4 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$ 6. 708 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$ 7. 2 4 3 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$7. 232 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$ 7. 248 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$ 6. 2 8 4 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$ B_{m}=7. 264 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$ 7. 2 4 2 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$7. 1 8 4 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$",
+      "$$ 8. 273 \\times1 0^{1 0} ( \\mathrm{N / m^{2}} ) $$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "e30bc7d323c3439482c24eff774d4a98",
+    "question": "A pump is used to pump well water from a depth of 6 meters to a water tower 30 meters above ground level, with a water flow rate of $25 \\, \\text{m}^3/\\text{h}$, and the pump's power consumption is 12 kW. In winter, the temperature of the well water is 3.5°C, and to prevent freezing in winter, the temperature of the water entering the water tower should not be lower than $4^{\\circ} \\text{C}$. The entire system and pipelines are insulated with a certain thickness of insulation material. Is it necessary to install a heater in the pipeline? If necessary, how much heat needs to be added? Assume that the difference in kinetic energy of the water at the inlet and outlet of the pipeline can be neglected. The specific heat capacity of the water is $c_{p}=4.187 \\, \\text{kJ}/(\\text{kg} \\cdot \\text{K})$, and the enthalpy difference of the water $\\Delta h \\cong c_{p} \\Delta t$, with the density of water taken as 1000 kg/m³.",
+    "choices": [
+      "$$\n1.6 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n1.5 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n1.7 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n1.9 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n2.0 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n2.2 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n1.2 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n2.5 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n1.8 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$",
+      "$$\n2.1 {\\times} 10^{4} \\, \\mathrm{kJ/h}\n$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Power Engineering and Engineering Thermophysics"
+  },
+  {
+    "id": "3f2f94372049481fa11b9d896aa00758",
+    "question": "A curve at right angles to each of a family of curves is called the orthogonal trajectory of the given family of curves. If the family of curves is $\\mathbf{x}^{2}+\\mathbf{y}^{2}=2 \\mathbf{c} \\mathbf{x}$(c is constant), then the orthogonal trajectory of the family of curves is ______.",
+    "choices": [
+      "$$\\mathrm{y} = \\mathrm{c}_{1} \\ ( \\mathrm{y}^{2} + \\mathrm{x}^{3} )$$",
+      "$$\\mathrm{y} \\!=\\! \\mathrm{c}_{1} \\ \\ ( \\mathrm{x}^{4} \\!+\\! \\mathrm{y}^{} )$$",
+      "$$\\mathrm{y} \\!=\\! \\mathrm{c}_{1} \\ \\ ( \\mathrm{x}^{4} \\!+\\! \\mathrm{y}^{4} )$$",
+      "$$\\mathrm{y} \\!=\\! \\mathrm{c}_{1} \\ \\ ( \\mathrm{x}^{3} \\!+\\! \\mathrm{y}^{4} )$$",
+      "$$\\mathrm{y} \\!=\\! \\mathrm{c}_{1} \\ \\ ( \\mathrm{x}^{3} \\!+\\! 2\\mathrm{y}^{3} )$$",
+      "$$\\mathrm{y} = \\mathrm{c}_{1} \\ ( \\mathrm{x}^{2} + \\mathrm{2y}^{2} )$$",
+      "$$\\mathrm{y} \\!=\\! \\mathrm{c}_{1} \\ \\ ( \\mathrm{3x}^{2} \\!+\\! \\mathrm{y}^{2} +x)$$",
+      "$$\\mathrm{y} \\!=\\! \\mathrm{c}_{1} \\ \\ ( \\mathrm{2x}^{2} \\!+\\! \\mathrm{y}^{2}+2x )$$",
+      "$$\\mathrm{y} \\!=\\! \\mathrm{c}_{1} \\ \\ ( \\mathrm{x}^{2} \\!+\\! \\mathrm{y}^{2} )$$"
+    ],
+    "discipline": "Science",
+    "field": "Mathematics"
+  },
+  {
+    "id": "e313bac23c0a44a09b34da5cda7a7a5a",
+    "question": "A liquid at 90°F is flowing at a rate of 40 gal/min through a horizontalpipe line of constant diameter 1.61 in. The pipe length is 50 ft. The system con-tains two 90° standard elbows, two valves and a tee joint across the flow. The density and viscosity of the fluid flowing at 90°F are 53lb_m/ft and 0.5 cp respectively. Calculate the pressure loss in the sys-tem with gate valves and then with globe valves. As-sume the valves are fully opened.",
+    "choices": [
+      "Pressure loss: - 1.54lb_f/in^2 (gate valve), - 4.52lb_f/in^2 (globe valve)",
+      "Pressure loss: - 2.75lb_f/in^2 (gate valve), - 5.00lb_f/in^2 (globe valve)",
+      "Pressure loss: - 3.54lb_f/in^2 (gate valve), - 6.52lb_f/in^2 (globe valve)",
+      "Pressure loss: - 2.00lb_f/in^2 (gate valve), - 3.50lb_f/in^2 (globe valve)",
+      "Pressure loss: - 1.00lb_f/in^2 (gate valve), - 6.00lb_f/in^2 (globe valve)",
+      "Pressure loss: - 4.54lb_f/in^2 (gate valve), - 7.52lb_f/in^2 (globe valve)",
+      "Pressure loss: - 2.54lb_f/in^2 (gate valve), - 5.52lb_f/in^2 (globe valve)",
+      "Pressure loss: - 3.00lb_f/in^2 (gate valve), - 4.00lb_f/in^2 (globe valve)",
+      "Pressure loss: - 2.54lb_f/in^2 (gate valve), - 4.52lb_f/in^2 (globe valve)",
+      "Pressure loss: - 3.24lb_f/in^2 (gate valve), - 6.24lb_f/in^2 (globe valve)"
+    ],
+    "discipline": "Engineering",
+    "field": "Power Engineering and Engineering Thermophysics"
+  },
+  {
+    "id": "0b1bbec934074696a8b42233f6c5d1d2",
+    "question": "Introduce flue gas at a temperature of 200°C and a flow rate of 1.6 $m^3/s$ into a settling chamber for separation with dimensions of 10 (length) $\\times$ 2 (width) $\\times$ 2 (height) $({m}^{3})$. Given a dust density of 4880 $kg/{m}^{3}$, find the minimum particle size of dust that can be completely separated is ().",
+    "choices": [
+      "$10 5. 5 9 \\mu\\mathrm{m}$",
+      "$5 0. 7 8 \\mu\\mathrm{m}$",
+      "$6 1. 2 1 \\mu\\mathrm{m}$",
+      "$9 6. 7 3 \\mu\\mathrm{m}$",
+      "$11 3. 3 4 \\mu\\mathrm{m}$",
+      "$8 4. 9 0 \\mu\\mathrm{m}$",
+      "$2 7. 9 7 \\mu\\mathrm{m}$",
+      "$3 5. 3 4 \\mu\\mathrm{m}$",
+      "$7 2. 8 4 \\mu\\mathrm{m}$",
+      "$4 1. 5 9 \\mu\\mathrm{m}$"
+    ],
+    "discipline": "Engineering",
+    "field": "Chemical Engineering and Technology"
+  },
+  {
+    "id": "73021a7283354a64a29236e42b6847ee",
+    "question": "A coffee-cup calorimeter of the type contains 150.0 g\nof water at 25.1 °C. A 121.0-g block of copper metal is heated to 100.4 °C by putting it in a beaker of boiling water. The specific heat of $\\mathrm{C u} ( s )$ is $0. 3 8 5 J / \\mathrm{g·K}$ The Cu is added to the calorimeter, and after a time the contents of the cup reach a constant temperature of 30.1°C.The difference is due to heat loss through the Styrofoam cups and the heat necessary to raise the temperature of the inner wall of the apparatus. The heat capacity of the calorimeter is the amount of heat necessary to raise the temperature of the apparatus (the cups and the stopper) by 1 K. Calculate the heat capacity of the calorimeter in J/K.",
+    "choices": [
+      "$$\n4 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n9 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n3 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n8 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n6 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n1 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n2 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n0 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n5 \\times1 0 \\, \\mathrm{J / K}.\n$$",
+      "$$\n7 \\times1 0 \\, \\mathrm{J / K}.\n$$"
+    ],
+    "discipline": "Science",
+    "field": "Physics"
+  },
+  {
+    "id": "f379535e8c764aa889aeb8e9adc9c770",
+    "question": "We now define an algorithm: The definition of a(n) is: Number of ON cells at the n-th generation of a one-dimensional cellular automaton defined by Rule 150, starting with a single ON cell at generation 0, where Rule 150 follows the rules for updating cells based on their neighbors as described in elementary cellular automata. Given the input x_list (a series of values): [65, 66, 67, 68, 69, 70, 71, 72, 73, 74], determine the corresponding output sequence y_list.",
+    "choices": [
+      "[6, 6, 12, 6, 24, 12, 30, 6, 24, 24]",
+      "[7, 7, 13, 7, 25, 13, 31, 7, 25, 25]",
+      "[9, 9, 15, 9, 27, 15, 33, 9, 27, 27]",
+      "[8, 8, 14, 8, 26, 14, 32, 8, 26, 26]",
+      "[12, 12, 18, 12, 30, 18, 36, 12, 30, 30]",
+      "[5, 5, 11, 5, 23, 11, 29, 5, 23, 23]",
+      "[14, 14, 20, 14, 32, 20, 38, 14, 32, 32]",
+      "[13, 13, 19, 13, 31, 19, 37, 13, 31, 31]",
+      "[10, 10, 16, 10, 28, 16, 34, 10, 28, 28]",
+      "[11, 11, 17, 11, 29, 17, 35, 11, 29, 29]"
+    ],
+    "discipline": "Engineering",
+    "field": "Computer Science and Technology"
+  },
+  {
+    "id": "4e54b73501f440a095cd318e65c0a100",
+    "question": "Ammonia is absorbed using water in a packed tower. The operating pressure is 101.3 kPa, and the temperature is 298 K. Assuming the effective contact time of the liquid exposed to the gas at the surface of the packing is 0.01 s, and knowing that under the operating conditions the diffusion coefficient of ammonia in water is $D = 1.77 \\times 10^{-9}$ m²/s, try applying the solute penetration model to calculate the average mass transfer coefficient $k_{\\mathrm{cm}}$.",
+    "choices": [
+      "$$\n5. 0 5 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n4. 6 8 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n5. 2 3 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n5. 3 0 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n4. 9 1 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n4. 5 7 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n3. 5 4 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n4. 1 2 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n3. 8 9 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$",
+      "$$\n4. 7 5 \\times1 0^{-4} \\, \\mathrm{m / s}\n$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Chemical Engineering and Technology"
+  },
+  {
+    "id": "38e7e19db99946f1a190f00426b229c0",
+    "question": "A particle starting from rest moves along the circumference of a circle of radius r =$\\sqrt{2}$ m and angular acceleration $\\alpha$ = $\\dfrac{\\pi}{4}$ rad /s$^{2}$ .What is the magnitude of its average velocity in the times it completes a quarter rotation ?",
+    "choices": [
+      "$\\dfrac {2\\sqrt{2}}{\\pi}$ m/ s",
+      "$\\dfrac{\\pi} {\\sqrt{2}}$ m /s",
+      "$$\\dfrac{\\pi} {2\\sqrt{3}}$$",
+      "$\\dfrac{\\pi} {2\\sqrt{2}}$ m/s",
+      "$\\dfrac{\\pi} {3\\sqrt{2}}$ m/s",
+      "$\\dfrac{\\pi} {3}$ m/s",
+      "$$\\dfrac{\\pi} {4} m/s$$",
+      "$\\dfrac{\\pi} {2}$ m/s",
+      "$$\\dfrac{2\\sqrt{2}}{\\pi}$$",
+      "$\\dfrac{\\pi} {4\\sqrt{2}}$ m/s"
+    ],
+    "discipline": "Engineering",
+    "field": "Mechanics"
+  },
+  {
+    "id": "dfe791a34609485cad4160cb7b7a9921",
+    "question": "Given,${NH}_{3}(g)+3{Cl}_{2}(g)\\rightleftharpoons N{Cl}_{3}(g)+3HCl(g);-\\Delta {H}_{1}$${N}_{2}(g)+3{H}_{2}(g)\\rightleftharpoons 2{NH}_{3}(g);-\\Delta {H}_{2}$${H}_{2}(g)+{Cl}_{2}(g)\\rightleftharpoons 2HCl(g);\\Delta {H}_{3}$The heat formation of $N{Cl}_{3}(g)$ in terms of $\\Delta {H}_{1},\\Delta {H}_{2}$ and $\\Delta {H}_{3}$ is:",
+    "choices": [
+      "$$\\Delta {H}_{f}=-\\Delta {H}_{1}+\\cfrac{3}{2}\\Delta {H}_{2}-\\cfrac{3}{2}\\Delta {H}_{3}$$",
+      "none of these",
+      "$$\\Delta {H}_{f}=-\\Delta {H}_{1}-\\cfrac{1}{2}\\Delta {H}_{2}+\\cfrac{3}{2}\\Delta {H}_{3}$$",
+      "$$\\Delta {H}_{f}=-\\Delta {H}_{1}+\\cfrac{3}{2}\\Delta {H}_{2}+\\cfrac{1}{2}\\Delta {H}_{3}$$",
+      "$$\\Delta {H}_{f}=-\\Delta {H}_{1}+\\cfrac{1}{2}\\Delta {H}_{2}-\\cfrac{3}{2}\\Delta {H}_{3}$$",
+      "$$\\Delta {H}_{f}=-\\Delta {H}_{1}+\\cfrac{1}{2}\\Delta {H}_{2}-\\cfrac{1}{2}\\Delta {H}_{3}$$",
+      "$$\\Delta {H}_{f}=-\\Delta {H}_{1}+\\cfrac{1}{2}\\Delta {H}_{2}+\\cfrac{1}{2}\\Delta {H}_{3}$$",
+      "$$\\Delta {H}_{f}=\\Delta {H}_{1}-\\cfrac{1}{2}\\Delta {H}_{2}-\\cfrac{3}{2}\\Delta {H}_{3}$$",
+      "$$\\Delta {H}_{f}=-\\Delta {H}_{1}+\\cfrac{1}{2}\\Delta {H}_{2}-\\cfrac{5}{2}\\Delta {H}_{3}$$",
+      "$$\\Delta {H}_{f}=-\\Delta {H}_{1}+\\cfrac{1}{2}\\Delta {H}_{2}+\\cfrac{3}{2}\\Delta {H}_{3}$$"
+    ],
+    "discipline": "Science",
+    "field": "Chemistry"
+  },
+  {
+    "id": "bd5e9f3f0c264bfcbdb0d65bafd77574",
+    "question": "What is the equilibrium composition of a mixture ofcarbon monoxide, carbon dioxide, and molecular oxygen at 3000°K and30psia? Assume the mixture contains 5 atoms of oxygenper atom of carbon.",
+    "choices": [
+      "x_CO= 0.082, x_(_O)2 = 0.63, x_C_(_O)2 = 0.287",
+      "x_CO= 0.075, x_(_O)2 = 0.675, x_C_(_O)2 = 0.25",
+      "x_CO= 0.0891, x_(_O)2 = 0.615, x_C_(_O)2 = 0.296",
+      "x_CO= 0.099, x_(_O)2 = 0.60, x_C_(_O)2 = 0.30",
+      "x_CO= 0.087, x_(_O)2 = 0.62, x_C_(_O)2 = 0.293",
+      "x_CO= 0.095, x_(_O)2 = 0.605, x_C_(_O)2 = 0.3",
+      "x_CO= 0.085, x_(_O)2 = 0.58, x_C_(_O)2 = 0.335",
+      "x_CO= 0.091, x_(_O)2 = 0.61, x_C_(_O)2 = 0.29",
+      "x_CO= 0.093, x_(_O)2 = 0.59, x_C_(_O)2 = 0.317",
+      "x_CO= 0.081, x_(_O)2 = 0.65, x_C_(_O)2 = 0.26"
+    ],
+    "discipline": "Engineering",
+    "field": "Chemical Engineering and Technology"
+  },
+  {
+    "id": "28a9c169553b4f5f975109a404ca5b46",
+    "question": "$1 m^3$ of a gas is compressed suddenly at atmospheric pressure and temperature $27^0C$ such that its temperature becomes $627^0C$. The final pressure of gas will be ( $\\gamma = 1.5$)-",
+    "choices": [
+      "7.2 \\times 10^4 N/ m^2",
+      "2.7 \\times 10^5 N/ m^2",
+      "2.7 \\times 10^6 N/ m^2",
+      "$$7.2\\times 10^5 N/ m^2$$",
+      "$$27\\times 10^6 N/ m^2$$",
+      "7.2 \\times 10^6 N/ m^2",
+      "27 \\times 10^4 N/ m^2",
+      "$$27\\times 10^5 N/ m^2$$"
+    ],
+    "discipline": "Engineering",
+    "field": "Power Engineering and Engineering Thermophysics"
+  }
+]

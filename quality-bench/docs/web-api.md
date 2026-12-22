@@ -54,6 +54,8 @@ Errors are `{"error": {"code", "message", "details"}}` with 400 / 403 / 404 / 40
 | `POST /api/queue/remove` | `{id}` | removes a queued/done/failed item (a `running` item is refused) |
 | `POST /api/queue/clear` | `{}` | drops all items except a running one and disarms the queue |
 | `POST /api/queue/start` | `{}` | arms the queue and, when idle, starts all `queued` items as one job (`started: true` + job, each run followed by `score.py`); while another job or a CLI `run.sh` is running returns `{started: false, armed: true, items}` and the worker starts the batch as soon as the bench is free |
+| `POST /api/queue/cancel` | `{}` | disarms the queue, cancels the active job or stops a CLI `run.sh`, and keeps remaining `queued` items for a later resume; returns `{cancelled, active: false, items}` |
+| `POST /api/queue/reorder` | `{id, direction: "up"\|"down"}` | moves a `queued` item past its nearest queued neighbour and reorders pending steps of the active queue job; returns the updated queue state |
 
 ## Run form fields
 

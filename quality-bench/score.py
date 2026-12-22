@@ -107,6 +107,7 @@ def _norm_math(s):
     s = re.sub(r"\^\s*\{?\s*\\circ\s*\}?", "", s)          # degree marks
     s = s.replace("\\%", "%").replace("\\times", "*").replace("\\cdot", "*")
     s = s.replace("\\pi", " pi ")
+    s = s.replace("\\theta", " theta ")
     s = re.sub(r"\\infty", " inf ", s)
     s = s.replace("∞", " inf ")
     s = re.sub(r"\b(?:infinity|infty|oo|inf)\b", " inf ", s, flags=re.I)
@@ -146,7 +147,9 @@ def _norm_math(s):
     s = s.replace("%", "")
     s = s.replace("{", "").replace("}", "")
     s = s.replace("^", "**")
+    s = re.sub(r"(?<![A-Za-z])(tan|sin|cos|log|ln|exp|sqrt)\s*\(\s*([A-Za-z0-9.]+)\s*\)", r"\1 \2", s)
     s = _strip_simple_parens(s)
+    s = re.sub(r"(?<![\d.])0+(?=\d)", "", s)
     return re.sub(r"\s+", "", s).lower()
 
 
@@ -369,7 +372,46 @@ def math_equal_answer(my, expected_values, question=""):
     return any(math_equal(c, g) for c in candidates for g in expected_values)
 
 
+def _answers_by_id(answers, ids=None):
+    raw = {str(k): v for k, v in (answers or {}).items()}
+    if ids is None:
+        out = dict(raw)
+        for k, v in raw.items():
+            if "_" in k:
+                out.setdefault(k.rsplit("_", 1)[-1], v)
+        return out
+    ids = [str(x) for x in ids]
+    idset = set(ids)
+    out = {k: v for k, v in raw.items() if k in idset}
+    by_suffix = {}
+    for tid in ids:
+        tail = tid.rsplit("/", 1)[-1] if "/" in tid else tid.rsplit("_", 1)[-1]
+        by_suffix.setdefault(tail, []).append(tid)
+    for k, v in raw.items():
+        if k in out:
+            continue
+        cands = []
+        if "/" in k:
+            cands.append(k.rsplit("/", 1)[-1])
+        if "_" in k:
+            cands.append(k.rsplit("_", 1)[-1])
+        for c in cands:
+            matches = by_suffix.get(c, [])
+            if len(matches) == 1 and matches[0] not in out:
+                out[matches[0]] = v
+                break
+    return out
+
+
+def _norm_bbh(value):
+    s = str(value if value is not None else "").strip()
+    if len(s) >= 3 and s[0] == "(" and s[-1] == ")" and not any(ch.isspace() for ch in s[1:-1]):
+        s = s[1:-1]
+    return re.sub(r"\s+", " ", s.replace(",", " ")).strip().lower()
+
+
 def score_math(answers, truth, key="answer", questions=None):
+    answers = _answers_by_id(answers, [t["id"] for t in truth])
     questions = questions or {}
     valid = [t for t in truth if not t.get("invalid")]
     correct = answered = 0
@@ -385,7 +427,9 @@ def score_math(answers, truth, key="answer", questions=None):
     return correct, len(valid), answered
 
 # ---------- per-benchmark scorers ----------
-def score_mc(answers, truth, key="answer"):
+def score_mc(answers, truth, key="answer", normalize=None):
+    answers = _answers_by_id(answers, [t["id"] for t in truth])
+    norm = normalize or norm_str
     valid = [t for t in truth if not t.get("invalid")]
     correct = answered = 0
     for t in valid:
@@ -394,11 +438,12 @@ def score_mc(answers, truth, key="answer"):
         if my is None:
             continue
         answered += 1
-        if any(norm_str(my) == norm_str(g) for g in accepted_values(t, key)):
+        if any(norm(my) == norm(g) for g in accepted_values(t, key)):
             correct += 1
     return correct, len(valid), answered
 
 def score_numeric(answers, truth, key="answer"):
+    answers = _answers_by_id(answers, [t["id"] for t in truth])
     valid = [t for t in truth if not t.get("invalid")]
     correct = answered = 0
     for t in valid:
@@ -512,7 +557,7 @@ def load_time(run_dir, test):
         return float(m.group(1))
     return None
 
-BENCH_NAMES = ["mmlu", "gsm8k", "hellaswag", "arc", "math", "winogrande", "bbh", "humaneval", "terminal", "terminal_hard", "classeval", "polyglot"]
+BENCH_NAMES = ["mmlu", "gsm8k", "hellaswag", "arc", "math", "winogrande", "bbh", "mmlu_pro", "supergpqa", "gpqa", "aime", "humaneval", "terminal", "terminal_hard", "classeval", "polyglot"]
 
 def resolve_run(argv):
     """argv[1] is a RUN_NAME or a bare MODEL; argv[2] (optional) a RUN_ID.
@@ -616,8 +661,20 @@ def main():
     c, n, a = score_mc(A.get("winogrande", {}), load("truth_winogrande.json"))
     report("WinoGrande", c, n, "MC", "winogrande", answered=a)
     # BBH
-    c, n, a = score_mc(A.get("bbh", {}), load("truth_bbh.json"))
+    c, n, a = score_mc(A.get("bbh", {}), load("truth_bbh.json"), normalize=_norm_bbh)
     report("BBH", c, n, "exact", "bbh", answered=a)
+    # MMLU-Pro
+    c, n, a = score_mc(A.get("mmlu_pro", {}), load("truth_mmlu_pro.json"))
+    report("MMLU-Pro", c, n, "MC", "mmlu_pro", answered=a)
+    # SuperGPQA
+    c, n, a = score_mc(A.get("supergpqa", {}), load("truth_supergpqa.json"))
+    report("SuperGPQA", c, n, "MC", "supergpqa", answered=a)
+    # GPQA
+    c, n, a = score_mc(A.get("gpqa", {}), load("truth_gpqa.json"))
+    report("GPQA", c, n, "MC", "gpqa", answered=a)
+    # AIME
+    c, n, a = score_numeric(A.get("aime", {}), load("truth_aime.json"))
+    report("AIME", c, n, "math", "aime", answered=a)
     # HumanEval
     he_truth = load("truth_humaneval.json")
     res = score_humaneval(sol_path, he_truth)
@@ -650,9 +707,10 @@ def main():
 
     report_names = {"mmlu": "MMLU", "gsm8k": "GSM8K", "hellaswag": "HellaSwag",
                     "arc": "ARC-Chall", "math": "MATH", "winogrande": "WinoGrande",
-                    "bbh": "BBH", "humaneval": "HumanEval", "terminal": "Terminal",
-                    "terminal_hard": "TermHard", "classeval": "ClassEval",
-                    "polyglot": "Polyglot"}
+                    "bbh": "BBH", "mmlu_pro": "MMLU-Pro", "supergpqa": "SuperGPQA",
+                    "gpqa": "GPQA", "aime": "AIME", "humaneval": "HumanEval",
+                    "terminal": "Terminal", "terminal_hard": "TermHard",
+                    "classeval": "ClassEval", "polyglot": "Polyglot"}
     loop_benches = [(b, r) for b, r in loop_benches
                     if not (summary.get(report_names.get(b, b)) or {}).get("complete")]
 

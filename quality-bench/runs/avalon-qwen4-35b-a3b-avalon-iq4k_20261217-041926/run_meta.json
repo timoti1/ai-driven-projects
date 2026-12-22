@@ -1,9 +1,0 @@
-{
- "model": "avalon-qwen4-35b-a3b-avalon-iq4k",
- "model_file": "",
- "context_size": "200000",
- "seed": "1234",
- "endpoint": "192.168.1.104:8080",
- "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,humaneval,terminal,terminal_hard",
- "created": "2026-12-17T06:04:41"
-}

@@ -52,11 +52,15 @@ def _public(item):
              "run_name", "overall_acc", "error", "created", "started", "finished")}
 
 
+def _state(data):
+    return {"active": bool(data.get("active")),
+            "items": [_public(i) for i in data.get("items", [])]}
+
+
 def state():
     with _lock:
         data = _load()
-    return {"active": bool(data.get("active")),
-            "items": [_public(i) for i in data["items"]]}
+    return _state(data)
 
 
 def add(request):
@@ -102,6 +106,28 @@ def remove(item_id):
             data["items"] = keep
             _save(data)
     return removed
+
+
+def move(item_id, direction):
+    if direction not in ("up", "down"):
+        raise ValueError("direction must be up or down")
+    with _lock:
+        data = _load()
+        items = data["items"]
+        idx = next((n for n, item in enumerate(items)
+                    if item.get("id") == item_id), None)
+        if idx is None:
+            raise ValueError("queue item not found")
+        if items[idx].get("state") != "queued":
+            raise ValueError("only queued items can be moved")
+        step = -1 if direction == "up" else 1
+        j = idx + step
+        while 0 <= j < len(items) and items[j].get("state") != "queued":
+            j += step
+        if 0 <= j < len(items):
+            items[idx], items[j] = items[j], items[idx]
+            _save(data)
+        return _state(data)
 
 
 def clear():

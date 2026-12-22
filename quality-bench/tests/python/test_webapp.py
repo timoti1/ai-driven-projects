@@ -42,7 +42,7 @@ class StoreTests(unittest.TestCase):
     def test_question_rows_are_limited(self):
         rows, total = store.question_rows(store.known_runs()[0], "mmlu", limit=5)
         self.assertLessEqual(len(rows), 5)
-        self.assertEqual(total, 200)
+        self.assertEqual(total, 100)
 
     def test_humaneval_counts_entry_points_not_extra_helpers(self):
         tmp = tempfile.mkdtemp()
@@ -82,7 +82,7 @@ class StoreTests(unittest.TestCase):
         store.META = os.path.join(tmp, "meta")
         run = "m_code_curve"
         base = os.path.join(store.RUNS, run, "classeval", "tasks")
-        for tid in ("ClassEval_0", "ClassEval_1"):
+        for tid in ("ClassEval_0", "ClassEval_2"):
             os.makedirs(os.path.join(base, tid))
         try:
             open(os.path.join(base, "ClassEval_0", ".done"), "w").close()
@@ -92,12 +92,35 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(c1["overall_acc"], None)
             self.assertEqual(c1["points"], [[1, 0.0]])
             self.assertIn("ClassEval", [b["label"] for b in c1["benches"]])
-            open(os.path.join(base, "ClassEval_1", ".done"), "w").close()
+            open(os.path.join(base, "ClassEval_2", ".done"), "w").close()
             c2 = store.curve_data(run)
             self.assertIsNot(c2, c1)
             self.assertEqual(c2["answered"], 2)
             self.assertEqual(c2["pending"], 2)
             self.assertEqual(c2["points"], [[1, 0.0], [2, 0.0]])
+        finally:
+            store.RUNS, store.RESULTS, store.META = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_prefixed_arc_answers_count_in_curve(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS, store.RESULTS, store.META
+        store.RUNS = os.path.join(tmp, "runs")
+        store.RESULTS = os.path.join(tmp, "results")
+        store.META = os.path.join(tmp, "meta")
+        run = "m_arc_prefix"
+        rd = os.path.join(store.RUNS, run)
+        os.makedirs(rd)
+        try:
+            truth = {str(t["id"]): str(t["answer"]) for t in store._load_bench_file("truth", "arc")}
+            ids = [str(q["id"]) for q in store._load_bench_file("questions", "arc")][:2]
+            with open(os.path.join(rd, "answers.json"), "w") as f:
+                json.dump({"arc": {f"ARC-Challenge_tr_{ids[0]}": truth[ids[0]],
+                                   f"ARC-Challenge_va_{ids[1]}": truth[ids[1]]}}, f)
+            curve = store.curve_data(run)
+            self.assertEqual(curve["answered"], 2)
+            self.assertEqual(curve["correct"], 2)
+            self.assertEqual([b["bench"] for b in curve["benches"]], ["arc"])
         finally:
             store.RUNS, store.RESULTS, store.META = saved
             shutil.rmtree(tmp, ignore_errors=True)
@@ -130,23 +153,24 @@ class StoreTests(unittest.TestCase):
         run = "m_run1"
         rd = os.path.join(store.RUNS, run)
         os.makedirs(rd)
+        mmlu_ids = [str(q["id"]) for q in store._load_bench_file("questions", "mmlu")]
         try:
             with open(os.path.join(rd, "answers.json"), "w") as f:
-                json.dump({"mmlu": {"1": "A", "2": "B", "3": "C"}}, f)
+                json.dump({"mmlu": {qid: "A" for qid in mmlu_ids[:3]}}, f)
             with open(os.path.join(rd, "pi_stream_mmlu.jsonl"), "w") as f:
                 f.write("")
             snap = store.progress_snapshot(run, ["mmlu", "gsm8k"], active=True)
-            self.assertEqual(snap["overall"], {"answered": 3, "total": 300,
-                                              "percent": 1.0})
+            self.assertEqual(snap["overall"], {"answered": 3, "total": 200,
+                                              "percent": 1.5})
             self.assertEqual(snap["current"]["bench"], "mmlu")
             self.assertEqual(snap["current"]["answered"], 3)
-            self.assertEqual(snap["current"]["total"], 200)
+            self.assertEqual(snap["current"]["total"], 100)
             self.assertEqual((snap["index"], snap["of"]), (1, 2))
             # a finished bench hands over to the next incomplete one
             with open(os.path.join(rd, "answers.json"), "w") as f:
-                json.dump({"mmlu": {str(i): "A" for i in range(200)}}, f)
+                json.dump({"mmlu": {qid: "A" for qid in mmlu_ids}}, f)
             snap = store.progress_snapshot(run, ["mmlu", "gsm8k"], active=True)
-            self.assertEqual(snap["overall"]["answered"], 200)
+            self.assertEqual(snap["overall"]["answered"], 100)
             self.assertEqual(snap["current"]["bench"], "gsm8k")
             self.assertEqual(snap["current"]["answered"], 0)
             self.assertEqual(snap["index"], 2)
@@ -196,8 +220,9 @@ class StoreTests(unittest.TestCase):
         rd = os.path.join(store.RUNS, run)
         os.makedirs(rd)
         try:
+            mmlu_id = str(store._load_bench_file("questions", "mmlu")[0]["id"])
             with open(os.path.join(rd, "answers.json"), "w") as f:
-                json.dump({"mmlu": {"1": "A"}}, f)
+                json.dump({"mmlu": {mmlu_id: "A"}}, f)
             with open(os.path.join(rd, "run_meta.json"), "w") as f:
                 json.dump({"model": "my-model", "seed": "1234",
                            "benches": "mmlu,gsm8k"}, f)
@@ -206,8 +231,8 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(snap["run_name"], run)
             self.assertEqual(snap["status"], "partial")
             self.assertIsNone(snap["current"])       # not running: no current bench
-            self.assertEqual(snap["overall"], {"answered": 1, "total": 300,
-                                              "percent": 0.3})
+            self.assertEqual(snap["overall"], {"answered": 1, "total": 200,
+                                              "percent": 0.5})
             self.assertEqual((snap["model"], snap["run_id"]),
                              ("my-model", "20261215-120000"))
             self.assertTrue(snap["resume"])
@@ -342,8 +367,9 @@ models:
                 json.dump({"model": "my-model", "seed": "1234",
                            "context_size": "131072",
                            "benches": "gsm8k,mmlu"}, f)
+            gsm_id = str(store._load_bench_file("questions", "gsm8k")[0]["id"])
             with open(os.path.join(rd, "answers.json"), "w") as f:
-                json.dump({"gsm8k": {"1": "1"}}, f)
+                json.dump({"gsm8k": {gsm_id: "1"}}, f)
             info = store.resume_info(run)
             self.assertEqual(info["model"], "my-model")
             self.assertEqual(info["run_id"], "20261216-010000")
@@ -391,12 +417,12 @@ models:
         with open(os.path.join(store.RESULTS, f"results_{run}.json"), "w") as f:
             json.dump({"model": run, "per_benchmark": {
                 "TermHard": {"correct": 50, "total": 50, "acc": 100.0, "time_s": 270.6},
-                "MMLU": {"correct": 184, "total": 200, "acc": 92.0, "time_s": 357.3}},
-                "overall": {"correct": 234, "total": 250, "acc": 93.6, "time_s": 627.9}}, f)
+                "MMLU": {"correct": 92, "total": 100, "acc": 92.0, "time_s": 357.3}},
+                "overall": {"correct": 142, "total": 150, "acc": 94.67, "time_s": 627.9}}, f)
         try:
             entry = store.run_entry(run)
             self.assertEqual(entry["per_bench"]["terminal_hard"]["answered"], 50)
-            self.assertEqual(entry["per_bench"]["mmlu"]["answered"], 184)
+            self.assertEqual(entry["per_bench"]["mmlu"]["answered"], 92)
             self.assertEqual(entry["times"]["terminal_hard"], 270.6)
             self.assertEqual(entry["times"]["mmlu"], 357.3)
         finally:
@@ -520,8 +546,9 @@ class JobTests(unittest.TestCase):
         run = "m_run1"
         rd = os.path.join(store.RUNS, run)
         os.makedirs(rd)
+        mmlu_ids = [str(q["id"]) for q in store._load_bench_file("questions", "mmlu")]
         with open(os.path.join(rd, "answers.json"), "w") as f:
-            json.dump({"mmlu": {"1": "A", "2": "B"}}, f)
+            json.dump({"mmlu": {mmlu_ids[0]: "A", mmlu_ids[1]: "B"}}, f)
         with open(os.path.join(rd, "pi_stream_mmlu.jsonl"), "w") as f:
             f.write("")
         try:
@@ -529,15 +556,15 @@ class JobTests(unittest.TestCase):
             job = manager.start("run", run, [sys.executable, "-c",
                                              "import time; time.sleep(0.6)"],
                                 dict(os.environ), benches=["mmlu", "gsm8k"])
-            manager._track(job, "=== [1/2] bench=mmlu (200 questions) — fresh container")
+            manager._track(job, "=== [1/2] bench=mmlu (100 questions) — fresh container")
             job.thread.join(20)
             q = job.questions
-            self.assertEqual(q["overall"]["total"], 300)
+            self.assertEqual(q["overall"]["total"], 200)
             self.assertEqual(q["overall"]["answered"], 2)
-            self.assertEqual(q["overall"]["percent"], 0.7)
+            self.assertEqual(q["overall"]["percent"], 1.0)
             self.assertEqual(q["current"]["bench"], "mmlu")
             self.assertEqual(q["current"]["answered"], 2)
-            self.assertEqual(q["current"]["total"], 200)
+            self.assertEqual(q["current"]["total"], 100)
             self.assertTrue(any(e["type"] == "questions" for e in job.events))
         finally:
             store.RUNS, store.RESULTS, store.META = saved
@@ -695,7 +722,7 @@ class HttpTests(unittest.TestCase):
         self.app.jobs.jobs[job["job_id"]].thread.join(60)
         _, subset = self.post("/api/runs", {"model": "__no_such_model__",
                                             "benches": ["gsm8k", "mmlu"]})
-        self.assertEqual(subset["questions"]["overall"]["total"], 300)
+        self.assertEqual(subset["questions"]["overall"]["total"], 200)
         self.app.jobs.jobs[subset["job_id"]].thread.join(60)
 
     def test_progress_and_active_endpoints(self):
@@ -738,7 +765,7 @@ class HttpTests(unittest.TestCase):
         status, q = self.get(f"/api/runs/{run_name}/questions/mmlu")
         self.assertEqual(status, 200)
         self.assertEqual(q["bench"], "mmlu")
-        self.assertEqual(q["total"], 200)
+        self.assertEqual(q["total"], 100)
         self.assertIn("rows", q)
         self.assertIn("prompt", q["rows"][0])
         status, a = self.get(f"/api/runs/{run_name}/answers/mmlu")
@@ -781,6 +808,50 @@ class HttpTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             self.post("/api/queue/start", {})
         self.assertEqual(ctx.exception.code, 400)
+
+    def test_queue_reorder_moves_queued_items_and_pending_steps(self):
+        self.post("/api/queue/clear", {})
+        ids = []
+        for name in ("ra", "rb", "rc"):
+            _, added = self.post("/api/queue/add", {"run": {
+                "model": "__no_such_model__", "run_id": name}})
+            ids.append(added["item"]["id"])
+        _, moved = self.post("/api/queue/reorder", {"id": ids[2], "direction": "up"})
+        self.assertEqual([i["id"] for i in moved["items"]], [ids[0], ids[2], ids[1]])
+        _, moved = self.post("/api/queue/reorder", {"id": ids[0], "direction": "down"})
+        self.assertEqual([i["id"] for i in moved["items"]], [ids[2], ids[0], ids[1]])
+        env = dict(os.environ)
+        steps = [{"run_name": f"r{n}", "item_id": ids[n],
+                  "command": ["python3", "-c", "import time; time.sleep(30)"],
+                  "env": env, "cwd": store.HERE} for n in range(3)]
+        job = self.app.jobs.start_steps(steps, mode="run", kind="run")
+        try:
+            time.sleep(0.2)
+            self.assertTrue(self.app.jobs.reorder_steps([ids[0], ids[2], ids[1]]))
+            pending = [s["item_id"] for s in job.steps[job.step_index:]]
+            self.assertEqual(pending, [ids[2], ids[1]])
+        finally:
+            self.app.jobs.cancel(job.job_id)
+            job.thread.join(10)
+            self.post("/api/queue/clear", {})
+
+    def test_queue_cancel_disarms_and_stops_active_job(self):
+        self.post("/api/queue/clear", {})
+        self.post("/api/queue/add", {"run": {"model": "__no_such_model__", "run_id": "c1"}})
+        runqueue.arm(True)
+        job = self.app.jobs.start("run", "fake_cancel",
+                                  ["python3", "-c", "import time; time.sleep(30)"],
+                                  dict(os.environ), store.HERE)
+        try:
+            _, res = self.post("/api/queue/cancel", {})
+            self.assertTrue(res["cancelled"])
+            self.assertFalse(res["active"])
+            self.assertEqual([i["state"] for i in res["items"]], ["queued"])
+            job.thread.join(10)
+            self.assertEqual(job.status, "cancelled")
+            self.assertFalse(runqueue.state()["active"])
+        finally:
+            self.post("/api/queue/clear", {})
 
     def test_queue_worker_starts_an_armed_queue_when_idle(self):
         self.post("/api/queue/clear", {})

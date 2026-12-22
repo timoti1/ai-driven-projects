@@ -44,13 +44,17 @@ Plus one timing file: `/work/time_<bench>.txt`, written at the very end via `_ti
 
 | Benchmark | n | Write answers to | Key / file |
 |---|---|---|---|
-| MMLU | 200 | `answers.json` via `_append_batch.py mmlu '<json>'` | `mmlu` |
+| MMLU | 100 | `answers.json` via `_append_batch.py mmlu '<json>'` | `mmlu` |
 | GSM8K | 100 | same, key `gsm8k` | `gsm8k` |
-| ARC-Challenge | 200 | same, key `arc` | `arc` |
-| HellaSwag | 200 | same, key `hellaswag` | `hellaswag` |
+| ARC-Challenge | 100 | same, key `arc` | `arc` |
+| HellaSwag | 100 | same, key `hellaswag` | `hellaswag` |
 | MATH (olympiad math — its own benchmark, not part of GSM8K) | 100 | same, key `math` | `math` |
-| WinoGrande | 200 | same, key `winogrande` | `winogrande` |
-| BBH (web_of_lies) | 100 | same, key `bbh` | `bbh` |
+| WinoGrande | 100 | same, key `winogrande` | `winogrande` |
+| BBH (mixed logical/multi-step tasks) | 100 | same, key `bbh` | `bbh` |
+| MMLU-Pro (10-choice hard knowledge) | 100 | same, key `mmlu_pro` | `mmlu_pro` |
+| SuperGPQA (hard graduate MC) | 100 | same, key `supergpqa` | `supergpqa` |
+| GPQA Diamond (hard science MC) | 100 | same, key `gpqa` | `gpqa` |
+| AIME (competition math, integer) | 100 | same, key `aime` | `aime` |
 | HumanEval | 30 | **`solutions.py` — NOT `_append_batch.py`** | see section below |
 | Terminal (agent) | 50 | `out.txt` in each `/tasks/terminal_sandboxes/<sandbox>/` | see terminal section |
 | TerminalHard (agent) | 50 | `out.txt` in each `/tasks/terminal_sandboxes_hard/<sandbox>/` | same |
@@ -68,7 +72,8 @@ Plus one timing file: `/work/time_<bench>.txt`, written at the very end via `_ti
 ### ARC-Challenge — key `arc`
 - **String — the option label from that question's `choices` keys.** Most are `"A"`–`"D"`,
   some are numeric `"1"`–`"4"`. Read the keys in the question, do not assume letters.
-- Example: `{"ARC-Challenge_tr_0": "B"}` or `{"ARC-Challenge_va_1": "3"}`.
+- Use the exact `id` value from each question object as the JSON key (it is an integer).
+  Example: `{"708": "B"}`. Never add prefixes such as `ARC-Challenge_tr_`.
 
 ### HellaSwag — key `hellaswag`
 - **Integer 0, 1, 2 or 3** (0-based option index). Example: `{"2451": 1}`.
@@ -83,10 +88,26 @@ Plus one timing file: `/work/time_<bench>.txt`, written at the very end via `_ti
 - **Never write `"0"`** — there is no `"0"` answer in WinoGrande. This is the most common mistake: intuition says 0-based, but here it starts at 1.
 - Example: `{"7220": "2"}` (second option correct) or `{"7220": "1"}` (first).
 
-### BBH (web_of_lies) — key `bbh`
-- **String `"Yes"` or `"No"`** (case-insensitive at scoring time).
-- Mechanics: "A says B tells the truth" → A and B same type; "A says B lies" → different types. Walk the chain from what is known.
-- Example: `{"0": "yes"}`.
+### BBH — key `bbh`
+- The sample mixes several BBH subtasks: truth-tellers (`"Yes"` / `"No"`), multiple-choice
+  (single letter such as `"D"`), short numeric answers, and word-sorting answers
+  (words in alphabetical order separated by spaces).
+- Use the exact `id` from the question object as the JSON key. Example: `{"0": "yes"}`.
+
+### MMLU-Pro — key `mmlu_pro`
+- **String — the option letter `"A"`–`"J"`** (10 choices, A is the first choice).
+- Example: `{"1937": "I"}`. Use the exact `id` from the question object.
+
+### SuperGPQA — key `supergpqa`
+- **String — the option letter `"A"`–`"J"`** (the choices are listed in order).
+- Example: `{"5dd1390559da401ca00fdfec399fd6ca": "E"}`.
+
+### GPQA Diamond — key `gpqa`
+- **String — the option letter `"A"`–`"D"`** from the choices embedded in the question text.
+- Example: `{"gpqa_173": "B"}`.
+
+### AIME — key `aime`
+- **String integer** (0–999, no units or prose). Example: `{"aime_2026_0": "277"}`.
 
 ### HumanEval — see the section below (30 functions into `/work/solutions.py`). Functions already defined in `/work/solutions.py` are locked: add only the missing ones, never rewrite existing code.
 
@@ -129,7 +150,7 @@ Most failed runs on this harness failed here, not on knowledge. These are hard r
 
 ### Completion check (mandatory before you finish)
 
-The seven text benchmarks — answer count must equal question count:
+The text benchmarks — answer count must equal question count:
 
 ```bash
 python3 -c "import json; b='<bench>'; nq=len(json.load(open(f'/questions/questions_{b}.json'))); na=len(json.load(open('/work/answers.json')).get(b,{})); print('OK' if na==nq else f'MISSING: {na}/{nq}')"
@@ -251,6 +272,8 @@ multi-file join/anti-join/union; state machines (max concurrent sessions); multi
 5. **Terminal: log format differs per task** — `head -1` first, then write awk. Never hard-code a fixed field number.
 6. **TermHard: join without a filter** — put the condition from the task text into code.
 7. **TermHard: state machine without clamp** — clamp a login/logout counter at 0.
+8. **MMLU-Pro / SuperGPQA / GPQA use letters** (`"A"`–`"J"` / `"A"`–`"D"`), not integer option indices.
+9. **AIME is an integer string** (`"277"`), not a formula or explanation.
 
 ## Helper scripts (run inside the container; paths are absolute)
 

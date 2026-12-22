@@ -4,10 +4,6 @@
     "answer": "Yes"
   },
   {
-    "id": 199,
-    "answer": "No"
-  },
-  {
     "id": 112,
     "answer": "No"
   },
@@ -20,14 +16,6 @@
     "answer": "No"
   },
   {
-    "id": 23,
-    "answer": "No"
-  },
-  {
-    "id": 233,
-    "answer": "No"
-  },
-  {
     "id": 241,
     "answer": "No"
   },
@@ -36,27 +24,11 @@
     "answer": "Yes"
   },
   {
-    "id": 206,
-    "answer": "No"
-  },
-  {
     "id": 149,
     "answer": "Yes"
   },
   {
-    "id": 8,
-    "answer": "No"
-  },
-  {
     "id": 171,
-    "answer": "Yes"
-  },
-  {
-    "id": 177,
-    "answer": "Yes"
-  },
-  {
-    "id": 21,
     "answer": "Yes"
   },
   {
@@ -64,43 +36,7 @@
     "answer": "Yes"
   },
   {
-    "id": 196,
-    "answer": "No"
-  },
-  {
-    "id": 90,
-    "answer": "No"
-  },
-  {
-    "id": 60,
-    "answer": "No"
-  },
-  {
-    "id": 4,
-    "answer": "Yes"
-  },
-  {
-    "id": 7,
-    "answer": "Yes"
-  },
-  {
-    "id": 201,
-    "answer": "No"
-  },
-  {
     "id": 230,
-    "answer": "No"
-  },
-  {
-    "id": 88,
-    "answer": "No"
-  },
-  {
-    "id": 165,
-    "answer": "No"
-  },
-  {
-    "id": 159,
     "answer": "No"
   },
   {
@@ -112,20 +48,8 @@
     "answer": "No"
   },
   {
-    "id": 118,
-    "answer": "Yes"
-  },
-  {
     "id": 38,
     "answer": "Yes"
-  },
-  {
-    "id": 244,
-    "answer": "Yes"
-  },
-  {
-    "id": 46,
-    "answer": "No"
   },
   {
     "id": 182,
@@ -136,35 +60,7 @@
     "answer": "Yes"
   },
   {
-    "id": 3,
-    "answer": "No"
-  },
-  {
     "id": 128,
-    "answer": "Yes"
-  },
-  {
-    "id": 124,
-    "answer": "Yes"
-  },
-  {
-    "id": 63,
-    "answer": "Yes"
-  },
-  {
-    "id": 16,
-    "answer": "No"
-  },
-  {
-    "id": 170,
-    "answer": "Yes"
-  },
-  {
-    "id": 138,
-    "answer": "No"
-  },
-  {
-    "id": 119,
     "answer": "Yes"
   },
   {
@@ -200,31 +96,7 @@
     "answer": "No"
   },
   {
-    "id": 142,
-    "answer": "No"
-  },
-  {
     "id": 211,
-    "answer": "Yes"
-  },
-  {
-    "id": 225,
-    "answer": "Yes"
-  },
-  {
-    "id": 77,
-    "answer": "No"
-  },
-  {
-    "id": 223,
-    "answer": "No"
-  },
-  {
-    "id": 232,
-    "answer": "No"
-  },
-  {
-    "id": 68,
     "answer": "Yes"
   },
   {
@@ -248,24 +120,12 @@
     "answer": "Yes"
   },
   {
-    "id": 210,
-    "answer": "Yes"
-  },
-  {
     "id": 227,
     "answer": "No"
   },
   {
-    "id": 130,
-    "answer": "Yes"
-  },
-  {
     "id": 18,
     "answer": "No"
-  },
-  {
-    "id": 245,
-    "answer": "Yes"
   },
   {
     "id": 85,
@@ -288,18 +148,6 @@
     "answer": "Yes"
   },
   {
-    "id": 42,
-    "answer": "Yes"
-  },
-  {
-    "id": 13,
-    "answer": "No"
-  },
-  {
-    "id": 19,
-    "answer": "No"
-  },
-  {
     "id": 150,
     "answer": "Yes"
   },
@@ -312,19 +160,7 @@
     "answer": "No"
   },
   {
-    "id": 175,
-    "answer": "No"
-  },
-  {
     "id": 248,
-    "answer": "No"
-  },
-  {
-    "id": 55,
-    "answer": "No"
-  },
-  {
-    "id": 181,
     "answer": "No"
   },
   {
@@ -333,18 +169,6 @@
   },
   {
     "id": 226,
-    "answer": "No"
-  },
-  {
-    "id": 28,
-    "answer": "Yes"
-  },
-  {
-    "id": 188,
-    "answer": "No"
-  },
-  {
-    "id": 179,
     "answer": "No"
   },
   {
@@ -360,19 +184,7 @@
     "answer": "Yes"
   },
   {
-    "id": 106,
-    "answer": "No"
-  },
-  {
     "id": 70,
-    "answer": "Yes"
-  },
-  {
-    "id": 160,
-    "answer": "No"
-  },
-  {
-    "id": 45,
     "answer": "Yes"
   },
   {
@@ -380,23 +192,211 @@
     "answer": "Yes"
   },
   {
-    "id": 39,
-    "answer": "Yes"
-  },
-  {
     "id": 76,
-    "answer": "Yes"
-  },
-  {
-    "id": 154,
-    "answer": "Yes"
-  },
-  {
-    "id": 221,
     "answer": "Yes"
   },
   {
     "id": 222,
     "answer": "No"
+  },
+  {
+    "id": "logical_deduction_five_objects/107",
+    "answer": "(B)"
+  },
+  {
+    "id": "logical_deduction_five_objects/229",
+    "answer": "(E)"
+  },
+  {
+    "id": "logical_deduction_five_objects/76",
+    "answer": "(D)"
+  },
+  {
+    "id": "logical_deduction_five_objects/143",
+    "answer": "(B)"
+  },
+  {
+    "id": "logical_deduction_five_objects/87",
+    "answer": "(E)"
+  },
+  {
+    "id": "logical_deduction_five_objects/180",
+    "answer": "(D)"
+  },
+  {
+    "id": "logical_deduction_five_objects/221",
+    "answer": "(E)"
+  },
+  {
+    "id": "logical_deduction_seven_objects/0",
+    "answer": "(D)"
+  },
+  {
+    "id": "logical_deduction_seven_objects/196",
+    "answer": "(D)"
+  },
+  {
+    "id": "logical_deduction_seven_objects/242",
+    "answer": "(F)"
+  },
+  {
+    "id": "logical_deduction_seven_objects/73",
+    "answer": "(E)"
+  },
+  {
+    "id": "logical_deduction_seven_objects/222",
+    "answer": "(C)"
+  },
+  {
+    "id": "logical_deduction_seven_objects/72",
+    "answer": "(F)"
+  },
+  {
+    "id": "logical_deduction_seven_objects/65",
+    "answer": "(G)"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/17",
+    "answer": "(E)"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/142",
+    "answer": "(A)"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/204",
+    "answer": "(B)"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/128",
+    "answer": "(D)"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/84",
+    "answer": "(A)"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/238",
+    "answer": "(A)"
+  },
+  {
+    "id": "tracking_shuffled_objects_five_objects/117",
+    "answer": "(D)"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/16",
+    "answer": "(C)"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/218",
+    "answer": "(D)"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/106",
+    "answer": "(F)"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/142",
+    "answer": "(C)"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/241",
+    "answer": "(F)"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/91",
+    "answer": "(A)"
+  },
+  {
+    "id": "tracking_shuffled_objects_seven_objects/113",
+    "answer": "(A)"
+  },
+  {
+    "id": "word_sorting/67",
+    "answer": "allele anthropocentric badinage banish bartok brunswick dale dar desolater dun fraternity goat martinson monomer morphemic pegging starkey underclassmen whoop yourselves"
+  },
+  {
+    "id": "word_sorting/204",
+    "answer": "avoidance casualty courtier gibbon leprosy merge shouldn't sidewinder tacky transgressor"
+  },
+  {
+    "id": "word_sorting/48",
+    "answer": "anheuser bungle chaperon frame hippodrome keller miterwort prompt spidery together yolk"
+  },
+  {
+    "id": "word_sorting/118",
+    "answer": "bodyguard commensal flagellate flotation ineradicable involve jocund miff postprocess"
+  },
+  {
+    "id": "word_sorting/87",
+    "answer": "admixture catwalk chateaux coordinate equine higgins irremediable malthusian offertory panamanian pecos reluctant shelve suction tunis"
+  },
+  {
+    "id": "word_sorting/2",
+    "answer": "artillery bainite doris fda harm incongruous monkey prosody vegetate vivian"
+  },
+  {
+    "id": "word_sorting/13",
+    "answer": "aniline boletus eddy fontainebleau galveston gentle scandalous skat sportsmen wile"
+  },
+  {
+    "id": "dyck_languages/194",
+    "answer": "]"
+  },
+  {
+    "id": "dyck_languages/106",
+    "answer": "]"
+  },
+  {
+    "id": "dyck_languages/22",
+    "answer": "> )"
+  },
+  {
+    "id": "dyck_languages/9",
+    "answer": ")"
+  },
+  {
+    "id": "dyck_languages/153",
+    "answer": "] >"
+  },
+  {
+    "id": "dyck_languages/78",
+    "answer": "} ] >"
+  },
+  {
+    "id": "dyck_languages/199",
+    "answer": ") )"
+  },
+  {
+    "id": "object_counting/206",
+    "answer": "11"
+  },
+  {
+    "id": "object_counting/216",
+    "answer": "11"
+  },
+  {
+    "id": "object_counting/175",
+    "answer": "12"
+  },
+  {
+    "id": "object_counting/10",
+    "answer": "10"
+  },
+  {
+    "id": "object_counting/46",
+    "answer": "9"
+  },
+  {
+    "id": "object_counting/62",
+    "answer": "9"
+  },
+  {
+    "id": "object_counting/82",
+    "answer": "14"
+  },
+  {
+    "id": "logical_deduction_five_objects/0",
+    "answer": "(A)"
   }
 ]

@@ -1,0 +1,1653 @@
+[
+  {
+    "id": "1937",
+    "question": "A nightclub owner applied for a required zoning permit to open a nude-dancing nightclub in the theater district of a city. An organization of influential city residents began an intensive lobbying effort to persuade the city council to deny the owner a permit to operate any type of nude- dancing facility at any time or in any place in the city. The owner has sued the city in an appropriate federal court, seeking an injunction that would prohibit the city council from considering the organization's views, on the ground that if the organization is successful in its lobbying efforts, the owner's First and Fourteenth Amendment rights would be violated. The city has moved to dismiss the action. Should the court dismiss the owner's action?",
+    "choices": [
+      "No, because the city council's consideration of the organization's views is biased and unfair.",
+      "No, because the organization does not seek a reasonable time, place, and manner regulation of nude dancing, but instead seeks a total ban on the owner's opening any type of nude-dancing facility at any time or in any place in the city.",
+      "No, because the owner has a constitutional right to free expression, which includes operating a nude-dancing facility.",
+      "Yes, because the organization's lobbying efforts are a lawful expression of their views.",
+      "Yes, because the owner's lawsuit interferes with the city council's decision-making process.",
+      "No, because nude dancing is symbolic speech and is therefore protected by the First and Fourteenth Amendments.",
+      "Yes, because the First and Fourteenth Amendments do not protect obscenity, and nude dancing is obscene.",
+      "Yes, because the city council has the right to consider the views of its citizens.",
+      "Yes, because the action is not ripe.",
+      "No, because the organization's lobbying efforts infringe on the owner's right to conduct business."
+    ],
+    "category": "law"
+  },
+  {
+    "id": "11619",
+    "question": "Obtain the partial-fraction expansion of F(s) = [(s + 2) / {(s + 1)^2 (s + 3)}]",
+    "choices": [
+      "F(s) = [(1 / 5) / (s + 1)] + [(2 / 5) / (s + 1)^2] - [(2 / 5) / (s + 3)]",
+      "F(s) = [(1 / 2) / (s + 1)] - [(1 / 2) / (s + 1)^2] + [(1 / 4) / (s + 3)]",
+      "F(s) = [(3 / 4) / (s + 1)] - [(1 / 8) / (s + 1)^2] - [(5 / 8) / (s + 3)]",
+      "F(s) = [(1 / 2) / (s + 1)^2] + [(1 / 4) / (s + 1)] - [(1 / 4) / (s + 3)]",
+      "F(s) = [(1 / 6) / (s + 1)] + [(1 / 3) / (s + 1)^2] - [(1 / 2) / (s + 3)]",
+      "F(s) = [(1 / 2) / (s + 1)] + [(1 / 4) / (s + 1)] + [(1 / 4) / (s + 3)]",
+      "F(s) = [(1 / 2) / (s + 1)] + [(1 / 4) / (s + 1)^2] - [(1 / 4) / (s + 3)]",
+      "F(s) = [(1 / 3) / (s + 1)] + [(1 / 3) / (s + 1)^2] + [(1 / 3) / (s + 3)]",
+      "F(s) = [(1 / 2) / (s + 1)] + [(1 / 6) / (s + 1)^2] + [(1 / 3) / (s + 3)]",
+      "F(s) = [(1 / 2) / (s + 1)^2] + [(1 / 4) / (s + 1)] + [(1 / 4) / (s + 3)]"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "4305",
+    "question": "The equation for the burning of naphthalene is C_10H_8 (s) + 12O_2(g) \\rightarrow1OCO_2 + 4H_2 O (l). For every mole of C_10H_8 burned, - 1226.7 Kcal is evolved at 25° in a fixed- volume combustion chamber. ∆H° for H_2O(l) = - 64.4 Kcal/mole and H_2O (g) = - 57.8 Kcal/mole. Calculate (a) the heat of reaction at constant temperature and (b) ∆H for the case where all of the H_2O is gaseous.",
+    "choices": [
+      "- 1200 Kcal/mole, - 1150 Kcal/mole",
+      "- 1250 Kcal/mole, - 1230 Kcal/mole",
+      "- 1227.9 Kcal/mole, - 1185.5 Kcal/mole",
+      "- 1226.7 Kcal/mole, - 1185.5 Kcal/mole",
+      "- 1300 Kcal/mole, - 1200 Kcal/mole",
+      "- 1235 Kcal/mole, - 1210 Kcal/mole",
+      "- 1226.7 Kcal/mole, - 1200 Kcal/mole",
+      "- 1190 Kcal/mole, - 1150 Kcal/mole",
+      "- 1227.9 Kcal/mole, - 1200 Kcal/mole",
+      "- 1280 Kcal/mole, - 1250 Kcal/mole"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "1140",
+    "question": "A man and a woman were involved in a car accident that occurred when the man abruptly switched lanes in front of the woman without signaling. Unable to stop, the woman hit the man's car into a median. Immediately after the accident, as the two drivers emerged from their vehicles, a pedestrian, obviously emotional and upset from having just observed an accident, ran up to the man and shouted, \"You careless driver, you. Didn't you ever learn that you're supposed to use a turn signal when you switch lanes?\" The pedestrian is never identified and is not present at trial. The pedestrian's statement is",
+    "choices": [
+      "inadmissible, because the bystander was not involved in the accident.",
+      "admissible under the excited utterance exception.",
+      "admissible as non-hearsay.",
+      "admissible, even though it is hearsay.",
+      "admissible under the present sense impression exception.",
+      "inadmissible, because it is an opinion, not a fact.",
+      "inadmissible, because the bystander cannot be identified and is not present at trial.",
+      "inadmissible, because it is prejudicial to the defendant.",
+      "admissible under the spontaneous statement exception."
+    ],
+    "category": "law"
+  },
+  {
+    "id": "1992",
+    "question": "The _______ is the least developed area of the brain at birth.",
+    "choices": [
+      "occipital lobe",
+      "temporal lobe",
+      "parietal lobe",
+      "cerebral cortex",
+      "limbic system",
+      "hypothalamus",
+      "thalamus",
+      "cerebellum",
+      "brain stem"
+    ],
+    "category": "psychology"
+  },
+  {
+    "id": "8657",
+    "question": "Statement 1 | If a R is an integral domain, then R[x] is an integral domain. Statement 2 | If R is a ring and f(x) and g(x) are in R[x], then deg (f(x)g(x)) = deg f(x) + deg g(x).",
+    "choices": [
+      "True, True",
+      "True, Not Applicable",
+      "True, False",
+      "False, Not Applicable",
+      "False, True",
+      "Not Applicable, False",
+      "Not Applicable, True",
+      "Not Applicable, Not Applicable",
+      "False, False"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "3861",
+    "question": "When 10.0 g of silicon dust, Si, is exploded with 100.0 g of oxygen, O_2, forming silicon dioxide, SiO_2, how many grams of O_2 remain uncombined? The reaction equation is Si + O_2 \\rightarrow SiO_2 .",
+    "choices": [
+      "100 g",
+      "88.5 g",
+      "82.0 g",
+      "92.5 g",
+      "95.0 g",
+      "80.0 g",
+      "75.0 g",
+      "91.5 g",
+      "10.0 g",
+      "85.5 g"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "10678",
+    "question": "Write the necessary statement function(s) to compute the area of a triangle, given 3 sides. Use Hero's formula.",
+    "choices": [
+      "S(A,B,C) = SQRT((A + B + C) / 2), AREA(A,B,C,X) = X*(X-A)*(X-B)*(X-C)",
+      "S(A,B,C) = (A + B + C) / 2, AREA(A,B,C,X) = SQRT(X*(X+A)*(X+B)*(X+C))",
+      "S(A,B,C) = (A + B + C), AREA(A,B,C,X) = SQRT((X-A)*(X-B)*(X-C))",
+      "S(A,B,C) = (A + B - C) / 2, AREA(A,B,C,X) = SQRT(X*(X-A)*(X-B)*(X-C))",
+      "S(A,B,C) = (A^2 + B^2 + C^2) / 2, AREA(A,B,C,X) = SQRT(X*(X-A)*(X-B)*(X-C))",
+      "S(A,B,C) = 0.5 * (A + B + C), AREA(A,B,C,X) = SQRT(X*(X-A)*(X-B)*(X-C))",
+      "AREA(A,B,C) = A*B*C",
+      "S(A,B,C) = (A + B + C) / 3, AREA(A,B,C,X) = SQRT(X*(X-A)*(X-B)*(X-C))",
+      "S(A,B,C) = (A + B + C) / 2, AREA(A,B,C,X) = X / ((X-A)*(X-B)*(X-C))",
+      "S(A,B,C) = A + B + C, AREA(A,B,C,X) = X*(X-A)*(X-B)*(X-C)"
+    ],
+    "category": "computer science"
+  },
+  {
+    "id": "7922",
+    "question": "A zoo has 15 toucans and 60 parrots. What is the ratio of the number of toucans to the number of parrots at the zoo?",
+    "choices": [
+      "1:03",
+      "60:15",
+      "4:01",
+      "1:04",
+      "3:01",
+      "15:60",
+      "5:04",
+      "1:05",
+      "4:05",
+      "5:01"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "6944",
+    "question": "The Federal Reserve's most important control instrument is open-market operations. How is it that selling government bonds can reduce bank reserves?",
+    "choices": [
+      "The bank will lose an equivalent amount of reserve balances with the Federal Reserve",
+      "The bank's reserve balances will become negative as a result of the bond sale",
+      "The bank's reserve balances increase due to interest payments on bonds",
+      "The bank will lose reserve balances only if the bonds are sold to the public, not to the Federal Reserve",
+      "The bank's reserve requirement ratio will decrease",
+      "The bank will gain more reserve balances",
+      "The bank's reserve balances will decrease by half the amount of the bonds sold",
+      "The bank's reserve balances will double",
+      "The bank's lending capacity will increase without any change in reserve balances",
+      "The bank's reserve balances remain unchanged"
+    ],
+    "category": "economics"
+  },
+  {
+    "id": "7710",
+    "question": "What number multiplied by 4 equals 36?",
+    "choices": [
+      "11",
+      "10",
+      "12",
+      "6",
+      "15",
+      "9",
+      "7",
+      "8",
+      "13",
+      "14"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "4266",
+    "question": "A helium-neon laser (used in supermarket scanners) emits light at $632.8 \\mathrm{~nm}$. Calculate the frequency of this light.",
+    "choices": [
+      "5.750$10^{14} \\mathrm{~Hz}$",
+      "4.200$10^{14} \\mathrm{~Hz}$",
+      "2.500$10^{14} \\mathrm{~Hz}$",
+      "3.300$10^{14} \\mathrm{~Hz}$",
+      "4.950$10^{14} \\mathrm{~Hz}$",
+      "3.982$10^{14} \\mathrm{~Hz}$",
+      "5.500$10^{14} \\mathrm{~Hz}$",
+      "6.000$10^{14} \\mathrm{~Hz}$",
+      "4.738$10^{14} \\mathrm{~Hz}$ ",
+      "4.000$10^{15} \\mathrm{~Hz}$"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "9587",
+    "question": "The best type of laser with which to do spectroscopy over a range of visible wavelengths is",
+    "choices": [
+      "a nitrogen laser",
+      "a dye laser",
+      "a semiconductor diode laser",
+      "a helium-neon laser",
+      "a carbon dioxide laser",
+      "a neodymium-doped yttrium aluminium garnet (Nd:YAG) laser",
+      "an excimer laser",
+      "a fiber laser",
+      "a ruby laser",
+      "a gas laser"
+    ],
+    "category": "physics"
+  },
+  {
+    "id": "6935",
+    "question": "What are the three types of budget used by theU.S. govern-ment? Indicate the reason for their existence. Which isthe most indicative of macroeconomic policy problems?",
+    "choices": [
+      "Balanced Budget, Surplus Budget, Deficit Budget",
+      "Federal Budget, State Budget, Local Budget",
+      "Economic Budget, Social Budget, Security Budget",
+      "Program Budget, Zero-based Budget, Performance Budget",
+      "Regular Budget, Supplementary Budget, Emergency Budget",
+      "Traditional Budget, Planning-Programming-Budgeting System, Activity-Based Budget",
+      "Unified Budget, National Income Accounts Budget and Full Employment Budget",
+      "Annual Budget, Biennial Budget, Continuous Budget",
+      "Revenue Budget, Expenditure Budget, Debt Budget",
+      "Capital Budget, Operating Budget, Cash Budget"
+    ],
+    "category": "economics"
+  },
+  {
+    "id": "7937",
+    "question": "Let R be a ring with a multiplicative identity. If U is an additive subgroup of R such that ur in U for all u in U and for all r in R, then U is said to be a right ideal of R. If R has exactly two right ideals, which of the following must be true?\nI. R is commutative.\nII. R is a division ring (that is, all elements except the additive identity have multiplicative inverses).\nIII. R is infinite.",
+    "choices": [
+      "R is a finite ring",
+      "R is a ring without a multiplicative identity",
+      "II and III only",
+      "II only",
+      "I and III only",
+      "I and II only",
+      "None of the above",
+      "III only",
+      "I only",
+      "I, II and III"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "3618",
+    "question": "A cooling system is designed to maintain a refrigerator at - 25°C in a room at ambient temperature + 25°C. The heat transfer into the refrigerator is estimatedas10^4 J min^-1. If the unit is assumed to operate at 50% of its maximum thermodynamic efficiency, estimate its power requirement.",
+    "choices": [
+      "50 watts",
+      "90 watts",
+      "25 watts",
+      "120 watts",
+      "100 watts",
+      "200 watts",
+      "33.7 watts",
+      "75 watts",
+      "150 watts",
+      "67.4 watts"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "9022",
+    "question": "suppose $x=\\sqrt{17}/17$. what is the value of $\\frac{2}{\\pi} \\int_0^{+\\infty} \\frac{\\sin ^2 t}{t^2} cos(2xt) dt$? Rounding it to the hundredths place and return the value.",
+    "choices": [
+      "1.000",
+      "1.234",
+      "0.682",
+      "0.501",
+      "0.589",
+      "0.927",
+      "0.815",
+      "0.757",
+      "0.875",
+      "0.642"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "3536",
+    "question": "Helium effuses through a pinhole 5.33 times faster than an unknown gas. That gas is most likely",
+    "choices": [
+      "Ne",
+      "CO2",
+      "Ar",
+      "CH4",
+      "O2",
+      "C5H12",
+      "SO2",
+      "N2",
+      "H2O",
+      "C8H18"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "4350",
+    "question": "Suppose a nanostructure is modelled by an electron confined to a rectangular region with sides of lengths $L_1=1.0 \\mathrm{~nm}$ and $L_2=2.0 \\mathrm{~nm}$ and is subjected to thermal motion with a typical energy equal to $k T$, where $k$ is Boltzmann's constant. How low should the temperature be for the thermal energy to be comparable to the zero-point energy？",
+    "choices": [
+      "2.0 $10^2 \\mathrm{~K}$",
+      "5.5 $10^3 \\mathrm{~K}$",
+      "2.5 $10^3 \\mathrm{~K}$",
+      "7.0 $10^3 \\mathrm{~K}$",
+      "1.2 $10^4 \\mathrm{~K}$",
+      "6.5 $10^3 \\mathrm{~K}$",
+      "9.5 $10^3 \\mathrm{~K}$",
+      "1.5 $10^4 \\mathrm{~K}$",
+      "8.0 $10^3 \\mathrm{~K}$",
+      "3.0 $10^3 \\mathrm{~K}$"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "3483",
+    "question": "How are whales adapted for their life in cold waters?",
+    "choices": [
+      "They produce heat through rapid movement and have a layer of reflective scales",
+      "They utilize a bio-antifreeze in their blood to prevent ice crystal formation",
+      "They have fins for swimming and excrete a special anti-freezing substance",
+      "They have gills and a streamlined body",
+      "They have a temperature regulating system and a tremendous amount of subcutaneous fat serving an insulating function.",
+      "They have specialized lungs that warm incoming cold water",
+      "They migrate to warmer waters during colder seasons to maintain body temperature",
+      "They have fur and hibernate in winter"
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "3307",
+    "question": "Color blindness is caused by a sex-linked recessive gene (d). A sample of 2,000 individuals (1,000 male and 1,000 female) contained 90 color-blind males. What percentage of the women arephenotypicallynormal?",
+    "choices": [
+      "50 percent",
+      "99 percent",
+      "10 percent",
+      "1 percent",
+      "70 percent",
+      "5 percent",
+      "91 percent",
+      "83 percent",
+      "88 percent",
+      "95 percent"
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "5489",
+    "question": "Why might the 'Philadelphian System' be linked to the idea of American exceptionalism?",
+    "choices": [
+      "It promoted the expansion of overseas territories",
+      "It encouraged the centralization of political power in the US",
+      "It disapproved of the idea of a democratic form of government",
+      "It created a large standing army",
+      "It encouraged greater involvement in European politics",
+      "It promoted the concept of a strong federal government",
+      "It advocated for a monarchial system of government",
+      "It encouraged isolationism in foreign affairs",
+      "It suppressed the rights of the individual states",
+      "It was designed as the antithesis of European politics"
+    ],
+    "category": "other"
+  },
+  {
+    "id": "10851",
+    "question": "According to Socrates, it is important that we discover what makes a particular action (e.g., a merciful or just act) the kind of action that it is, because without such knowledge:",
+    "choices": [
+      "we would not be able to categorize actions as good or bad.",
+      "we would not be able to understand the true motivations behind our actions.",
+      "there would be no universal standard for morality.",
+      "the primary purpose of human existence--which is to think and to know--is replaced by a focus on morality (acting and doing).",
+      "we would not be able to improve or evolve our actions and behavior.",
+      "we can refer only to how people characterize actions without knowing why such actions should be characterized that way.",
+      "there would be no way to distinguish one kind of action (e.g., a merciful action) from another kind of action (e.g., a just action).",
+      "people would only act based on their personal beliefs and not on universal truths.",
+      "no one in society will ever do any action that really is merciful or just, only those actions that they think are merciful or just.",
+      "we would live in a society where actions are arbitrary and not based on any concrete principle."
+    ],
+    "category": "philosophy"
+  },
+  {
+    "id": "12020",
+    "question": "On a pipe, heat transfer is accomplished through a straight fin extending into an air stream. The fin may be idealized as a flat square plate with a 5.1 cm side. The flow is measured at 12.2m/s, and is at a temperature and pressure of 15.6°C and 1atmabs., respectively. If the plate surface temperature is 82.2°C, calculate the heat transfer coefficient assuming (a) laminar flow, and (b) a rough leading edge, making the adjacent boundary layer completely turbulent.",
+    "choices": [
+      "60.67 W/m -°K for laminar flow, 77.18 W/m^2-°K for turbulent flow",
+      "70.67 W/m -°K for laminar flow, 65.18 W/m^2-°K for turbulent flow",
+      "50.67 W/m -°K for laminar flow, 85.18 W/m^2-°K for turbulent flow",
+      "45.67 W/m -°K for laminar flow, 90.18 W/m^2-°K for turbulent flow"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "3265",
+    "question": "Short sequence by promoter that assists transcription by interacting with regulatory proteins.",
+    "choices": [
+      "Promoter",
+      "Inducer",
+      "Repressor",
+      "Operator",
+      "Inhibitor",
+      "Enhancer",
+      "Terminator",
+      "Activator",
+      "Silencer",
+      "Transducer"
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "10599",
+    "question": "The disadvantage of Grid search is",
+    "choices": [
+      "It cannot handle categorical variables.",
+      "It can not be applied to non-differentiable functions.",
+      "It is not suitable for datasets with a large number of features.",
+      "It cannot handle missing data.",
+      "It cannot be used with neural networks.",
+      "It runs reasonably slow for multiple linear regression.",
+      "It can only be used for binary classification problems.",
+      "It is hard to implement.",
+      "It can not be applied to non-continuous functions."
+    ],
+    "category": "computer science"
+  },
+  {
+    "id": "8874",
+    "question": "Compute the product in the given ring. (20)(-8) in Z_26",
+    "choices": [
+      "2",
+      "11",
+      "18",
+      "8",
+      "26",
+      "14",
+      "1",
+      "0",
+      "22",
+      "12"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "11298",
+    "question": "Heat is transferred to a cylinder having a volume of 5m^3 containing0.05 m^3 of saturated liquid water and 4.95 m^3 of saturatedwater vapor at 0.1MPa, until the cylinder is filled withsaturated vapor. Calculate the amount of heat transferredfor the process.",
+    "choices": [
+      "90000 kJ",
+      "130000 kJ",
+      "110000 kJ",
+      "125000 kJ",
+      "107500 kJ",
+      "99000 kJ",
+      "115000 kJ",
+      "104935 kJ",
+      "95000 kJ",
+      "120000 kJ"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "9779",
+    "question": "What is the resistance of an electric toaster if it takes a current of 5 amperes when connected to a 120 - volt circuit?",
+    "choices": [
+      "28 ohms",
+      "18 ohms",
+      "40 ohms",
+      "20 ohms",
+      "36 ohms",
+      "30 ohms",
+      "24 ohms",
+      "25 ohms",
+      "32 ohms",
+      "15 ohms"
+    ],
+    "category": "physics"
+  },
+  {
+    "id": "11190",
+    "question": " Which of the given formulas of PL is the best symbolization of the following sentence?\nIf either George enrolls or Harry enrolls, then Ira does not enroll.",
+    "choices": [
+      "(G ∨ H) ∨ ~I",
+      "(G ⊃ H) ∨ ~I",
+      "(G ⊃ ~H) ∨ I",
+      "(G ∨ H) ∨ I",
+      "(G ⊃ H) ∨ I",
+      "(G ∨ I) ⊃ ~H",
+      "(G ∨ H) ⊃ ~I",
+      "(G ⊃ I) ∨ H",
+      "(G ∨ H) ⊃ I",
+      "(G ∨ ~H) ⊃ I"
+    ],
+    "category": "philosophy"
+  },
+  {
+    "id": "3020",
+    "question": "A deck of playing cards is thoroughly shuffled and a card is drawn from the deck. What is the probability that the card drawn is the ace of diamonds?",
+    "choices": [
+      "1/53",
+      "3/52",
+      "2/51",
+      "2/52",
+      "4/52",
+      "1/50",
+      "1/13",
+      "1/52",
+      "1/26",
+      "1/51"
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "8260",
+    "question": "Write the ratio of 96 runners to 216 swimmers in simplest form.",
+    "choices": [
+      "16 over 36",
+      "9 over 4",
+      "8 over 18",
+      "48 over 108",
+      "24 over 54",
+      "6 over 15",
+      "96 over 216",
+      "4 over 9",
+      "18 over 72",
+      "12 over 27"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "12232",
+    "question": "A 15 hp internal-combustion engine runs at 1400 rpm and rotates a grinding disc at 700 rpm under smooth conditions. If a triple strand no. 50 roller chain is to transmit power, calculate the number of teeth on both sprockets and the kind of lubrication needed for rust-proof operation.",
+    "choices": [
+      "Driving sprocket = 11 teeth, Driven sprocket = 22 teeth, Lubrication type = B",
+      "Driving sprocket = 7 teeth, Driven sprocket = 14 teeth, Lubrication type = D",
+      "Driving sprocket = 6 teeth, Driven sprocket = 12 teeth, Lubrication type = C",
+      "Driving sprocket = 14 teeth, Driven sprocket = 28 teeth, Lubrication type = A",
+      "Driving sprocket = 15 teeth, Driven sprocket = 30 teeth, Lubrication type = D",
+      "Driving sprocket = 12 teeth, Driven sprocket = 24 teeth, Lubrication type = C",
+      "Driving sprocket = 9 teeth, Driven sprocket = 18 teeth, Lubrication type = B",
+      "Driving sprocket = 13 teeth, Driven sprocket = 26 teeth, Lubrication type = A",
+      "Driving sprocket = 8 teeth, Driven sprocket = 16 teeth, Lubrication type = C",
+      "Driving sprocket = 10 teeth, Driven sprocket = 20 teeth, Lubrication type = A"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "6920",
+    "question": "How does pure capitalism determine what goods are to be produced?",
+    "choices": [
+      "Goods are determined by the quantity of raw materials",
+      "The types and quantities of goods produced are determined by the interaction of consumer sovereignty, producer profits, competition and resource mobility.",
+      "Goods are determined by producer preferences",
+      "Goods are determined by government regulations"
+    ],
+    "category": "economics"
+  },
+  {
+    "id": "825",
+    "question": "The owners of independent gasoline stations in a community meet secretly and agree to keep their prices high to protect their profitability. If their plan is discovered and they are charged with a crime, they could be",
+    "choices": [
+      "found guilty under the Sherman Antitrust Act and face prison time",
+      "found guilty under the Robinson-Patman Act and face prison time",
+      "found guilty under the Magnuson-Moss Warranty Act and face large fines",
+      "found not guilty because they did not engage in any form of price fixing",
+      "found guilty under the Adamson Act and face prison time and fines",
+      "found guilty under the Clayton Act and face both prison time and fines",
+      "found not guilty because there is no law against price collusion in this industry",
+      "found guilty under the Dodd-Frank Wall Street Reform and Consumer Protection Act and face fines",
+      "found not guilty because retailers are allowed to set their own price levels",
+      "found guilty under the Federal Trade Commission Act and face fines"
+    ],
+    "category": "business"
+  },
+  {
+    "id": "6988",
+    "question": "Which of the following statements are true concerning the standardised residuals (residuals divided by their respective conditional standard deviations) from an estimated GARCH model?\n\ni) They are assumed to be normally distributed\n\n\nii) Their squares will be related to their lagged squared values if the GARCH model is\n\nappropriate\n\n\niii) In practice, they are likely to have fat tails\n\n\niv) If the GARCH model is adequate, the standardised residuals and the raw residuals\n\nwill be identical",
+    "choices": [
+      "(i), (ii), and (iii) only",
+      "(i), (ii), (iii), and (iv)",
+      "(iii) and (iv) only",
+      "(i) and (iv) only",
+      "(i) and (iii) only",
+      "(i), (iii), and (iv) only",
+      "(ii) and (iv) only",
+      "(i) and (ii) only",
+      "(ii) and (iii) only",
+      "(ii), (iii), and (iv) only"
+    ],
+    "category": "economics"
+  },
+  {
+    "id": "3124",
+    "question": "What factors affect the rate of transpiration?",
+    "choices": [
+      "Temperature, humidity, and air currents",
+      "Plant species, root depth, and wind speed",
+      "Soil fertility, irrigation methods, and cloud cover",
+      "Water salinity, leaf color, and time of day",
+      "Leaf surface area, stem length, and moon phase",
+      "Soil pH, plant age, and rainfall",
+      "Atmospheric pressure, plant height, and sunlight",
+      "Sunlight, soil type, and plant species",
+      "Bark thickness, seed size, and ambient noise levels",
+      "Carbon dioxide levels, night temperature, and altitude"
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "3466",
+    "question": "Height in a certain plant species is controlled by two pairs of independentlyassorting alleles, with each participating allele A or B adding 5 cm to a base height of 5 cm.A cross is madebetween parents with genotype AABB andaabb. Disregarding environmental influences, (a) What are the heights of each parent? (b) What is the expected height of the members of theF_1 generation? (c) What are the expected phenotypic ratios in theF_2 generation?",
+    "choices": [
+      "Height of AABB = 25 cm, height of aabb = 5 cm, height of AaBb = 10 cm, phenotypic ratios in the F2 generation are 25cm:15cm:10cm:5cm = 3:3:1:3",
+      "Height of AABB = 20 cm, height of aabb = 5 cm, height of AaBb = 17.5 cm, phenotypic ratios in the F2 generation are 20cm:17.5cm:15cm:10cm:5cm = 1:2:4:2:1",
+      "Height of AABB = 25 cm, height of aabb = 10 cm, height of AaBb = 17.5 cm, phenotypic ratios in the F2 generation are 25cm:17.5cm:10cm:5cm = 1:1:1:1",
+      "Height of AABB = 25 cm, height of aabb = 5 cm, height of AaBb = 15 cm, phenotypic ratios in the F2 generation are 25cm:20cm:15cm:10cm:5cm = 1:4:6:4:1",
+      "Height of AABB = 15 cm, height of aabb = 5 cm, height of AaBb = 10 cm, phenotypic ratios in the F2 generation are 15cm:10cm:5cm = 1:2:1",
+      "Height of AABB = 20 cm, height of aabb = 10 cm, height of AaBb = 15 cm, phenotypic ratios in the F2 generation are 20cm:15cm:10cm:5cm = 1:4:3:2",
+      "Height of AABB = 25 cm, height of aabb = 10 cm, height of AaBb = 20 cm, phenotypic ratios in the F2 generation are 25cm:20cm:15cm:10cm:5cm = 1:2:2:1",
+      "Height of AABB = 30 cm, height of aabb = 5 cm, height of AaBb = 20 cm, phenotypic ratios in the F2 generation are 30cm:20cm:15cm:10cm:5cm = 1:3:3:2:1",
+      "Height of AABB = 25 cm, height of aabb = 5 cm, height of AaBb = 20 cm, phenotypic ratios in the F2 generation are 25cm:20cm:15cm:10cm = 1:2:1:2",
+      "Height of AABB = 20 cm, height of aabb = 5 cm, height of AaBb = 12.5 cm, phenotypic ratios in the F2 generation are 20cm:15cm:12.5cm:10cm:5cm = 1:1:1:1:1"
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "10447",
+    "question": "Which of the following decimal numbers has an exact representation in binary notation?",
+    "choices": [
+      "0.8",
+      "0.3",
+      "0.9",
+      "0.2",
+      "0.1",
+      "0.7",
+      "0.6",
+      "0.5",
+      "0.4"
+    ],
+    "category": "computer science"
+  },
+  {
+    "id": "3375",
+    "question": "The dorsal root of a nerve leading to the leg of a rat is severed. How will this affect the rat? How would the effect vary if the ventral root were severed instead?",
+    "choices": [
+      "Severing the ventral root results in loss of motor function, but sensation remains intact.",
+      "Severing the dorsal root causes hyperactivity in movement, while severing the ventral root leads to increased sensation.",
+      "Severing the dorsal root will lead to loss of sensation and reflex action, but if the ventral root is severed, the rat would sense the stimulation but would not be able to react.",
+      "Severing the dorsal root has no impact on sensation or motor function, while severing the ventral root causes tremors.",
+      "Severing the dorsal root won't have an effect",
+      "Severing the dorsal root causes a loss of motor function, whereas severing the ventral root has no effect on the rat.",
+      "Both the dorsal and ventral root severing lead to enhanced reflex actions.",
+      "Severing either root causes paralysis",
+      "Severing the dorsal root results in enhanced sensation, but severing the ventral root causes complete paralysis.",
+      "Severing the ventral root causes loss of sensation"
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "9103",
+    "question": "A solid sphere (I = 0.06 kg·m^2) spins freely around an axis through its center at an angular speed of 20 rad/s. It is desired to bring the sphere to rest by applying a friction force of magnitude 2.0 N to the sphere’s outer surface, a distance of 0.30 m from the sphere’s center. How much time will it take the sphere to come to rest?",
+    "choices": [
+      "0.1 s",
+      "3 s",
+      "5 s",
+      "2 s",
+      "6 s",
+      "1 s",
+      "4 s",
+      "0.06 s",
+      "0.03 s",
+      "0.5 s"
+    ],
+    "category": "physics"
+  },
+  {
+    "id": "7945",
+    "question": "Let $a\\star b = a^b-ab$. If $2\\star x = 22$, find $x$.",
+    "choices": [
+      "15",
+      "7",
+      "3",
+      "22",
+      "11",
+      "10",
+      "5",
+      "9",
+      "4",
+      "6"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "11828",
+    "question": "A model of an airplane built scale is to be tested in a wind tunnel which operates at a pressure of 20 atmospheres. The airplane is expected to fly at a speed of 500 km/h. At what speed should the wind tunnel operate to give dynamic similarity between model and prototype. The drag measured on the model is 337.5 newtons. What power will be needed to propel the aircraft at 500 km/h.",
+    "choices": [
+      "220 km/hr and 1000 kW",
+      "240 km/hr and 950 kW",
+      "275 km/hr and 975 kW",
+      "260 km/hr and 900 kW",
+      "310 km/hr and 890 kW",
+      "320 km/hr and 800 kW",
+      "300 km/hr and 850 kW",
+      "280 km/hr and 1100 kW",
+      "210 km/hr and 1050 kW",
+      "250 km/hr and 938 kW"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "2386",
+    "question": "Which of the following strategies would probably be least effective for reducing aggressiveness in children?",
+    "choices": [
+      "social skills training",
+      "encouraging competitive sports and games",
+      "exposure to a nonaggressive model",
+      "opportunities for catharsis"
+    ],
+    "category": "psychology"
+  },
+  {
+    "id": "11159",
+    "question": "Singer claims that famine relief organizations direct our aid to distant refugees:",
+    "choices": [
+      "with a focus on quantity over quality, leading to possible misallocation.",
+      "very inefficiently, and are therefore not worth donating to.",
+      "with a high level of bureaucracy and corruption, therefore not recommended.",
+      "more effectively than we could get it to our close neighbors.",
+      "extremely efficiently, making them the only viable option for aid distribution.",
+      "very effectively, but only in certain regions.",
+      "moderately efficiently, although there may be better alternatives.",
+      "almost as effectively as we could get it to our close neighbors.",
+      "effectively, but at a high operational cost."
+    ],
+    "category": "philosophy"
+  },
+  {
+    "id": "7877",
+    "question": "Suppose that $2 \\mathrm{~J}$ of work is needed to stretch a spring from its natural length of $30 \\mathrm{~cm}$ to a length of $42 \\mathrm{~cm}$. How far beyond its natural length will a force of $30 \\mathrm{~N}$ keep the spring stretched?",
+    "choices": [
+      "13.5 $\\mathrm{cm}$",
+      "18.0 $\\mathrm{cm}$",
+      "8.4 $\\mathrm{cm}$",
+      "12.0 $\\mathrm{cm}$",
+      "14.4 $\\mathrm{cm}$",
+      "10.8 $\\mathrm{cm}$",
+      "20.4 $\\mathrm{cm}$",
+      "9.6 $\\mathrm{cm}$",
+      "21.6 $\\mathrm{cm}$",
+      "16.2 $\\mathrm{cm}$"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "12179",
+    "question": "An input signal v(t) =I\\delta(t) (impulse function) is passed through a filter having function (1 - e-j\\omega\\tau)/j\\omegawhere \\tau is the stretchedumpulsewidth. Determine the output of the filter.",
+    "choices": [
+      "v_o(t) = I [δ(t) * e^(-t/τ)]",
+      "v_o(t) = I [e^(-jωt) - u(t - τ)]",
+      "v_o(t) = I [1 - e^(-jωτ)]",
+      "v_o(t) = I [u(t) / (u(t) + u(t - τ))]",
+      "v_o(t) = I [u(t) / u(t - \tau)]",
+      "v_o(t) = I [u(t) + u(t - \tau)]",
+      "v_o(t) = I [u(t) * u(t - \tau)]",
+      "v_o(t) = I [u(t) - u(t - \tau)]",
+      "v_o(t) = I [δ(t) - e^(-t/τ)]",
+      "v_o(t) = I [sin(ωt) * u(t - τ)]"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "5865",
+    "question": "In what ways did strategic circumstances have an effect on environmental security perspectives?",
+    "choices": [
+      "The end of the Cold War created the space for security policy and security studies to be re-considered in light of growing environmental consciousness underlined by multilateralism in policy action.",
+      "In 1973 the Organization of Petroleum Exporting Countries (OPEC) restricted oil supplies which underlined the industrial capacity of the military leaving a profound psychological impact requiring that security be linked to national interests: the securing of energy deals and the environment became related to military capability diplomacy.",
+      "Ideologically driven military security was replaced by a need to preserve territorial integrity in wake of the collapse of communism. Military security was a high priority given the threat of spill-over. The environment remained a peripheral concern to the security institutions occupied with the new security environment post-Cold War.",
+      "The end of the Cold War order created the intellectual space for the broadening of security issues beyond Cold War military mentalities. Research among political and environmental scientists discussed ways in which new security issues could be addressed. The plethora of publications produced, however, had little effect on policy."
+    ],
+    "category": "other"
+  },
+  {
+    "id": "7959",
+    "question": "As the tides change, the water level in a bay varies sinusoidally. At high tide today at 8 A.M., the water level was 15 feet; at low tide, 6 hours later at 2 P.M., it was 3 feet. How fast, in feet per hour, was the water level dropping at noon today?",
+    "choices": [
+      "3",
+      "π\\sqrt{3}",
+      "2",
+      "3\\sqrt{3}",
+      "π/2",
+      "π\\sqrt{3}/2",
+      "4\\sqrt{3}",
+      "π",
+      "5\\sqrt{3}",
+      "2\\sqrt{3}"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "5886",
+    "question": "Which of the following lists includes minerals only?",
+    "choices": [
+      "Coal, chert, limestone, dolomite, halite",
+      "Iron, copper, zinc, lead, granite",
+      "Diamond, quartz, gypsum, salt, chalk",
+      "Gneiss, schist, phyllite, chlorite, mica",
+      "Coal, quartz, gold, diamond, copper",
+      "Marble, obsidian, basalt, quartz, diamond",
+      "Sandstone, shale, limestone, diamond, gold",
+      "Granite, gabbro, diorite, quartz, feldspar",
+      "Gold, quartz, topaz, diamond, corundum",
+      "Granite, topaz, marble, quartz, feldspar"
+    ],
+    "category": "other"
+  },
+  {
+    "id": "10654",
+    "question": "Let P be a procedure that for some inputs calls itself (i.e., is recursive). If P is guaranteed to terminate, which of the following statements must be true?\nI. P has a local variable.\nII. P has an execution path where it does not call itself.\nIII. P either refers to a global variable or has at least one parameter.",
+    "choices": [
+      "II only",
+      "I and II only",
+      "II and III only",
+      "P has an execution path where it does not call itself and refers to a global variable",
+      "I and III only",
+      "None of the above",
+      "I only",
+      "III only",
+      "I, II and III",
+      "P has a local variable and refers to a global variable"
+    ],
+    "category": "computer science"
+  },
+  {
+    "id": "4853",
+    "question": "This question refers to the following information.\nRead the following memoir.\nNot only did he expect all persons of distinction to be in continual attendance at Court, but he was quick to notice the absence of those of inferior degree; at his lever, his couches, his meals, in the gardens of Versailles (the only place where the courtiers in general were allowed to follow him), he used to cast his eyes to right and left; nothing escaped him[;] he saw everybody. If anyone habitually living at Court absented himself he insisted on knowing the reason; those who came there only for flying visits had also to give a satisfactory explanation; anyone who seldom or never appeared there was certain to incur his displeasure. If asked to bestow a favor on such persons he would reply haughtily: \"I do not know him\"; of such as rarely presented themselves he would say, \"He is a man I never see\"; and from these judgments there was no appeal.\nNo one understood better than Louis XIV the art of enhancing the value of a favor by his manner of bestowing it; he knew how to make the most of a word, a smile, even of a glance.\nHe loved splendor, magnificence, and profusion in all things, and encouraged similar tastes in his Court; to spend money freely on equipages and buildings, on feasting and at cards, was a sure way to gain his favor, perhaps to obtain the honor of a word from him. Motives of policy had something to do with this; by making expensive habits the fashion, and, for people in a certain position, a necessity, he compelled his courtiers to live beyond their income, and gradually reduced them to depend on his bounty for the means of subsistence.\n—Duke Saint-Simon, Memoirs of Louis XIV and His Court and His Regency, c. 1750\nWhich of the following is the best explanation of the bias found in the document above?",
+    "choices": [
+      "The duke, as a member of the French nobility, is biased in favor of the king because of the king's policy to increase the power of the central state.",
+      "The duke, despite being a member of the French nobility, is indifferent to King Louis's reign and policies.",
+      "The duke, as a member of the French nobility, supports King Louis's policies to keep the nobility in debt and dependent on his generosity.",
+      "The duke, despite being a member of the French nobility, is impartial and provides an objective account of King Louis's reign.",
+      "The duke, as a member of the French nobility, is sympathetic to King Louis.",
+      "The duke, as a member of the French nobility, disapproves of King Louis's extravagant lifestyle and spending habits.",
+      "The duke, as a member of the French nobility, supported the extension of the administrative, financial, military, and religious control of the central state over the French population.",
+      "The duke, as a member of the French nobility, supported King Louis's preservation of the aristocracy's social position and legal privileges, while he removed their power.",
+      "The duke, as a member of the French nobility, is biased against the king because of his suppression of the nobility."
+    ],
+    "category": "history"
+  },
+  {
+    "id": "4608",
+    "question": "The 13C chemical shifts of benzene and chloroform are 128.4 ppm and 77.2 ppm respectively. What is the difference in the 13C NMR frequencies of the two compounds on a 600 MHz spectrometer?",
+    "choices": [
+      "7.73 kHz",
+      "60.3 kHz",
+      "122 kHz",
+      "500 kHz",
+      "15.4 kHz",
+      "30.7 kHz",
+      "183.2 kHz",
+      "367.2 kHz",
+      "91.6 kHz",
+      "244 kHz"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "212",
+    "question": "Assume the Black-Scholes framework. For $t \\ge 0$, let $S(t)$ be the time-$t$ price of a nondividend-paying stock. You are given:\n(i) $S(0)=0.5\n(ii) The stock price process is $\\frac{dS(t)}{S(t)} = 0.05dt+0.2dZ(t)$ where $Z(t)$ is a standart Brownian motion.\n(iii) $E[S(1)^\\alpha]=1.4$, where $\\alpha$ is a negative constant.\n(iv) The continuously compounded risk-free interest rate is $3%$.\nConsider a contingent claim that pays $S(1)^\\alpha$ at time 1. What is the time-0 price of the contigent claim?",
+    "choices": [
+      "1.450",
+      "1.475",
+      "1.415",
+      "1.250",
+      "1.360",
+      "1.390",
+      "1.325",
+      "1.500",
+      "1.287",
+      "1.372"
+    ],
+    "category": "business"
+  },
+  {
+    "id": "254",
+    "question": "A typewriter is priced at $80, less series discounts of 20%, 10%, 5%. What is the net price?",
+    "choices": [
+      "$46.08",
+      "$56.00",
+      "$65.00",
+      "$60.00",
+      "$54.72",
+      "$62.40",
+      "$52.00",
+      "$58.40",
+      "$50.00",
+      "$48.00"
+    ],
+    "category": "business"
+  },
+  {
+    "id": "9347",
+    "question": "A silicate crown prism of apex angle 15° is to be combined with a prism of silicate flint so as to be achromatic for rays of wavelength 400m\\muand 700m\\mu. For crown glass, n_400 = 1.522, n_700 = 1.504. For flint glass, n_400 = 1.662, n_700 = 1.613 (n denotes the index of refraction of the prism). Find the apex angle of the flint prism.",
+    "choices": [
+      "3 degrees",
+      "15 degrees",
+      "5.5 degrees",
+      "12 degrees",
+      "8 degrees",
+      "7.5 degrees",
+      "9 degrees",
+      "6 degrees",
+      "20 degrees",
+      "10 degrees"
+    ],
+    "category": "physics"
+  },
+  {
+    "id": "5727",
+    "question": "Internet traffic is expected to grow by 400% in the next few years. What is predicted to be the main driver of this?",
+    "choices": [
+      "Video",
+      "Gaming",
+      "Email communication",
+      "Virtual Reality applications",
+      "Online auctions",
+      "Social media usage",
+      "Online consumer goods purchases",
+      "E-book downloads",
+      "Online education platforms",
+      "Music"
+    ],
+    "category": "other"
+  },
+  {
+    "id": "1741",
+    "question": "A man purchased a house that needed substantial repairs. The man financed the purchase of the house by borrowing funds from a bank. He signed a note to the bank and secured repayment of the loan with a mortgage. After purchasing the house, the man borrowed money from his credit union to make the repairs. The man signed a note to the credit union; this note was also secured by a mortgage on the house. Both mortgages were promptly recorded in the order granted. The man was personally liable on both loans. The man moved into the house and made the necessary repairs. He later defaulted on the debt to the bank, and the bank initiated judicial foreclosure proceedings, naming both the man and the credit union as parties to the action. An outside party acquired the house at the foreclosure sale. After the expenses of the sale and the balance due the bank have been paid, $5,000 remains in the sale the bank have been paid, $5,000 remains in the sale proceeds. The outstanding balance of the credit union loan is $20,000. The man and the credit union both claim the $5,000. There is no applicable statute. Who is entitled to the $5,000?",
+    "choices": [
+      "The credit union, because the man is personally liable on the debt.",
+      "The bank, because it initiated the foreclosure proceedings.",
+      "The man, because the outside party received title to the house subject to the second mortgage.",
+      "The man, because he was the original owner of the house.",
+      "The credit union, because the credit union has priority.",
+      "The man, because of his equitable right of redemption.",
+      "The outside party, because they purchased the house at the foreclosure sale.",
+      "The man, because he has made significant improvements to the property.",
+      "The credit union, because it provided the funds for the necessary repairs.",
+      "The credit union, because the man defaulted on the loan to the bank."
+    ],
+    "category": "law"
+  },
+  {
+    "id": "6112",
+    "question": "A previously healthy 37-year-old woman comes to the physician because of a 3-month history of episodes of severe anxiety, shortness of breath, palpitations, and numbness in her hands and feet. Her vital signs are within normal limits. Physical examination shows no abnormalities. Thyroid function studies and an ECG show no abnormalities. Which of the following is the most appropriate pharmacotherapy?",
+    "choices": [
+      "Haloperidol",
+      "Risperidone",
+      "Paroxetine",
+      "Methadone",
+      "Diazepam",
+      "Chlorpromazine",
+      "Methylphenidate",
+      "Olanzapine",
+      "Lithium carbonate"
+    ],
+    "category": "health"
+  },
+  {
+    "id": "2457",
+    "question": "Which of the following possible outcomes of an experiment is least informative",
+    "choices": [
+      "Statistical nonsignificance under low power",
+      "Statistical significance under low power",
+      "Statistical nonsignificance under high power",
+      "Statistical significance under high power"
+    ],
+    "category": "psychology"
+  },
+  {
+    "id": "1926",
+    "question": "A woman owned a 10-acre tract of rural farmland in fee simple absolute. The woman agreed to sell the farmland to a man, and each signed a writing stating that the farmland was beitig sold: \". . . for $10,000, receipt of which is acknowledged. \" In actuality, the man had not yet paid the woman the $10,000. At the date set for closing, the woman transferred a deed to the farmland to the man, who gave the woman a check for $10,000. Howevei, a few days after the woman deposited the check, she received notice from her bank that the check had not cleared, due to insufficient funds in the account. The woman then brought suit against the man. At trial, the woman seeks to testify that the man did not in fact pay her the $10,000 as recited in their written instrument. The man objects to the woman's proposed testimony. Will the trial court judge be correct in sustaining the man's objection?",
+    "choices": [
+      "Yes, because the woman accepted the check as payment and the risk of the check not clearing falls on her.",
+      "No, because the woman can demonstrate that the man has breached the contract.",
+      "No, because the man's act of issuing a check that did not clear is evidence of fraudulent intent.",
+      "Yes, because the written instrument appears to be a complete integration of the parties' agreement.",
+      "No, because the parol evidence rule does not operate to exclude evidence to show lack or want of consideration.",
+      "Yes, because the parol evidence rule prohibits the introduction of oral agreements that contradict written agreements.",
+      "Yes, because the woman's acknowledgment of receipt in the written instrument is conclusive proof of payment.",
+      "No, because the parol evidence rule does not apply to events occurring after the forming of the writing.",
+      "Yes, because the doctrine of promissory estoppel will prevent the woman from denying her own signed acknowledgment that she received the $10,000."
+    ],
+    "category": "law"
+  },
+  {
+    "id": "3965",
+    "question": "The air in a tank has a pressure of 640 mm of Hg at 23°C. When placed in sunlight the temperature rose to 48°C. What was the pressure in the tank?",
+    "choices": [
+      "694 mm of Hg",
+      "720 mm of Hg",
+      "712 mm of Hg",
+      "680 mm of Hg",
+      "760 mm of Hg",
+      "665 mm of Hg",
+      "650 mm of Hg",
+      "700 mm of Hg",
+      "685 mm of Hg",
+      "675 mm of Hg"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "4913",
+    "question": "This question refers to the following information.\n\"The seeds of totalitarian regimes are nurtured by misery and want. They spread and grow in the evil soil of poverty and strife. They reach their full growth when the hope of a people for a better life has died. We must keep that hope alive. . . . Great responsibilities have been placed upon us by the swift movement of events. . . . I am confident that the Congress will face these responsibilities squarely.\"\n—President Harry S. Truman, 1947\nThe passage above can best be seen as providing a rationale for",
+    "choices": [
+      "the policy of containment.",
+      "the start of the Cold War.",
+      "the establishment of the United Nations.",
+      "participation in the Atlantic Charter.",
+      "the creation of NATO.",
+      "embarking on a \"roll-back\" of communism.",
+      "the principle of \"massive retaliation.\"",
+      "the policy of détente."
+    ],
+    "category": "history"
+  },
+  {
+    "id": "2918",
+    "question": "Within a few weeks of treatment with the drug 3TC, a patient's HIV population consists entirely of 3TC-resistant viruses. How can this result best be explained?",
+    "choices": [
+      "The patient was initially infected with a 3TC-resistant strain of the virus.",
+      "The patient's immune system developed a resistance to 3TC, causing the drug to become ineffective.",
+      "The 3TC drug triggered a mutation in the HIV virus, causing it to become resistant.",
+      "The patient's body started producing 3TC-resistant viruses in response to the drug treatment.",
+      "A few drug-resistant viruses were present at the start of treatment, and natural selection increased their frequency.",
+      "The HIV virus can naturally resist any form of drug treatment.",
+      "The patient must have become reinfected with 3TC-resistant viruses.",
+      "HIV began making drug-resistant versions of reverse transcriptase in response to the drug.",
+      "The 3TC drug led to an increase in the production of HIV viruses.",
+      "HIV can change its surface proteins and resist vaccines."
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "4679",
+    "question": "This question refers to the following information.\n\"The law of love, peace and liberty in the states extending to Jews, Turks and Egyptians, as they are considered sonnes of Adam, which is the glory of the outward state of Holland, soe love, peace and liberty, extending to all in Christ Jesus, condemns hatred, war and bondage. And because our Saviour sayeth it is impossible but that offences will come, but woe unto him by whom they cometh, our desire is not to offend one of his little ones, in whatsoever form, name or title hee appears in, whether Presbyterian, Independent, Baptist or Quaker, but shall be glad to see anything of God in any of them, desiring to doe unto all men as we desire all men should doe unto us, which is the true law both of Church and State; for our Saviour sayeth this is the law and the prophets.\n\"Therefore if any of these said persons come in love unto us, we cannot in conscience lay violent hands upon them, but give them free egresse and regresse unto our Town, and houses, as God shall persuade our consciences, for we are bounde by the law of God and man to doe good unto all men and evil to noe man. And this is according to the patent and charter of our Towne, given unto us in the name of the States General, which we are not willing to infringe, and violate, but shall houlde to our patent and shall remaine, your humble subjects, the inhabitants of Vlishing (Flushing, part of the colony of New Netherlands).\"\n—The Flushing Remonstrance, 1657\nWhich of the following was most significant in enshrining into the U.S. legal structure the ideas contained in the Flushing Remonstrance?",
+    "choices": [
+      "The enumeration of congressional powers in the Constitution.",
+      "The \"Right to Bear Arms\" clause of the Second Amendment.",
+      "The 14th Amendment's \"Equal Protection Clause\"",
+      "The \"Due Process Clause\" of the Fifth Amendment.",
+      "The \"Right to a Speedy and Public Trial\" clause of the Sixth Amendment.",
+      "The \"Cruel and Unusual Punishment\" clause of the Eighth Amendment.",
+      "The \"Establishment Clause\" of the First Amendment.",
+      "The \"Free Exercise Clause\" of the First Amendment.",
+      "The preamble of the Declaration of Independence.",
+      "The \"Double Jeopardy\" clause of the Fifth Amendment."
+    ],
+    "category": "history"
+  },
+  {
+    "id": "1460",
+    "question": "A motorist's negligent driving seriously injured another driver. The motorist was cited for traveling in the wrong lane and paid a fine. The motorist had a policy limit of only $15,000 for third party liability on his insurance policy. After furnishing the motorist's insurer with a full medical report, all medical bills, medical records, and other required proofs of damages, the injured claimant demanded the policy limits. The claimant gave notice that a bad faith claim would be filed if the policy limits were not paid immediately. The insurance company refused payment without explanation. A jury awarded the injured claimant $200,000. The injured claimant obtained a signed assignment from the negligent motorist giving to the claimant any rights that the motorist may have had against his insurer. Will the court likely compel the insurance company to pay the full amount of the jury verdict to injured person under these facts?",
+    "choices": [
+      "The court will not compel the insurance company to pay because the motorist was at fault, not the insurance company.",
+      "Bad faith is personal to the insured party and his insurer  the assignment was invalid, and the injured person has no claim to compel the insurer to pay.",
+      "The insurance company is liable to pay the full amount as they failed to act in good faith and fair dealing, regardless of the policy limit.",
+      "The insurance company breached the implied covenant of good faith and fair dealing that is implicit in every insurance contract and must pay the full amount of the judgment.",
+      "The injured person can only claim up to the policy limit from the insurer, and must seek the remaining amount from the motorist directly.",
+      "The injured party must enforce his entire judgment against the motorist and may never pursue the insurer for that amount.",
+      "The insurance company can only be compelled to pay if they were given a reasonable opportunity to settle the claim within the policy limits.",
+      "The policy limit is $15,000 and that is all that can be collected by the injured person  there is no action for bad faith on an insurance contract.",
+      "The insurance company can be compelled to pay the full amount only if they were given prior warning about the potential for a bad faith claim."
+    ],
+    "category": "law"
+  },
+  {
+    "id": "5445",
+    "question": "As of 2019, about what percentage of Americans say the relationship between the U.S. and Germany is good?",
+    "choices": [
+      "90%",
+      "75%",
+      "30%",
+      "60%",
+      "80%",
+      "70%",
+      "85%",
+      "45%",
+      "55%",
+      "25%"
+    ],
+    "category": "other"
+  },
+  {
+    "id": "5286",
+    "question": "What public relations pioneer is credited with being the first practitioner to insist on \"a place at the management table\"?",
+    "choices": [
+      "Arthur Page",
+      "Doris Fleischman",
+      "Harold Burson",
+      "Betsy Plank",
+      "John W. Hill",
+      "Sam Black",
+      "Daniel Edelman",
+      "Ivy Lee",
+      "Carl Byoir",
+      "Edward Bernays"
+    ],
+    "category": "other"
+  },
+  {
+    "id": "4787",
+    "question": "The native peoples of the northwest coast of North America were:",
+    "choices": [
+      "simple foragers.",
+      "maize agriculturalists.",
+      "conquered by the Aztec.",
+      "dependent on hunting large game.",
+      "primarily seafaring traders.",
+      "primarily desert dwellers.",
+      "known for their pottery skills.",
+      "affluent foragers.",
+      "nomadic herders.",
+      "early industrialists."
+    ],
+    "category": "history"
+  },
+  {
+    "id": "8320",
+    "question": "In how many ways can a group of 7 people be divided into 2 non-empty subsets?",
+    "choices": [
+      "35",
+      "128",
+      "84",
+      "63",
+      "21",
+      "120",
+      "49",
+      "70",
+      "56",
+      "64"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "6631",
+    "question": "Which statement about intestinal \"brakes\" and \"accelerators\" is FALSE?\n",
+    "choices": [
+      "Short-chain fatty acids which move from colon to caecum (reflux) promote ileo-caecal motility",
+      "The arrival of fiber in the colon causes an increase in motility and a switch from the \"fasting\" to the \"feeding\" pattern.",
+      "The arrival of lipid in the duodenum causes an immediate reduction in motility and a switch from the \"fasting\" to the \"feeding\" pattern.",
+      "Food in the stomach causes gastrin release, which stimulates acid secretion",
+      "Protein ingestion leads to immediate increase in intestinal motility",
+      "Gastric acid secretion inhibits small intestinal motility",
+      "The presence of bile in the intestine slows down motility",
+      "The presence of undigested food in the colon stimulates intestinal motility",
+      "Dietary starch is a potent stimulator of small intestinal motility because it causes insulin release from the pancreas",
+      "The presence of glucose in the duodenum accelerates intestinal motility"
+    ],
+    "category": "health"
+  },
+  {
+    "id": "11559",
+    "question": "Given the bandwidth BW = (2\\beta + 1)f_m used for a space communication system, where \\beta is the modulation index. If \\beta = 0.2 and 5, determine the fraction of the signal power-passed by the filter.",
+    "choices": [
+      "0.60 or 60%, 0.95 or 95%",
+      "0.47 or 47%, 0.70 or 70%",
+      "0.50 or 50%, 0.65 or 65%",
+      "0.67 or 67%, 0.80 or 80%",
+      "0.87 or 87%, 0.92 or 92%",
+      "0.68 or 68%, 0.83 or 83%",
+      "0.75 or 75%, 0.99 or 99%",
+      "0.40 or 40%, 0.75 or 75%",
+      "0.57 or 57%, 0.90 or 90%",
+      "0.77 or 77%, 0.85 or 85%"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "5312",
+    "question": "As of 2013, which of the following countries had the highest per capita rate of homelessness?",
+    "choices": [
+      "South Africa",
+      "Canada",
+      "Russia",
+      "Sweden",
+      "Australia",
+      "US",
+      "Chile",
+      "Ireland",
+      "Spain",
+      "Japan"
+    ],
+    "category": "other"
+  },
+  {
+    "id": "154",
+    "question": "With the invoice amount of $190.55, and a discount rate of 2% on a partial payment of $90.00, what is the balance due and the discount?",
+    "choices": [
+      "$101.55 and $1.84",
+      "$98.71 and $1.84",
+      "$98.71 and $2.00",
+      "$90.00 and $1.84",
+      "$91.84 and $1.84",
+      "$99.71 and $1.80",
+      "$100.55 and $2.00",
+      "$98.71 and $1.80",
+      "$100.55 and $1.80",
+      "$99.55 and $1.78"
+    ],
+    "category": "business"
+  },
+  {
+    "id": "5253",
+    "question": "From the very beginning, I wrote to explain my own life to myself, and I invited any readers who chose to make the journey with me to join me on the high wire. I would work without a net and without the noise of the crowd to disturb me. The view from on high is dizzying, instructive. I do not record the world exactly as it comes to me but transform it by making it pass through a prism of fabulous stories I have collected on the way. I gather stories the way a lepidopterist hoards his chloroformed specimens of rare moths, or Costa Rican beetles. Stories are like vessels I use to interpret the world to myself. ----------Pat Conroy Which of the following best describes the organization of the passage?",
+    "choices": [
+      "The author explains the importance of storytelling in understanding the world.",
+      "The author narrates a series of events without providing any interpretation.",
+      "The author contrasts his methods of work with others in his profession.",
+      "The author describes a sequence of events leading to his current work.",
+      "The author uses analogies to explain his experience of a particular action.",
+      "The author discusses the impact of his profession on his personal life.",
+      "The author chronicles the various phases of his work in a particular discipline.",
+      "The author uses his personal experiences to critique societal norms.",
+      "The author makes a comparison between his own experiences and that of others in his profession.",
+      "The author provides several explanations for taking a certain course of action."
+    ],
+    "category": "other"
+  },
+  {
+    "id": "2200",
+    "question": "Lewinsohn’s behavioral model proposes a causal link between ______________ and depression.",
+    "choices": [
+      "high levels of self-esteem",
+      "a lack of reinforcement from the environment",
+      "lack of familial support",
+      "constant exposure to positive reinforcement",
+      "overly supportive environments",
+      "a high need for perfectionism",
+      "“accidental” external reinforcement for depressogenic behaviors",
+      "constant exposure to stressful events",
+      "chronic physical and psychological stress",
+      "high levels of physical activity"
+    ],
+    "category": "psychology"
+  },
+  {
+    "id": "2599",
+    "question": "Find the mode of the sample 14, 16, 21, 19, 18, 24 and 17.",
+    "choices": [
+      "no mode",
+      "14",
+      "24",
+      "20",
+      "21",
+      "18",
+      "15",
+      "16",
+      "17",
+      "19"
+    ],
+    "category": "psychology"
+  },
+  {
+    "id": "2993",
+    "question": "A piece of potato is dropped into a beaker of pure water. Which of the following describes the activity after the potato is immersed into the water?",
+    "choices": [
+      "Water moves from the surrounding water into the potato.",
+      "Solutes in the water move into the potato.",
+      "No movement of water or solutes occurs.",
+      "Potato cells plasmolyze.",
+      "Solutes in the potato move into the water.",
+      "Water and solutes move equally in both directions.",
+      "The potato dissolves in the water.",
+      "Water moves from the potato into the surrounding water.",
+      "The potato absorbs all of the water.",
+      "The potato cells burst due to water intake."
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "5264",
+    "question": "While performing interim audit procedures of accounts receivable, numerous unexpected errors are found resulting in a change of risk assessment. Which of the following audit responses would be most appropriate?",
+    "choices": [
+      "Send negative accounts receivable confirmations instead of positive accounts receivable confirmations",
+      "Use more experienced audit team members to perform year-end testing",
+      "Ignore the errors as they are not material to the audit conclusion",
+      "Use less experienced audit team members to perform year-end testing",
+      "Decrease the use of sampling during audit procedures",
+      "Perform fewer audit procedures to save time",
+      "Move detailed analytical procedures from interim to year-end",
+      "Increase the dollar threshold of vouching customer invoices"
+    ],
+    "category": "other"
+  },
+  {
+    "id": "4451",
+    "question": "Assume that all gases are perfect and that data refer to 298.15 K unless otherwise stated. Consider a system consisting of $2.0 \\mathrm{~mol} \\mathrm{CO}_2(\\mathrm{~g})$, initially at $25^{\\circ} \\mathrm{C}$ and $10 \\mathrm{~atm}$ and confined to a cylinder of cross-section $10.0 \\mathrm{~cm}^2$. It is allowed to expand adiabatically against an external pressure of 1.0 atm until the piston has moved outwards through $20 \\mathrm{~cm}$. Assume that carbon dioxide may be considered a perfect gas with $C_{V, \\mathrm{~m}}=28.8 \\mathrm{~J} \\mathrm{~K}^{-1} \\mathrm{~mol}^{-1}$ and calculate $q$.",
+    "choices": [
+      "100 J",
+      "-150 J",
+      "-100 $\\mathrm{J}$",
+      "0",
+      "-250 J",
+      "50 $\\mathrm{J}$",
+      "-200 J",
+      "200 J",
+      "-50 $\\mathrm{J}$",
+      "150 J"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "3649",
+    "question": "A constant-volume perfect gas thermometer indicates a pressure of $6.69 \\mathrm{kPa}$ at the triple point temperature of water (273.16 K). What change of pressure indicates a change of $1.00 \\mathrm{~K}$ at the latter temperature?",
+    "choices": [
+      "0.0145$\\mathrm{kPa}$",
+      "0.0299$\\mathrm{kPa}$",
+      "0.0445$\\mathrm{kPa}$",
+      "0.0545$\\mathrm{kPa}$",
+      "0.0245$\\mathrm{kPa}$ ",
+      "0.0045$\\mathrm{kPa}$",
+      "0.0345$\\mathrm{kPa}$",
+      "0.0745$\\mathrm{kPa}$",
+      "0.0645$\\mathrm{kPa}$",
+      "0.0099$\\mathrm{kPa}$"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "2869",
+    "question": "A DNA strand with the sequence 5′ CGA TTG 3′ would be complementary to the sequence",
+    "choices": [
+      "5′ TCG AAT 3′",
+      "5′ GTT AGC 3′",
+      "5′ GCU AAC 3′",
+      "5′ GTT CGA 3′",
+      "5′ TTA CGC 3′",
+      "5′ AGC TTA 3′",
+      "5′ CGA TTG 3′",
+      "5′ GCT AAC 3′",
+      "5′ CAA TCG 3′",
+      "5′ ACG TTA 3′"
+    ],
+    "category": "biology"
+  },
+  {
+    "id": "11551",
+    "question": "Find the Laplace transform of f(t) = t^n, where n is a positive integer.",
+    "choices": [
+      "n^n / s^n",
+      "n! / s^n+1",
+      "n! / s^n+2",
+      "(n+1)! / s^n",
+      "n! / s^n",
+      "n! / (s+1)^n",
+      "n! / s^n-1",
+      "(n-1)! / s^n+1",
+      "(n+1)! / s^n+2",
+      "n! / (s-1)^n+1"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "6649",
+    "question": "Collagen fibres:",
+    "choices": [
+      "are re-established in the first five days of wound healing.",
+      "take some time to re-establish.",
+      "hinder the process of wound healing.",
+      "help in blood clotting during wound healing.",
+      "get destroyed during wound healing.",
+      "are not involved in the wound healing process.",
+      "are immediately re-established during wound healing.",
+      "are replaced by elastin during wound healing.",
+      "are not needed if a wound is healing by primary intention."
+    ],
+    "category": "health"
+  },
+  {
+    "id": "10496",
+    "question": "What tool can be used to perform SNMP enumeration?",
+    "choices": [
+      "Whois",
+      "Nslookup",
+      "Wireshark",
+      "Netstat",
+      "Ping",
+      "Traceroute",
+      "IP Network Browser",
+      "Nmap",
+      "DNSlookup",
+      "Tcpdump"
+    ],
+    "category": "computer science"
+  },
+  {
+    "id": "7777",
+    "question": "A tank originally contains $100 \\mathrm{gal}$ of fresh water. Then water containing $\\frac{1}{2} \\mathrm{lb}$ of salt per gallon is poured into the tank at a rate of $2 \\mathrm{gal} / \\mathrm{min}$, and the mixture is allowed to leave at the same rate. After $10 \\mathrm{~min}$ the process is stopped, and fresh water is poured into the tank at a rate of $2 \\mathrm{gal} / \\mathrm{min}$, with the mixture again leaving at the same rate. Find the amount of salt in the tank at the end of an additional $10 \\mathrm{~min}$.",
+    "choices": [
+      "6.3 lb",
+      "7.42 lb",
+      "7 lb",
+      "10 lb",
+      "8.5 lb",
+      "9.5 lb",
+      "9 lb",
+      "6 lb",
+      "5 lb",
+      "8.1 lb"
+    ],
+    "category": "math"
+  },
+  {
+    "id": "2644",
+    "question": "A small bit of meat powder in the dog’s mouth was Pavlov’s ___________.",
+    "choices": [
+      "Secondary Reinforcement",
+      "Unconditioned Reinforcement",
+      "CR",
+      "Neutral Stimulus",
+      "Positive Reinforcement",
+      "UR",
+      "Conditioned Reinforcement",
+      "CS",
+      "Negative Reinforcement",
+      "US"
+    ],
+    "category": "psychology"
+  },
+  {
+    "id": "12061",
+    "question": "Calculate the minimum power required to cool 100 lb moles / min of air from 550°R to 500°R when the surrounding temperature is 550°R.",
+    "choices": [
+      "- 1600 Btu/min or - 37.7 hp",
+      "- 2100 Btu/min or - 49.8 hp",
+      "- 1500 Btu/min or - 35.7 hp",
+      "- 1300 Btu/min or - 30.8 hp",
+      "- 2200 Btu/min or - 52.2 hp",
+      "- 1900 Btu/min or - 45.0 hp",
+      "- 2000 Btu/min or - 47.4 hp",
+      "- 1400 Btu/min or - 33.2 hp",
+      "- 1800 Btu/min or - 42.7 hp",
+      "- 1700 Btu/min or - 40.7 hp"
+    ],
+    "category": "engineering"
+  },
+  {
+    "id": "3946",
+    "question": "Determine the molecular weight of a gas if 4.50 g of it occupies 4.0 liters at 950 torr Hg and 182°C. R = .082 liter - atm/mole - °K.",
+    "choices": [
+      "28.1",
+      "35.2",
+      "36.5",
+      "26.4",
+      "27.3",
+      "31.9",
+      "32.2",
+      "29.8",
+      "30.5",
+      "34.7"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "4284",
+    "question": "An excellent method of making alcohols is the reaction of an aldehydeon a Grignard reagent. If you perform this reaction, you must scrupulously dry thealdehydebefore adding it to the Grignard reagent. Why?",
+    "choices": [
+      "The aldehyde's structure is altered by the presence of water",
+      "The aldehyde can react with other components if not dried",
+      "Water increases the viscosity of the reaction mixture, reducing the efficiency",
+      "Water can initiate a side reaction with the Grignard reagent, forming an unwanted byproduct",
+      "Water can cause the Grignard reagent to decompose into a hydrocarbon",
+      "The dry aldehyde can absorb moisture from the air, which can slow down the reaction",
+      "The Grignard reagent is sensitive to temperature changes",
+      "The aldehyde will polymerize if not dried",
+      "The aldehyde needs to be in a dry state for the reaction to occur",
+      "The presence of water reduces or eliminates the Grignard reagent from solution"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "6892",
+    "question": "If nominal GDP equals $5000 and real GDP equals $4000 then the GDP Deflator equals",
+    "choices": [
+      "0.5",
+      "125",
+      "500",
+      "0.8",
+      "100",
+      "800",
+      "2",
+      "1",
+      "200",
+      "1.25"
+    ],
+    "category": "economics"
+  },
+  {
+    "id": "1103",
+    "question": "A dance student worked very hard to strengthen her legs, including performing additional activities such as leaping and bounding up multiple flights of stairs in her apartment building. While she was performing her exercises, one of the janitors in the building warned her that \"she was bound to get hurt if she keeps it up, because there are problems with the floor.\" After falling and breaking a leg due to a loose floorboard, she brought suit against the building owner. The building owner wants to testify that: \"The janitor told me 'I told her that running too fast is dangerous and she was bound to get hurt.' \". Is the building owner's statement likely to be held admissible?",
+    "choices": [
+      "No, because it is hearsay, the janitor's statement is not a public record.",
+      "Yes, because it is an exception to hearsay as a recorded recollection.",
+      "Yes, because it is an exception to hearsay as a statement made for medical diagnosis or treatment.",
+      "Yes, because it is as an exception to hearsay as a spontaneous declaration to an opponent-party.",
+      "No, because it is hearsay and the building owner is not a credible source.",
+      "Yes, because it is an exception to hearsay as a statement of then-existing mental, emotional, or physical condition.",
+      "No, because it is hearsay within hearsay, and there are no hearsay exceptions that apply.",
+      "Yes, because the building owner can testify and be questioned about what the janitor told him.",
+      "No, because it is irrelevant and immaterial.",
+      "No, because it is hearsay and there are no exceptions that would allow for the janitor's statement to be admissible."
+    ],
+    "category": "law"
+  },
+  {
+    "id": "3637",
+    "question": "Nitronyl nitroxides are stable radicals in which the unpaired electron is coupled to two equivalent nitrogen nuclei. How many lines will appear in the EPR spectrum of a solution of a rigid nitronyl nitroxide diradical with J >> a?",
+    "choices": [
+      "8 lines",
+      "5 lines",
+      "2 lines",
+      "12 lines",
+      "9 lines",
+      "3 lines",
+      "4 lines",
+      "7 lines",
+      "10 lines",
+      "6 lines"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "9262",
+    "question": "The second cosmic velocity (or escape velocity) is the speed required by an object to escape the gravitational field of a celestial body with mass M and radius R. Which formula correctly calculates this velocity? (G: gravitational constant)",
+    "choices": [
+      "v = 2sqrt(GM/R)",
+      "v = sqrt(GM/2R)",
+      "v = sqrt(2GM/R)",
+      "v = sqrt(GM*R)",
+      "v = sqrt(GM/R)",
+      "v = sqrt(GM)",
+      "v = 2GM/R",
+      "v = sqrt(GM/2)",
+      "v = 2sqrt(2GM/R)",
+      "v = sqrt(2GM)"
+    ],
+    "category": "physics"
+  },
+  {
+    "id": "6114",
+    "question": "A 4-year-old boy is brought to the physician because of temperatures to 39.4°C (102.9°F) for 8 days. Examination shows anterior cervical lymphadenopathy, nonexudative conjunctivitis bilaterally, a strawberry tongue, an erythematous truncal rash, and edema of the hands and feet. Which of the following is the most appropriate pharmacotherapy to prevent complications of this illness? ",
+    "choices": [
+      "Oral amoxicillin",
+      "Intravenous corticosteroids",
+      "Intravenous azithromycin",
+      "Intravenous penicillin",
+      "Oral ibuprofen",
+      "Intravenous immune globulin",
+      "Oral isoniazid",
+      "Intravenous prednisone",
+      "Intravenous vancomycin",
+      "Oral aspirin"
+    ],
+    "category": "health"
+  },
+  {
+    "id": "5897",
+    "question": "Which Pope immediately preceded John Paul II?",
+    "choices": [
+      "Alexander VI",
+      "Hank II",
+      "John Paul III",
+      "Benedict XVI",
+      "Leo XIII",
+      "Pius XII",
+      "John XXIII",
+      "John Paul I",
+      "Paul VI",
+      "Innocent X"
+    ],
+    "category": "other"
+  },
+  {
+    "id": "10760",
+    "question": "Which of the following is more appropriate to do feature selection?",
+    "choices": [
+      "Naive Bayes",
+      "Ridge",
+      "neither (a) nor (b)",
+      "Lasso",
+      "Support Vector Machines",
+      "Neural Networks",
+      "both (a) and (b)",
+      "k-Nearest Neighbors"
+    ],
+    "category": "computer science"
+  },
+  {
+    "id": "4111",
+    "question": "Find the pH of a 0.25 M solution of Na_2CO_3, a strong electrolyte.",
+    "choices": [
+      "9.21",
+      "11.50",
+      "12.00",
+      "10.25",
+      "11.83",
+      "13.00",
+      "11.00",
+      "12.34",
+      "9.85",
+      "10.67"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "3820",
+    "question": "For a macroscopic object of mass $1.0 \\mathrm{~g}$ moving with speed $1.0 \\mathrm{~cm} / \\mathrm{s}$ in a one-dimensional box of length $1.0 \\mathrm{~cm}$, find the quantum number $n$.",
+    "choices": [
+      "8$10^{26}$",
+      "1$10^{27}$",
+      "1$10^{26}$",
+      "9$10^{26}$",
+      "6$10^{26}$",
+      "2$10^{26}$",
+      "4$10^{26}$",
+      "7$10^{26}$",
+      "5$10^{26}$",
+      "3$10^{26}$"
+    ],
+    "category": "chemistry"
+  },
+  {
+    "id": "6307",
+    "question": "A 16-year-old high school student, whose prenatal course you have managed, delivers a 3256-g (7-lb 3-oz) baby girl during the night with the assistance of your associate. On morning rounds you note that the delivery records report that she had mildly elevated blood pressure during labor and sustained an estimated third-stage blood loss of 500 mL. Today blood pressure is 132/84 mm Hg, she is afebrile, and deep tendon reflexes are normal. The uterine fundus is firm and at the level of the umbilicus, and her perineum is slightly edematous. Hematocrit is 33%. She is cuddling her infant and normal bonding seems to be occurring. Which of the following is the most important next step in management?",
+    "choices": [
+      "Order a blood transfusion",
+      "Order daily sitz baths",
+      "Initiate breastfeeding education",
+      "Begin oral methyldopa",
+      "Perform a pelvic examination",
+      "Institute fundal massage",
+      "Prescribe bed rest",
+      "Begin intravenous fluids",
+      "Administer antihypertensive medication",
+      "Provide education for well-baby care"
+    ],
+    "category": "health"
+  }
+]

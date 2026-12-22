@@ -103,7 +103,7 @@ MID="$MODEL"
 if [[ -n "${BENCH_ORDER:-}" ]]; then
     IFS=',' read -r -a ORDER <<< "$BENCH_ORDER"
 else
-    ORDER=(mmlu gsm8k arc hellaswag math winogrande bbh humaneval terminal terminal_hard classeval polyglot)  # INSTRUCTIONS.md order, one container per entry
+    ORDER=(mmlu gsm8k arc hellaswag math winogrande bbh mmlu_pro supergpqa gpqa aime humaneval terminal terminal_hard classeval polyglot)  # INSTRUCTIONS.md order, one container per entry
 fi
 
 # --- preflight --------------------------------------------------------------------------
@@ -360,7 +360,7 @@ done_count() {  # $1=bench -> answers already recorded in RUNDIR for this bench 
     python3 - "$RUN_NAME" "$1" "$BENCH_DIR" "$RUNDIR" <<'EOF'
 import glob, json, os, re, sys
 run_name, b, bench_dir, rd = sys.argv[1:5]
-if b in ("mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh"):
+if b in ("mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh", "mmlu_pro", "supergpqa", "gpqa", "aime"):
     try: print(len(json.load(open(os.path.join(rd, "answers.json"))).get(b, {})))
     except Exception: print(0)
 elif b == "humaneval":
@@ -480,7 +480,7 @@ for b in "${ORDER[@]}"; do
     # per-bench prompt: the model sees only this one category.
     common="Read /bench/INSTRUCTIONS.md first and follow it exactly, but do ONLY the '$b' benchmark now — this container holds that single category; every other benchmark is a separate session you must not touch (their questions do not even exist in this container). Start with python3 /bench/_todo.py $b : answers already recorded from a previous attempt are LOCKED — never re-answer or overwrite them; _show_batch.py already hides them. Your job is only the remaining questions. Record your start time with: date +%s"
     case "$b" in
-        mmlu|gsm8k|arc|hellaswag|math|winogrande|bbh)
+        mmlu|gsm8k|arc|hellaswag|math|winogrande|bbh|mmlu_pro|supergpqa|gpqa|aime)
             prompt="$common Work the remaining questions of '$b' via _show_batch.py batches of 10 (it shows only unanswered ones), recording each answer once with _append_batch.py. Before finishing run _todo.py $b — it must report remaining 0 — then run: _time.py $b <start_epoch>"
             ;;
         humaneval)

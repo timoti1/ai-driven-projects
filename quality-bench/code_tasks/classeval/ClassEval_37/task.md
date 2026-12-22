@@ -1,7 +1,5 @@
 # ClassEval_37 — EncryptionUtils
 
-"""
-    This is a class that provides methods for encryption, including the Caesar cipher, Vigenere cipher, and Rail Fence cipher.
-    """
+Complete the class `EncryptionUtils` in `solution.py` using only the method signatures and names. Hidden unit tests run after submission.
 
-Complete the class in `solution.py` (method signatures and contract docstrings are in the skeleton). Hidden unit tests run after submission.
+

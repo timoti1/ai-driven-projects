@@ -10,11 +10,12 @@ class JsFormatTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_short_label_removes_model_paths(self):
         script = (
-            "import {shortLabel, shortModel, formatWhen, sortCompareKeys} from './perfbench/clients/web/static/js/format.js';\n"
+            "import {shortLabel, shortModel, formatWhen, parseDetailAttrs, sortCompareKeys} from './perfbench/clients/web/static/js/format.js';\n"
             "import {filterRows, pageWindow, uniqueValues, sortRows} from './perfbench/clients/web/static/js/table.js';"
             "console.log(shortLabel('rdna-10.2-vmm | /mnt/a/Qwen3.8-27B-MTP.gguf'));"
             "console.log(shortModel('/mnt/a/Qwen3.8-27B-MTP.gguf'));"
             "console.log(formatWhen('2026-11-29T14:53:21+03:00'));"
+            "console.log(Object.entries(parseDetailAttrs('target=512 prompt_tokens=380 elapsed=5.01s')).map(([k,v])=>k+':'+v).join(','));"
             "const rows=[{test:'b',phase:'p',depth:2,metric:'m'},{test:'a',phase:'p',depth:10,metric:'m'}];"
             "console.log(sortCompareKeys(rows,'depth','asc').map(x=>x.depth).join(','));"
             "console.log(sortCompareKeys(rows,'test','desc').map(x=>x.test).join(','));"
@@ -40,17 +41,18 @@ class JsFormatTests(unittest.TestCase):
         self.assertEqual(lines[0], "rdna-10.2-vmm · Qwen3.8-27B-MTP")
         self.assertEqual(lines[1], "Qwen3.8-27B-MTP")
         self.assertEqual(lines[2], "2026-11-29 14:53:21")
-        self.assertEqual(lines[3], "2,10")
-        self.assertEqual(lines[4], "b,a")
-        self.assertEqual(lines[5], "1")
-        self.assertEqual(lines[6], "a,b")
-        self.assertEqual(lines[7], "1,2,…,10")
-        self.assertEqual(lines[8], "10,2")
-        self.assertEqual(lines[9], "c,a,b,d")
-        self.assertEqual(lines[10], "a,b,c,d")
-        self.assertEqual(lines[11], "d,b,a,c")
-        self.assertEqual(lines[12], "true true true")
-        self.assertEqual(lines[13], "true true")
+        self.assertEqual(lines[3], "target:512,prompt_tokens:380,elapsed:5.01s")
+        self.assertEqual(lines[4], "2,10")
+        self.assertEqual(lines[5], "b,a")
+        self.assertEqual(lines[6], "1")
+        self.assertEqual(lines[7], "a,b")
+        self.assertEqual(lines[8], "1,2,…,10")
+        self.assertEqual(lines[9], "10,2")
+        self.assertEqual(lines[10], "c,a,b,d")
+        self.assertEqual(lines[11], "a,b,c,d")
+        self.assertEqual(lines[12], "d,b,a,c")
+        self.assertEqual(lines[13], "true true true")
+        self.assertEqual(lines[14], "true true")
 
 
 if __name__ == "__main__":

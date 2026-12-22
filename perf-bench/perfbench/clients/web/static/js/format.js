@@ -16,6 +16,14 @@ export function formatWhen(value) {
   return String(value ?? '').replace('T', ' ').slice(0, 19) || '—';
 }
 
+export function parseDetailAttrs(text) {
+  const out = {};
+  for (const m of String(text ?? '').matchAll(/(?:^|\s)([A-Za-z0-9_.-]+)=([^\s]+)/g)) {
+    out[m[1]] = m[2];
+  }
+  return out;
+}
+
 export function sortCompareKeys(keys, field, order) {
   const dir = order === 'desc' ? -1 : 1;
   const value = (k) => {

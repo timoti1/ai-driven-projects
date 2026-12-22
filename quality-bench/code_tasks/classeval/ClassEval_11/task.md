@@ -1,7 +1,5 @@
 # ClassEval_11 — BitStatusUtil
 
-"""
-    This is a utility class that provides methods for manipulating and checking status using bitwise operations.
-    """
+Complete the class `BitStatusUtil` in `solution.py` using only the method signatures and names. Hidden unit tests run after submission.
 
-Complete the class in `solution.py` (method signatures and contract docstrings are in the skeleton). Hidden unit tests run after submission.
+

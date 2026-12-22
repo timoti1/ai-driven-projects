@@ -1,4 +1,4 @@
-import { formatWhen, shortLabel, shortModel } from './format.js';
+import { formatWhen, parseDetailAttrs, shortLabel, shortModel } from './format.js';
 import { DataTable, escapeHtml as esc, formatNumber as num } from './table.js';
 import { PALETTE, attachLineHover, barChartSvg, lineChartSvg, niceTicks } from './charts.js';
 
@@ -1108,7 +1108,18 @@ async function historyView() {
   await load();
 }
 
+const DETAIL_TIME_COL = {
+  key: 'when', label: 'When', value: r => formatWhen(r.when),
+  render: r => esc(formatWhen(r.when)), cellClass: 'muted',
+};
+const DETAIL_MODEL_COL = {
+  key: 'model', label: 'Model', value: r => r.model || '',
+  title: r => r.model || '',
+  render: r => `<span title="${esc(r.model || '')}">${esc(shortModel(r.model))}</span>`,
+};
 const DETAIL_METRIC_COLS = [
+  DETAIL_TIME_COL,
+  DETAIL_MODEL_COL,
   { key: 'test', label: 'Test', value: r => r.test },
   { key: 'phase', label: 'Phase', value: r => r.phase },
   { key: 'depth', label: 'Depth', numeric: true, value: r => r.depth },
@@ -1120,13 +1131,49 @@ const DETAIL_METRIC_COLS = [
   { key: 'spread', label: 'Spread', numeric: true, value: r => r.spread, render: r => `${num(r.spread)}%` },
   { key: 'n', label: 'N', numeric: true, value: r => r.n },
 ];
+const DETAIL_ATTR_ORDER = [
+  'first_token_s', 'total_s', 'completion', 'elapsed', 'prompt_tokens', 'cache_n',
+  'target', 'src', 'spread', 'round', 'health_s', 'code', 'error', 'cache_bust',
+  'draft_tokens', 'draft_per_out', 'acc_per_out', 'mean_draft_len', 'reps', 'gen',
+  'calibrated', 'prefix_tokens', 'speedup_vs_cold', 'hits', 'slots', 'draft',
+  'max-n', 'batch', 'ubatch', 'ftype', 'model', 'models',
+];
 const DETAIL_ROW_COLS = [
+  DETAIL_TIME_COL,
+  DETAIL_MODEL_COL,
   { key: 'test', label: 'Test', value: r => r.test },
   { key: 'phase', label: 'Phase', value: r => r.phase },
   { key: 'metric', label: 'Metric', value: r => r.metric },
   { key: 'value', label: 'Value', numeric: true, value: r => r.value, render: r => num(r.value) },
   { key: 'detail', label: 'Detail', value: r => r.detail, cellClass: 'dt-wrap', title: r => r.detail },
 ];
+
+function detailAttrColumns(rows) {
+  const seen = new Map();
+  for (const r of rows) {
+    for (const [k, v] of Object.entries(r.detail_attrs || {})) {
+      if (!seen.has(k)) seen.set(k, []);
+      seen.get(k).push(String(v));
+    }
+  }
+  const keys = [...seen.keys()].sort((a, b) => {
+    const ia = DETAIL_ATTR_ORDER.indexOf(a), ib = DETAIL_ATTR_ORDER.indexOf(b);
+    if (ia >= 0 || ib >= 0) return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+    return a.localeCompare(b);
+  });
+  return keys.map(k => {
+    const vals = seen.get(k) || [];
+    const numeric = vals.length > 0 && vals.every(v => /^-?\d+(?:\.\d+)?$/.test(v));
+    const long = k === 'models' || k === 'error';
+    return {
+      key: `attr:${k}`, label: k === 'model' ? 'detail.model' : k,
+      numeric, value: r => r.detail_attrs?.[k] ?? '',
+      title: r => r.detail_attrs?.[k] ?? '',
+      render: r => esc(r.detail_attrs?.[k] ?? ''),
+      cellClass: long ? 'dt-wrap' : '',
+    };
+  });
+}
 
 async function detailView(root, id) {
   const main = $('#main');
@@ -1139,13 +1186,19 @@ async function detailView(root, id) {
       const shown = shortModel(r.detail.slice(idx + 7)).split(' ').slice(0, 2).join(' ');
       return { ...r, detail: r.detail.slice(0, idx) + ' model=' + shown };
     });
+    const runWhen = e.ts || e.started_at || e.finished_at || '';
+    const runModel = e.model || '';
     const metricRows = (e.pivot || []).flatMap(k => (k.cells || []).filter(c => c.n).map(c => ({
+      when: runWhen, model: runModel,
       test: k.test, phase: k.phase, depth: k.depth, metric: k.metric,
       variant: c.label, median: c.median, min: c.min, max: c.max,
       spread: c.spread_pct, n: c.n,
     })));
     const rawRows = (e.rows_preview || []).map(r => ({
+      when: r.started_at || r.finished_at || runWhen,
+      model: r.model || runModel,
       test: r.test, phase: r.phase, metric: r.metric, value: r.value, detail: r.detail,
+      detail_attrs: parseDetailAttrs(r.detail),
     }));
     let chartRows = e.rows_preview || [];
     try {
@@ -1172,13 +1225,15 @@ async function detailView(root, id) {
       <div class="card"><div class="card-head"><h2 style="margin:0">Raw rows (first 50)</h2></div>
         <div id="detail-rows-table"></div></div>`;
     new DataTable({
-      key: 'detail-metrics', columns: DETAIL_METRIC_COLS, rows: metricRows,
+      key: 'detail-metrics-v2', columns: DETAIL_METRIC_COLS, rows: metricRows,
       minWidth: 900, pageSize: 30, emptyText: 'No metric rows.',
       getPrefs: (key, defaults) => tablePrefs(key, defaults),
       savePrefs: (key, patch) => setTablePrefs(key, patch),
     }).mount($('#detail-metrics-table'));
+    const detailCols = [...DETAIL_ROW_COLS.slice(0, -1),
+      ...detailAttrColumns(rawRows), DETAIL_ROW_COLS[DETAIL_ROW_COLS.length - 1]];
     new DataTable({
-      key: 'detail-rows', columns: DETAIL_ROW_COLS, rows: rawRows,
+      key: 'detail-rows-v2', columns: detailCols, rows: rawRows,
       minWidth: 900, pageSize: 30, emptyText: 'No raw rows.',
       getPrefs: (key, defaults) => tablePrefs(key, defaults),
       savePrefs: (key, patch) => setTablePrefs(key, patch),

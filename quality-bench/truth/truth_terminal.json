@@ -1,202 +1,202 @@
 [
   {
-    "id": "term/log_404_count",
-    "answer": "153"
+    "id": "term/combo_28",
+    "answer": "38,4"
   },
   {
     "id": "term/log_post_bytes",
     "answer": "239191"
   },
   {
-    "id": "term/log_top_ip",
-    "answer": "10.0.7.77"
+    "id": "term/combo_35",
+    "answer": "4,3"
   },
   {
-    "id": "term/log_hour_peak",
-    "answer": "00"
+    "id": "term/combo_32",
+    "answer": "30,3"
   },
   {
-    "id": "term/log_5xx_endpoints",
-    "answer": "213"
+    "id": "term/combo_29",
+    "answer": "12,3"
   },
   {
-    "id": "term/log_unique_ua",
-    "answer": "15"
+    "id": "term/combo_36",
+    "answer": "4,1"
   },
   {
-    "id": "term/log_avg_size",
-    "answer": "542.25"
+    "id": "term/combo_30",
+    "answer": "7,1"
   },
   {
-    "id": "term/log_kth_size",
-    "answer": "2456"
+    "id": "term/combo_33",
+    "answer": "1,29"
   },
   {
-    "id": "term/log_emails",
-    "answer": "75"
+    "id": "term/combo_31",
+    "answer": "30,7"
   },
   {
-    "id": "term/log_status_dist",
-    "answer": "200"
+    "id": "term/combo_34",
+    "answer": "8,648"
   },
   {
-    "id": "term/csv_paid_sum",
-    "answer": "27179"
+    "id": "term/combo_05",
+    "answer": "d3.com,4"
   },
   {
-    "id": "term/csv_age_gt30",
-    "answer": "216"
+    "id": "term/combo_00",
+    "answer": "file025.txt,29"
   },
   {
-    "id": "term/csv_max_score",
-    "answer": "99"
+    "id": "term/combo_03",
+    "answer": "7,3"
   },
   {
-    "id": "term/csv_cat_avg",
-    "answer": "c1"
+    "id": "term/combo_01",
+    "answer": "12,7"
   },
   {
     "id": "term/csv_distinct_cat",
     "answer": "8"
   },
   {
-    "id": "term/csv_revenue",
-    "answer": "51114"
+    "id": "term/combo_06",
+    "answer": "30,29"
   },
   {
-    "id": "term/csv_year2023",
-    "answer": "65"
+    "id": "term/combo_08",
+    "answer": "29,648"
   },
   {
-    "id": "term/csv_empty_email",
-    "answer": "38"
+    "id": "term/combo_02",
+    "answer": "1122,29"
   },
   {
-    "id": "term/csv_top_product",
-    "answer": "p8"
+    "id": "term/combo_07",
+    "answer": "A,648"
   },
   {
-    "id": "term/csv_median",
-    "answer": "418"
+    "id": "term/combo_04",
+    "answer": "41856,7"
   },
   {
-    "id": "term/json_active_count",
-    "answer": "91"
+    "id": "term/combo_20",
+    "answer": "4,29"
   },
   {
-    "id": "term/json_price_sum",
-    "answer": "10049"
+    "id": "term/combo_26",
+    "answer": "d3.com,3"
   },
   {
-    "id": "term/json_max_rating",
-    "answer": "5"
+    "id": "term/combo_23",
+    "answer": "41856,29"
   },
   {
-    "id": "term/json_distinct_tags",
-    "answer": "12"
+    "id": "term/combo_22",
+    "answer": "8,4"
   },
   {
-    "id": "term/json_avg_score",
-    "answer": "49.88"
+    "id": "term/combo_21",
+    "answer": "1122,648"
   },
   {
-    "id": "term/json_shipped_ids",
-    "answer": "59"
+    "id": "term/combo_27",
+    "answer": "A,4"
   },
   {
-    "id": "term/json_nested_count",
-    "answer": "131"
+    "id": "term/combo_25",
+    "answer": "12,A"
   },
   {
-    "id": "term/json_names_unique",
-    "answer": "20"
+    "id": "term/combo_24",
+    "answer": "12,30"
   },
   {
-    "id": "term/file_count_tree",
-    "answer": "32"
+    "id": "term/combo_09",
+    "answer": "38,file025.txt"
   },
   {
-    "id": "term/file_largest",
-    "answer": "8766"
+    "id": "term/combo_12",
+    "answer": "8,d3.com"
   },
   {
-    "id": "term/file_log_count",
-    "answer": "18"
+    "id": "term/combo_13",
+    "answer": "8,3"
   },
   {
-    "id": "term/file_total_txt",
-    "answer": "5216"
+    "id": "term/combo_14",
+    "answer": "d3.com,7"
   },
   {
     "id": "term/file_dupes",
     "answer": "20"
   },
   {
-    "id": "term/file_empty",
-    "answer": "6"
+    "id": "term/combo_10",
+    "answer": "A,3"
   },
   {
-    "id": "term/file_find_string",
-    "answer": "24"
+    "id": "term/combo_11",
+    "answer": "38,41856"
   },
   {
-    "id": "term/text_regex_count",
-    "answer": "75"
+    "id": "term/combo_41",
+    "answer": "1,1122"
   },
   {
-    "id": "term/text_unique_lines",
-    "answer": "40"
+    "id": "term/combo_44",
+    "answer": "12,file025.txt"
   },
   {
-    "id": "term/text_word_count",
-    "answer": "500"
+    "id": "term/combo_45",
+    "answer": "4,648"
   },
   {
-    "id": "term/text_top_word",
-    "answer": "w0"
+    "id": "term/combo_43",
+    "answer": "30,41856"
   },
   {
-    "id": "term/text_sort_middle",
-    "answer": "5536"
+    "id": "term/combo_42",
+    "answer": "30,A"
   },
   {
-    "id": "term/git_commit_count",
-    "answer": "4"
+    "id": "term/combo_17",
+    "answer": "30,1"
   },
   {
-    "id": "term/git_lines_added",
-    "answer": "19"
+    "id": "term/combo_19",
+    "answer": "1,648"
   },
   {
-    "id": "term/git_branch_name",
-    "answer": "feature-852"
+    "id": "term/combo_16",
+    "answer": "d3.com,648"
   },
   {
-    "id": "term/git_author_commits",
-    "answer": "5"
+    "id": "term/combo_15",
+    "answer": "1122,3"
   },
   {
-    "id": "term/git_files_in_commit",
-    "answer": "7"
+    "id": "term/combo_18",
+    "answer": "A,7"
   },
   {
-    "id": "term/tar_count",
-    "answer": "12"
+    "id": "term/combo_39",
+    "answer": "8,38"
   },
   {
     "id": "term/tar_total_size",
     "answer": "2342"
   },
   {
-    "id": "term/tar_extract_count",
-    "answer": "6"
+    "id": "term/combo_40",
+    "answer": "file025.txt,1"
   },
   {
-    "id": "term/script_fix",
-    "answer": "2418"
+    "id": "term/combo_37",
+    "answer": "12,29"
   },
   {
-    "id": "term/script_write",
-    "answer": "2450"
+    "id": "term/combo_38",
+    "answer": "d3.com,29"
   }
 ]

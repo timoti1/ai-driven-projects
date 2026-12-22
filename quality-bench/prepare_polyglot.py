@@ -3,8 +3,9 @@
 Source: Aider-AI/polyglot-benchmark (Exercism exercises).
 Included: Python (34), JavaScript (46; grep, parallel-letter-frequency, word-search
 excluded because they need Jest/Babel CommonJS transforms), C++ (24; gigasecond and
-meetup excluded because they need Boost). Total 104 tasks; hidden tests live in
-truth/code_tests/polyglot and are not mounted into the model container.
+meetup excluded because they need Boost), Java (11 selected harder exercises; other
+Java exercises are not part of the fixed sample). Total 104 tasks; hidden tests live
+in truth/code_tests/polyglot and are not mounted into the model container.
 """
 import json, os, shutil, sys
 
@@ -13,8 +14,18 @@ ROOT = os.environ.get("POLYGLOT_SOURCE", "/mnt/d/lmstudio/tmp-qb-sources/polyglo
 SKIP = {
     "javascript": {"grep", "parallel-letter-frequency", "word-search"},
     "cpp": {"gigasecond", "meetup"},
+    "java": set(),
 }
-LANGS = [("python", "py"), ("javascript", "js"), ("cpp", "cpp")]
+LANGS = [("python", "py"), ("javascript", "js"), ("cpp", "cpp"), ("java", "java")]
+EXCLUDE_IDS = {
+    "py_affine-cipher", "py_proverb", "py_variable-length-quantity",
+    "js_affine-cipher", "js_book-store", "js_poker", "js_space-age",
+    "js_sum-of-multiples", "js_zebra-puzzle", "js_zipper", "cpp_perfect-numbers",
+}
+JAVA_INCLUDE = {
+    "word-search", "forth", "custom-set", "rational-numbers", "house",
+    "twelve-days", "food-chain", "bowling", "pov", "bank-account", "mazy-mice",
+}
 
 
 def main():
@@ -31,19 +42,33 @@ def main():
             d = os.path.join(base, name)
             if not os.path.isdir(d) or name in SKIP.get(lang, set()):
                 continue
+            if lang == "java" and name not in JAVA_INCLUDE:
+                continue
+            tid = f"{prefix}_{name}"
+            if tid in EXCLUDE_IDS:
+                continue
             cfg = json.load(open(os.path.join(d, ".meta", "config.json"), encoding="utf-8"))
             files = cfg.get("files", {})
             sols = files.get("solution", [])
             tests = files.get("test", [])
             if not sols or not tests:
                 continue
-            tid = f"{prefix}_{name}"
             tdir = os.path.join(tasks_root, tid)
             os.makedirs(tdir, exist_ok=True)
-            for fname in sols:
-                src = os.path.join(d, fname)
-                if os.path.exists(src):
-                    shutil.copy2(src, os.path.join(tdir, fname))
+            if lang == "java":
+                # ship all starter sources (including fixed helper classes)
+                src_main = os.path.join(d, "src", "main", "java")
+                for root, dirs, names in os.walk(src_main):
+                    for fname in names:
+                        rel = os.path.relpath(os.path.join(root, fname), d)
+                        dst = os.path.join(tdir, rel)
+                        os.makedirs(os.path.dirname(dst), exist_ok=True)
+                        shutil.copy2(os.path.join(root, fname), dst)
+            else:
+                for fname in sols:
+                    src = os.path.join(d, fname)
+                    if os.path.exists(src):
+                        shutil.copy2(src, os.path.join(tdir, fname))
             docs = []
             for doc in ("instructions.md", "instructions.append.md", "introduction.md"):
                 p = os.path.join(d, ".docs", doc)
@@ -59,7 +84,9 @@ def main():
             for fname in tests:
                 src = os.path.join(d, fname)
                 if os.path.exists(src):
-                    shutil.copy2(src, os.path.join(hdir, fname))
+                    dst = os.path.join(hdir, fname)
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.copy2(src, dst)
             if lang == "python":
                 # some tests import helper modules from their directory
                 for fname in os.listdir(d):

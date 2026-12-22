@@ -159,8 +159,16 @@ globalThis.fetch = async (path, opts = {}) => {
       status: 'running', created_at: new Date().toISOString(), started: true,
       questions: { overall: { answered: 0, total: 100, percent: 0 }, current: null },
       queue: { total: 2, index: 1, done: [], pending: ['m2_ts'] } };
+    ACTIVE_JOBS = [job];
     return { ok: true, status: 202, headers: { get: () => 'application/json' },
       json: async () => job, text: async () => JSON.stringify(job) };
+  }
+  if (clean === '/api/queue/cancel' && (opts.method || 'GET') === 'POST') {
+    LAST_QUEUE_CALL = clean;
+    ACTIVE_JOBS = [];
+    const ok = { cancelled: true, active: false, items: RESPONSES['/api/queue'].items };
+    return { ok: true, status: 200, headers: { get: () => 'application/json' },
+      json: async () => ok, text: async () => JSON.stringify(ok) };
   }
   if (clean.startsWith('/api/queue/') && (opts.method || 'GET') === 'POST') {
     LAST_QUEUE_CALL = clean;
@@ -254,6 +262,7 @@ if (hashchange) await hashchange();
 await new Promise(r => setTimeout(r, 80));
 if (!node('#queue-list').innerHTML.includes('m1')) fail('server run queue is not rendered on the Run page');
 if (!node('#queue-list').innerHTML.includes('m2')) fail('second queue item missing');
+if (!node('#queue-list').innerHTML.includes('data-queue-move')) fail('queue rows have no reorder controls');
 if (node('#run').textContent !== 'Run queue (2)') fail('Run button does not show the queued count');
 node('#clear-queue').onclick();
 await new Promise(r => setTimeout(r, 60));
@@ -262,6 +271,12 @@ node('#run').onclick();
 await new Promise(r => setTimeout(r, 80));
 if (LAST_QUEUE_POST === null) fail('Run with a non-empty queue did not call /api/queue/start');
 if (!node('#live-title').textContent.includes('m1_ts')) fail('queued job was not mounted in the live panel');
+if (node('#run').textContent !== 'Cancel queue') fail('running queue did not turn Run into Cancel queue');
+LAST_QUEUE_CALL = null;
+node('#run').onclick();
+await new Promise(r => setTimeout(r, 80));
+if (LAST_QUEUE_CALL !== '/api/queue/cancel') fail('Cancel queue did not call /api/queue/cancel');
+if (String(node('#run').textContent).startsWith('Cancel')) fail('Cancel queue left the toggle in Cancel state');
 ACTIVE_JOBS = [];
 
 // leaving and returning to the Run page re-attaches a running job by itself,
@@ -293,6 +308,9 @@ if (!node('#live-title').textContent.includes('hy4_webtest')) {
 }
 if (node('#live-dashboard').hidden !== false) {
   fail('Live Dashboard button is hidden for a running run job');
+}
+if (!String(node('#run').textContent).startsWith('Cancel')) {
+  fail('running job did not turn Run into Cancel');
 }
 // the open Live Dashboard is remembered across navigation and reload
 node('#live-dash-panel').hidden = true;

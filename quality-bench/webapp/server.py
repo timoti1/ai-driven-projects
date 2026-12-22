@@ -4,6 +4,7 @@ import mimetypes
 import os
 import secrets
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -115,6 +116,9 @@ class App:
         for item in runqueue.running_items():
             run_name = item.get("run_name") or ""
             results = store.read_results(run_name) if run_name else None
+            if not results and run_name and store.run_progress(run_name).get("status") == "complete":
+                self._score_orphan_run(run_name)
+                results = store.read_results(run_name)
             if results:
                 runqueue.update(item["id"], state="done",
                                 overall_acc=(results.get("overall") or {}).get("acc"),
@@ -126,6 +130,14 @@ class App:
         if runqueue.needs_start():
             return self.start_queue_batch()
         return None
+
+    def _score_orphan_run(self, run_name):
+        try:
+            subprocess.run([python_bin(), os.path.join(store.HERE, "score.py"), run_name],
+                           cwd=store.HERE, env=dict(os.environ),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+        except Exception as exc:
+            self.error(exc, "queue_score")
 
     def start_queue_batch(self):
         """Build steps for every queued item and run them as one job."""
@@ -389,6 +401,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, runqueue.clear())
         if method == "POST" and parts == ["api", "queue", "start"]:
             return self._queue_start(self._body())
+        if method == "POST" and parts == ["api", "queue", "cancel"]:
+            return self._send(200, self._queue_cancel(self._body()))
+        if method == "POST" and parts == ["api", "queue", "reorder"]:
+            return self._send(200, self._queue_reorder(self._body()))
         if method == "GET" and parts == ["api", "jobs"]:
             return self._send(200, {"jobs": self.app.jobs.recent()})
         if method == "GET" and len(parts) == 4 and parts[:2] == ["api", "jobs"] \
@@ -595,6 +611,32 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(202, {**job.public(), "started": True,
                                 "events_url": f"/api/jobs/{job.job_id}/events"})
 
+    def _queue_reorder(self, body):
+        state = runqueue.move(str(body.get("id") or ""), str(body.get("direction") or ""))
+        order_ids = [i["id"] for i in state["items"] if i.get("state") == "queued"]
+        self.app.jobs.reorder_steps(order_ids)
+        return state
+
+    def _queue_cancel(self, body):
+        state = runqueue.arm(False)
+        cancelled = False
+        job = self.app.jobs.active_job()
+        if job is not None and job.status in ("queued", "running"):
+            cancelled = self.app.jobs.cancel(job.job_id)
+        else:
+            run = self.app.external_run()
+            if run:
+                try:
+                    pid = int(run["pid"])
+                    if os.getpgid(pid) == pid:
+                        os.killpg(pid, signal.SIGTERM)
+                    else:
+                        os.kill(pid, signal.SIGTERM)
+                    cancelled = True
+                except OSError:
+                    pass
+        return {"cancelled": cancelled, **state}
+
     def _score(self, body):
         run_name = str(body.get("run_name") or body.get("model") or "").strip()
         if not run_name:
@@ -624,8 +666,9 @@ class Handler(BaseHTTPRequestHandler):
         return self._start("clean", "+".join(names), cmd)
 
     def _prepare(self, script):
-        allowed = {"prepare.py", "prepare_terminal.py", "prepare_terminal_hard.py",
-                   "prepare_classeval.py", "prepare_polyglot.py", "download.py"}
+        allowed = {"prepare.py", "prepare_extra.py", "prepare_terminal.py",
+                   "prepare_terminal_hard.py", "prepare_classeval.py",
+                   "prepare_polyglot.py", "download.py"}
         name = script if script.endswith(".py") else f"{script}.py"
         if name not in allowed:
             raise ValueError(f"script is not whitelisted: {script}")

@@ -698,3 +698,13 @@ ts,tag,run_id,target,model,test,phase,depth,metric,value,first_token_s,detail,gp
 2026-12-20T20:03:17,,20261220-194554,http://ryzen5800:8080,nanbeige4.3-3b-q4km-rdna-c4,decode/tg,decode,1024,decode_tps,2.1,0.0,first_token_s=0.00 total_s=61.61 completion=128,,3,,,2026-12-20T20:00:03+03:00,2026-12-20T20:03:17+03:00
 2026-12-20T20:03:17,,20261220-194554,http://ryzen5800:8080,nanbeige4.3-3b-q4km-rdna-c4,decode/tg,decode,8192,decode_tps,2.2,0.01,first_token_s=0.01 total_s=57.07 completion=128,,3,,,2026-12-20T20:00:03+03:00,2026-12-20T20:03:17+03:00
 2026-12-20T20:03:17,,20261220-194554,http://ryzen5800:8080,nanbeige4.3-3b-q4km-rdna-c4,decode/tg,decode,32768,decode_tps,1.7,0.01,first_token_s=0.01 total_s=75.43 completion=128,,3,,,2026-12-20T20:00:03+03:00,2026-12-20T20:03:17+03:00
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,decode-warm,6727,decode_tps,60.4,,round=0 spread=0.0% src=server-timings,,,nodraft,Strata ncx-serve-0,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,prefill-cold,6727,prefill_tps,1282.9,,round=0 spread=0.3% cache_bust=True,,,nodraft,,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,decode-warm,6726,decode_tps,85.05,,round=0 spread=19.4% src=server-timings,,,dmtp5-h192-d2,Strata ncx-serve-0,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,prefill-cold,6726,prefill_tps,1271.65,,round=0 spread=0.4% cache_bust=True,,,dmtp5-h192-d2,,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,decode-warm,6726,mtp_acc,0.5934,,draft_per_out=0.387 acc_per_out=0.229,,,dmtp5-h192-d2,,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,decode-warm,6725,decode_tps,89.95,,round=1 spread=3.2% src=server-timings,,,dmtp5-h192-d2,Strata ncx-serve-0,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,prefill-cold,6725,prefill_tps,1273.15,,round=1 spread=0.4% cache_bust=True,,,dmtp5-h192-d2,,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,decode-warm,6725,mtp_acc,0.5732,,draft_per_out=0.313 acc_per_out=0.18,,,dmtp5-h192-d2,,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,decode-warm,6720,decode_tps,60.4,,round=1 spread=0.0% src=server-timings,,,nodraft,Strata ncx-serve-0,,
+2026-12-22T03:20:36,nemochonk-compact-ab,20261222-032036,,,ab,prefill-cold,6720,prefill_tps,1283.25,,round=1 spread=0.1% cache_bust=True,,,nodraft,,,

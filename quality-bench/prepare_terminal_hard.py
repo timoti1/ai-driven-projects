@@ -413,7 +413,7 @@ def t_fw(sandbox, rng):
             blocked.add(ip)
     w(os.path.join(sandbox, "fw.log"), "\n".join(lines) + "\n")
     return ("fw.log has lines '<ip> <action> port <port>'.\n"
-            "Count how many DISTINCT IPs were BLOCKED. Write that count to out.txt.\n", str(len(blocked)))
+            "Count how many DISTINCT IPs have action `BLOCK`. Write that count to out.txt.\n", str(len(blocked)))
 
 # ---- 23. Word frequency with tie-break ----
 @task("word_tiebreak")

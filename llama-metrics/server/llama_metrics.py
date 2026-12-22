@@ -62,7 +62,7 @@ WATCHDOG_S      = 15.0        # follower-thread liveness check
 GPU_BUSY_UTIL   = 5.0
 NVIDIA_SMI      = "nvidia-smi"
 SYS_CACHE_TTL_S = 3.0         # TTL for expensive subprocess reads (sudo RAPL, nvidia-smi)
-MAX_BODY        = 262144      # cap on upstream response bodies (256 KiB)
+MAX_BODY        = 1048576     # cap on upstream response bodies (1 MiB)
 
 BACKEND_BASENAMES = {"llama-server", "llama_server", "vllm", "llama"}
 
@@ -757,7 +757,7 @@ RE_STRATA_SERVE = re.compile(
 RE_NC_HTTP = re.compile(
     r"\[nc-http\]\s+#(\d+)\s+(\S+)\s+pp=(\d+)\s+\(([\d.]+)\s+tok/s\)\s+"
     r"tg=(\d+)\s+\(([\d.]+)\s+tok/s\)\s+hit=([\d.]+)%\s+mtp=([\d.]+)%\s+finish=(\S+)")
-_request_log = deque(maxlen=300)
+_request_log = deque(maxlen=500)
 RE_TASK = re.compile(r"\btask\s+(\d+)\b")
 RE_LAUNCH = re.compile(r"launch_slot_:.*?\btask\s+(\d+)\b")
 RE_RELEASE = re.compile(r"\brelease:.*?\btask\s+(\d+)\b.*?\btruncated\s*=\s*(\d+)")
@@ -833,8 +833,167 @@ def _sample_pp(js, v):
     js["pp_seq"] += 1
 
 
-def parse_strata(line, js):
+_LOG_TS_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)\.(\d+)\s")
+_CLK_TCK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
+_boot_ms_cache = None
+
+
+def _rel_line_ms(text):
+    """Line prefix from engine logs: minutes.seconds.milliseconds.microseconds."""
+    m = _LOG_TS_RE.match(text or "")
+    if not m:
+        return None
+    minutes, seconds, millis, micros = map(int, m.groups())
+    return minutes * 60000 + seconds * 1000 + millis + micros / 1000.0
+
+
+def _boot_time_ms():
+    global _boot_ms_cache
+    if _boot_ms_cache is None:
+        try:
+            with open("/proc/stat") as f:
+                for line in f:
+                    if line.startswith("btime "):
+                        _boot_ms_cache = int(line.split()[1]) * 1000
+                        break
+        except OSError:
+            pass
+        if _boot_ms_cache is None:
+            _boot_ms_cache = 0
+    return _boot_ms_cache
+
+
+def _proc_start_ms(pid):
+    try:
+        tail = _proc_text(pid, "stat").rsplit(")", 1)[-1].split()
+        start_ticks = int(tail[19])
+    except (OSError, ValueError, IndexError):
+        return None
+    boot = _boot_time_ms()
+    if not boot:
+        return None
+    return boot + start_ticks * 1000.0 / _CLK_TCK
+
+
+def _entry_engine_start_ms(entry):
+    port = entry.get("port")
+    pid = None
+    with _lock:
+        b = _backends.get(port) if port is not None else None
+        if b:
+            pid = b.get("pid")
+    if not pid:
+        return entry.get("engine_start_ms")
+    if entry.get("engine_pid") != pid:
+        start = _proc_start_ms(pid)
+        entry["engine_pid"] = pid
+        entry["engine_start_ms"] = start
+    return entry.get("engine_start_ms")
+
+
+def _retimestamp_gens(entry):
+    """Assign wall-clock times to log generations replayed by llama-swap.
+
+    Relative timestamps restart at 0 when the engine is reloaded; the current
+    generation anchors to the backend process start, and older generations are
+    shifted back by their last relative timestamp.
+    """
+    gens = entry.get("gens") or []
+    start = _entry_engine_start_ms(entry)
+    if not gens or not start:
+        return
     now = now_ms()
+    uptime = now - start
+    anchor = None
+    for idx in range(len(gens) - 1, -1, -1):
+        if gens[idx].get("max_rel", 0) <= uptime + 300000:
+            anchor = idx
+            break
+    if anchor is None:
+        return
+    starts = {anchor: start}
+    for i in range(anchor - 1, -1, -1):
+        starts[i] = starts[i + 1] - gens[i].get("max_rel", 0)
+    current_gen = entry.get("gen")
+    for i in range(anchor + 1, len(gens)):
+        starts[i] = starts[i - 1] + gens[i - 1].get("max_rel", 0)
+    for i, gen in enumerate(gens):
+        s_ms = starts.get(i)
+        if s_ms is None:
+            continue
+        for rec, rel in gen.get("records", ()):
+            rec["ts"] = int(s_ms + rel)
+
+
+def _prepare_line_time(text, entry, js):
+    now = now_ms()
+    rel = _rel_line_ms(text)
+    if rel is None:
+        js["_cur_gen"] = None
+        js["_cur_rel_ms"] = None
+        return now
+    gens = entry.setdefault("gens", [])
+    cur = entry.get("gen")
+    if cur is None or rel + 2000 < cur.get("max_rel", 0):
+        cur = {"max_rel": rel, "records": []}
+        gens.append(cur)
+        if len(gens) > 24:
+            del gens[:-24]
+        entry["gen"] = cur
+        entry["anchored_start"] = None
+    cur["max_rel"] = max(cur.get("max_rel", 0), rel)
+    start = _entry_engine_start_ms(entry)
+    if start and entry.get("anchored_start") != start:
+        entry["anchored_start"] = start
+        _retimestamp_gens(entry)
+    if cur is entry.get("gen") and len(gens) > 1 and entry.get("anchor_gen") != id(cur):
+        # a reset happened: re-anchor previous/current generations
+        if start:
+            entry["anchor_gen"] = id(cur)
+            _retimestamp_gens(entry)
+    if start:
+        cand = int(start + rel)
+        if cand <= now + 5000:
+            ts = cand
+        else:
+            ts = now
+    else:
+        ts = now
+    js["_cur_gen"] = cur
+    js["_cur_rel_ms"] = rel
+    return ts
+
+
+def _request_gpu(js):
+    mid = js.get("model_id")
+    with _lock:
+        info = _running.get(mid)
+        gpus = list(gpu.get("gpus", []))
+    if not info:
+        return None
+    idx, _ = _model_gpu_info(info.get("port"), info.get("description") or "")
+    if idx is not None and 0 <= idx < len(gpus):
+        g = gpus[idx]
+        return g.get("alias") or g.get("name")
+    m = re.search(r"GPU:\s*([^,(]+)", info.get("description") or "")
+    return m.group(1).strip() if m else None
+
+
+def _record_request(rec, js):
+    if not rec.get("gpu"):
+        name = _request_gpu(js)
+        if name:
+            rec["gpu"] = name
+    gen = js.get("_cur_gen")
+    rel = js.get("_cur_rel_ms")
+    if gen is not None and rel is not None:
+        gen.setdefault("records", []).append((rec, rel))
+    with _lock:
+        _request_log.append(rec)
+
+
+def parse_strata(line, js, now=None):
+    now = now_ms() if now is None else now
     m = RE_STRATA_SERVE.search(line)
     if m:
         js["pp_final"] = _num(m.group(3)); js["pp_final_at"] = now
@@ -889,11 +1048,11 @@ def parse_strata(line, js):
         js["gen_line"] = line[:140]
 
 
-def parse_nemochonk(line, js):
+def parse_nemochonk(line, js, now=None):
     m = RE_NC_HTTP.search(line)
     if not m:
         return
-    now = now_ms()
+    now = now_ms() if now is None else now
     js["pp"] = _num(m.group(4)); js["pp_at"] = now
     js["pp_final"] = js["pp"]; js["pp_final_at"] = now
     js["gen"] = _num(m.group(6)); js["gen_at"] = now
@@ -908,8 +1067,7 @@ def parse_nemochonk(line, js):
         "tg_tokens": int(m.group(5)), "tg_tps": _num(m.group(6)),
         "hit": _num(m.group(7)), "mtp": _num(m.group(8)), "finish": m.group(9),
     }
-    with _lock:
-        _request_log.append(rec)
+    _record_request(rec, js)
 
 
 def _llama_task(js, line, now, new=False):
@@ -932,7 +1090,7 @@ def _llama_task(js, line, now, new=False):
     return cur
 
 
-def _finish_llama_task(js, line):
+def _finish_llama_task(js, line, now=None):
     m = RE_RELEASE.search(line)
     if not m:
         return
@@ -944,29 +1102,29 @@ def _finish_llama_task(js, line):
         return
     cur["finish"] = "truncated" if int(m.group(2)) else "stop"
     rec = {
-        "ts": now_ms(), "model": js.get("model_id"), "req": tid, "kind": "slot",
+        "ts": now_ms() if now is None else now, "model": js.get("model_id"), "req": tid, "kind": "slot",
         "pp_tokens": cur.get("pp_tokens", 0), "pp_tps": cur.get("pp_tps", 0.0),
         "tg_tokens": cur.get("tg_tokens", 0), "tg_tps": cur.get("tg_tps", 0.0),
         "hit": None, "mtp": cur.get("mtp", 0.0), "finish": cur["finish"],
     }
-    with _lock:
-        _request_log.append(rec)
+    _record_request(rec, js)
     if js.get("llama_task") is cur:
         js["llama_task"] = None
 
 
-def parse_line(line, js):
+def parse_line(line, js, now=None):
     """Parse one engine log line into this model's state (per-model stream = no cross-talk)."""
+    if now is None:
+        now = now_ms()
     if "[strata]" in line:
-        parse_strata(line, js)
+        parse_strata(line, js, now)
         return
     if "[nc-http]" in line:
-        parse_nemochonk(line, js)
+        parse_nemochonk(line, js, now)
         return
     if "release:" in line:
-        _finish_llama_task(js, line)
+        _finish_llama_task(js, line, now)
         return
-    now = now_ms()
     if "launch_slot_" in line:
         _llama_task(js, line, now, new=True)
         return
@@ -1121,7 +1279,7 @@ def _follow_model(model_id):
                 while len(seen_q) > 4000:
                     seen.discard(seen_q.popleft())
                 try:
-                    parse_line(text, js)
+                    parse_line(text, js, _prepare_line_time(text, entry, js))
                 except Exception as e:
                     print(f"parse error {model_id}: {e}", flush=True)
         except Exception:
@@ -1150,6 +1308,9 @@ def _respawn_follower(mid, port, e):
     if e is not None:
         entry["seen"] = e.get("seen", set())
         entry["seen_q"] = e.get("seen_q", deque())
+        for k in ("gens", "gen", "anchored_start", "anchor_gen"):
+            if k in e:
+                entry[k] = e[k]
     _streams[mid] = entry
     t = threading.Thread(target=_follow_model, args=(mid,), daemon=True)
     entry["thread"] = t
@@ -1351,7 +1512,56 @@ def _model_gpu(port, description):
     return _model_gpu_info(port, description)[0]
 
 
-# ====================== STRATA HTTP ENRICHMENT (progress % + drafts only) ======================
+# ====================== STRATA HTTP ENRICHMENT (progress, drafts, request log) ======================
+def _strata_request_rec(model_id, r):
+    prompt_tokens = int(r.get("prompt_tokens") or 0)
+    reused = int(r.get("reused") or 0)
+    fresh = max(0, prompt_tokens - reused)
+    prompt_ms = float(r.get("prompt_ms") or 0.0)
+    pp_tps = round(fresh / (prompt_ms / 1000.0), 1) if fresh > 0 and prompt_ms > 0 else 0.0
+    offered = int(r.get("drafts_offered") or 0)
+    accepted = int(r.get("drafts_accepted") or 0)
+    mtp = round(100.0 * accepted / offered, 1) if offered > 0 else None
+    hit = r.get("hit_rate")
+    try:
+        hit = round(float(hit) * 100.0, 1) if hit is not None else None
+    except (TypeError, ValueError):
+        hit = None
+    tg_tps = r.get("decode_tok_s")
+    try:
+        tg_tps = round(float(tg_tps), 1) if tg_tps is not None else 0.0
+    except (TypeError, ValueError):
+        tg_tps = 0.0
+    try:
+        ts = int(round((float(r.get("time")) + float(r.get("duration_s") or 0.0)) * 1000))
+    except (TypeError, ValueError):
+        ts = now_ms()
+    return {"ts": ts, "model": model_id, "req": str(r.get("id") or ""),
+            "kind": "strata", "pp_tokens": fresh, "pp_tps": pp_tps,
+            "tg_tokens": int(r.get("output_tokens") or 0), "tg_tps": tg_tps,
+            "hit": hit, "mtp": mtp, "finish": str(r.get("finish") or "")}
+
+
+def _record_strata_request(js, rec):
+    rid = str(rec.get("req") or "")
+    with _lock:
+        seen = js.setdefault("strata_seen_reqs", set())
+        if rid and rid in seen:
+            return False
+        if rid:
+            seen.add(rid)
+            q = js.setdefault("strata_seen_q", deque())
+            q.append(rid)
+            while len(q) > 1000:
+                seen.discard(q.popleft())
+        if not rec.get("gpu"):
+            name = _request_gpu(js)
+            if name:
+                rec["gpu"] = name
+        _request_log.append(rec)
+        return True
+
+
 def enrich_strata(js, port):
     data = _fetch_json(f"http://{SWAP_HOST}:{port}/metrics", timeout=1.0)
     if not data:
@@ -1369,6 +1579,16 @@ def enrich_strata(js, port):
                 remaining = max(0, p_total - p_read)
                 js["pp_eta"] = round(remaining / float(mean), 1)
     reqs = data.get("requests") or []
+    totals = data.get("totals") or {}
+    total = totals.get("requests")
+    prev_total = js.get("_strata_total_requests")
+    if isinstance(total, int) and isinstance(prev_total, int) and total > prev_total \
+            and total - prev_total > len(reqs):
+        full = _fetch_json(f"http://{SWAP_HOST}:{port}/metrics?requests=all", timeout=1.5)
+        if full and full.get("requests"):
+            reqs = full["requests"]
+    if isinstance(total, int):
+        js["_strata_total_requests"] = total
     if reqs:
         r0 = reqs[0]
         off = r0.get("drafts_offered") or 0
@@ -1377,6 +1597,10 @@ def enrich_strata(js, port):
             js["mtp"] = acc / off * 100.0
             js["mtp_valid"] = True
             js["mtp_at"] = now
+    model_id = js.get("model_id")
+    for r in reversed(reqs):
+        if isinstance(r, dict) and r.get("id"):
+            _record_strata_request(js, _strata_request_rec(model_id, r))
 
 
 # ====================== ENGINE COUNTERS (live rates without logs) ======================

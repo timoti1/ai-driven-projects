@@ -1,7 +1,5 @@
 # ClassEval_80 — SQLQueryBuilder
 
-"""
-    This class provides to build SQL queries, including SELECT, INSERT, UPDATE, and DELETE statements. 
-    """
+Complete the class `SQLQueryBuilder` in `solution.py` using only the method signatures and names. Hidden unit tests run after submission.
 
-Complete the class in `solution.py` (method signatures and contract docstrings are in the skeleton). Hidden unit tests run after submission.
+

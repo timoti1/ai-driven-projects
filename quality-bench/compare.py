@@ -12,10 +12,10 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 SWAP_CONFIG = os.environ.get("BENCH_SWAP_CONFIG",
                              os.path.expanduser("~/llama-swap/config.yml"))
 BENCHES = ["MMLU", "GSM8K", "HellaSwag", "ARC-Chall", "MATH",
-           "WinoGrande", "BBH", "HumanEval", "Terminal", "TermHard",
-           "ClassEval", "Polyglot"]
+           "WinoGrande", "BBH", "MMLU-Pro", "SuperGPQA", "GPQA", "AIME",
+           "HumanEval", "Terminal", "TermHard", "ClassEval", "Polyglot"]
 
-FIXED_WIDTH = 235
+FIXED_WIDTH = 263
 FILE_W = 48
 BENCH_W = 7
 OVERALL_W = 8
@@ -78,7 +78,8 @@ def resolve_swap_name(run_name):
 SHORT = {
     "MMLU": "MMLU", "GSM8K": "GSM8K", "HellaSwag": "Hella",
     "ARC-Chall": "ARC", "MATH": "MATH", "WinoGrande": "Wino",
-    "BBH": "BBH", "HumanEval": "HumEv", "Terminal": "Term",
+    "BBH": "BBH", "MMLU-Pro": "MMLU-P", "SuperGPQA": "SGPQA", "GPQA": "GPQA",
+    "AIME": "AIME", "HumanEval": "HumEv", "Terminal": "Term",
     "TermHard": "TermH", "ClassEval": "Class", "Polyglot": "Poly",
 }
 

@@ -1,8 +1,0 @@
-{
- "model": "qwen3.8-27b-IQ3XXS-DFlash2-Sapphire",
- "model_file": "Qwen3.8-27B-GSQ-RCO-IQ3_XXS-Uncensored-MTP",
- "context_size": "90000",
- "seed": "1234",
- "endpoint": "192.168.1.104:8080",
- "created": "2026-12-15T11:54:51"
-}

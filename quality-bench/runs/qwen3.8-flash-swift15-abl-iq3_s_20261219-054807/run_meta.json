@@ -1,9 +1,0 @@
-{
- "model": "qwen3.8-flash-swift15-abl-iq3_s",
- "model_file": "Swift-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S",
- "context_size": "150000",
- "seed": "1234",
- "endpoint": "192.168.1.104:8080",
- "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,humaneval,terminal,terminal_hard",
- "created": "2026-12-19T05:48:08"
-}

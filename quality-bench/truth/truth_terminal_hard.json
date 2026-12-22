@@ -1,15 +1,15 @@
 [
   {
-    "id": "term/join_vip_revenue",
-    "answer": "19940"
+    "id": "term/combo_15",
+    "answer": "8,d3.com,3"
   },
   {
-    "id": "term/anti_join_products",
-    "answer": "1"
+    "id": "term/combo_00",
+    "answer": "file025.txt,41856,1"
   },
   {
-    "id": "term/full_outer_keys",
-    "answer": "33"
+    "id": "term/combo_09",
+    "answer": "d3.com,A,648"
   },
   {
     "id": "term/max_concurrency",
@@ -20,60 +20,60 @@
     "answer": "8"
   },
   {
-    "id": "term/nested_tar",
-    "answer": "15"
+    "id": "term/combo_21",
+    "answer": "d3.com,41856,29"
   },
   {
-    "id": "term/git_introduced",
-    "answer": "eb88ac60bbc0b758ea86d15e509c1496252fb687"
+    "id": "term/combo_12",
+    "answer": "8,41856,3"
   },
   {
     "id": "term/git_lines_per_author",
     "answer": "18"
   },
   {
-    "id": "term/git_diff_commits",
-    "answer": "11"
+    "id": "term/combo_11",
+    "answer": "8,1,29"
   },
   {
     "id": "term/base64_decode_count",
     "answer": "30"
   },
   {
-    "id": "term/rot13_find",
-    "answer": "key-8309"
+    "id": "term/combo_26",
+    "answer": "A,4,29"
   },
   {
-    "id": "term/hex_decode",
-    "answer": "msg-87087"
+    "id": "term/combo_13",
+    "answer": "8,A,file025.txt"
   },
   {
-    "id": "term/fixed_width",
-    "answer": "618103"
+    "id": "term/combo_08",
+    "answer": "8,A,41856"
   },
   {
-    "id": "term/quoted_csv",
-    "answer": "2922"
+    "id": "term/combo_25",
+    "answer": "38,41856,4"
   },
   {
-    "id": "term/jsonl_sum",
-    "answer": "7593"
+    "id": "term/combo_16",
+    "answer": "30,41856,648"
   },
   {
-    "id": "term/ini_sum",
-    "answer": "270"
+    "id": "term/combo_14",
+    "answer": "12,8,4"
   },
   {
-    "id": "term/props_count",
-    "answer": "42"
+    "id": "term/combo_24",
+    "answer": "38,file025.txt,41856"
   },
   {
-    "id": "term/env_count",
-    "answer": "29"
+    "id": "term/combo_05",
+    "answer": "12,4,1"
   },
   {
-    "id": "term/dockerfile_layers",
-    "answer": "11"
+    "id": "term/combo_04",
+    "answer": "38,file025.txt,1"
   },
   {
     "id": "term/url_domain",
@@ -88,88 +88,88 @@
     "answer": "38"
   },
   {
-    "id": "term/word_tiebreak",
-    "answer": "w10"
+    "id": "term/combo_32",
+    "answer": "12,38,648"
   },
   {
-    "id": "term/longest_line",
-    "answer": "206"
+    "id": "term/combo_18",
+    "answer": "4,1,648"
   },
   {
-    "id": "term/file_intersection",
-    "answer": "25"
+    "id": "term/combo_07",
+    "answer": "8,A,648"
   },
   {
-    "id": "term/sym_diff",
-    "answer": "19"
+    "id": "term/combo_29",
+    "answer": "30,A,7"
   },
   {
     "id": "term/natural_sort",
     "answer": "file025.txt"
   },
   {
-    "id": "term/version_sort",
-    "answer": "4.19.14"
+    "id": "term/combo_31",
+    "answer": "8,30,1"
   },
   {
-    "id": "term/date_latest",
-    "answer": "2023-12-26"
+    "id": "term/combo_03",
+    "answer": "41856,1122,29"
   },
   {
-    "id": "term/merge_sorted",
-    "answer": "48"
+    "id": "term/combo_20",
+    "answer": "38,7,1122"
   },
   {
-    "id": "term/every_kth",
-    "answer": "662"
+    "id": "term/combo_06",
+    "answer": "38,1,1122"
   },
   {
-    "id": "term/sliding_window",
-    "answer": "308"
+    "id": "term/combo_28",
+    "answer": "30,file025.txt,648"
   },
   {
-    "id": "term/two_sum",
-    "answer": "13"
+    "id": "term/combo_30",
+    "answer": "41856,4,648"
   },
   {
-    "id": "term/max_subarray",
-    "answer": "55"
+    "id": "term/combo_19",
+    "answer": "30,A,41856"
   },
   {
-    "id": "term/primes_count",
-    "answer": "33"
+    "id": "term/combo_23",
+    "answer": "8,d3.com,A"
   },
   {
-    "id": "term/collatz",
-    "answer": "155"
+    "id": "term/combo_02",
+    "answer": "12,A,41856"
   },
   {
-    "id": "term/gcd_list",
-    "answer": "1"
+    "id": "term/combo_10",
+    "answer": "30,file025.txt,1122"
   },
   {
-    "id": "term/lcm_list",
-    "answer": "5460"
+    "id": "term/combo_17",
+    "answer": "12,4,1122"
   },
   {
     "id": "term/roman_sum",
     "answer": "41856"
   },
   {
-    "id": "term/bit_count",
-    "answer": "408"
+    "id": "term/combo_01",
+    "answer": "4,1122,3"
   },
   {
-    "id": "term/xor_list",
-    "answer": "544"
+    "id": "term/combo_33",
+    "answer": "30,3,648"
   },
   {
-    "id": "term/paren_depth",
-    "answer": "7"
+    "id": "term/combo_22",
+    "answer": "12,file025.txt,1122"
   },
   {
-    "id": "term/rpn_eval",
-    "answer": "570"
+    "id": "term/combo_27",
+    "answer": "1,1122,3"
   },
   {
     "id": "term/anagram_groups",

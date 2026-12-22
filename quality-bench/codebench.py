@@ -97,6 +97,56 @@ def _grade_polyglot(item, task_dir, truth_root):
                 return False, "missing js runner"
             ok, out = _run(["node", runner, os.path.join(td, spec_names[0])], td, 30)
             return ok, ("" if ok else out[-400:])
+    if lang == "java":
+        with tempfile.TemporaryDirectory(prefix="qb-java-") as td:
+            for root, dirs, files in os.walk(task_dir):
+                dirs[:] = [d for d in dirs if not d.startswith(".") and d != "__pycache__"]
+                for name in files:
+                    if name in ("task.md", ".done"):
+                        continue
+                    src = os.path.join(root, name)
+                    rel = os.path.relpath(src, task_dir)
+                    dst = os.path.join(td, rel)
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.copy2(src, dst)
+            for root, dirs, files in os.walk(hidden):
+                for name in files:
+                    if not name.endswith(".java"):
+                        continue
+                    src = os.path.join(root, name)
+                    rel = os.path.relpath(src, hidden)
+                    dst = os.path.join(td, rel)
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    text = open(src, encoding="utf-8").read()
+                    text = re.sub(r"(?m)^\s*@Disabled(?:\([^\n]*\))?\s*\n?", "", text)
+                    with open(dst, "w", encoding="utf-8") as f:
+                        f.write(text)
+            common_dir = os.path.join(OUT, "vendor", "polyglot")
+            cp_jars = [os.path.join(common_dir, j) for j in (
+                "junit-platform-console-standalone-1.10.0.jar",
+                "assertj-core-3.25.1.jar")]
+            if not all(os.path.exists(j) for j in cp_jars):
+                return False, "missing java test jars"
+            sources = []
+            for sub in ("src/main/java", "src/test/java"):
+                base = os.path.join(td, sub)
+                for root, dirs, files in os.walk(base):
+                    for name in files:
+                        if name.endswith(".java"):
+                            sources.append(os.path.join(root, name))
+            if not sources:
+                return False, "no java sources"
+            classes = os.path.join(td, "classes")
+            os.makedirs(classes, exist_ok=True)
+            cp = os.pathsep.join(cp_jars)
+            ok, out = _run(["javac", "-cp", cp, "-d", classes, *sources], td, 60)
+            if not ok:
+                return False, "compile: " + out[-300:]
+            console = cp_jars[0]
+            runtime_cp = os.pathsep.join([classes, *cp_jars])
+            ok, out = _run(["java", "-jar", console, "execute", "-cp", runtime_cp,
+                            "--scan-class-path", "--details=summary"], td, 60)
+            return ok, ("" if ok else out[-400:])
     if lang == "cpp":
         with tempfile.TemporaryDirectory(prefix="qb-cpp-") as td:
             for name in os.listdir(task_dir):

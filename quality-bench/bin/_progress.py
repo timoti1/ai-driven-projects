@@ -14,7 +14,7 @@ LOOP_LIMIT = 10       # same tool call OR assistant text this many times in a ro
 THINK_LOOP_LEN = 1000 # repeated thinking suffix length that counts as a loop
 THINK_LOOP_PERIOD = 64
 IDLE_LIMIT = 8 * 60   # no stream event for this many seconds
-TEXT_BENCHES = ("mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh")
+TEXT_BENCHES = ("mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh", "mmlu_pro", "supergpqa", "gpqa", "aime")
 CODE_BENCHES = ("classeval", "polyglot")
 TIMEOUT_ANSWER = "__BENCH_TIMEOUT__"
 

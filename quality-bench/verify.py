@@ -26,8 +26,10 @@ def score_bench(bench, answers, truth):
                if not item.get("invalid") and qid not in answers]
     if bench == "math":
         correct, total, answered = score.score_math(answers, truth, questions=questions)
-    elif bench in ("gsm8k",):
+    elif bench in ("gsm8k", "aime"):
         correct, total, answered = score.score_numeric(answers, truth)
+    elif bench == "bbh":
+        correct, total, answered = score.score_mc(answers, truth, normalize=score._norm_bbh)
     else:
         correct, total, answered = score.score_mc(answers, truth)
     return correct, total, answered, missing
@@ -45,7 +47,7 @@ def main():
 
     # Text benchmarks (answers in answers.json)
     ans_path = os.path.join(run_dir, "answers.json")
-    text_benches = ["mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh"]
+    text_benches = ["mmlu", "gsm8k", "arc", "hellaswag", "math", "winogrande", "bbh", "mmlu_pro", "supergpqa", "gpqa", "aime"]
 
     total_correct = 0
     total_questions = 0

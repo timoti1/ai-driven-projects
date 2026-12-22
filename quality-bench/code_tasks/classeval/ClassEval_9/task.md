@@ -1,7 +1,5 @@
 # ClassEval_9 — BigNumCalculator
 
-"""
-    This is a class that implements big number calculations, including adding, subtracting and multiplying.
-    """
+Complete the class `BigNumCalculator` in `solution.py` using only the method signatures and names. Hidden unit tests run after submission.
 
-Complete the class in `solution.py` (method signatures and contract docstrings are in the skeleton). Hidden unit tests run after submission.
+

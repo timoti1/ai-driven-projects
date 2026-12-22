@@ -34,7 +34,11 @@ the request log:
 | `GET /stats` | per-GPU session histograms and n / mean / p95 aggregates |
 | `GET /gpu` | GPU util, temperatures, VRAM, power, fan |
 | `GET /sys` | CPU load / temperature / power, RAM usage |
-| `GET /requests` | recent completed requests (model, request id, PP/TG tokens and tok/s, VRAM hit, MTP, finish) |
+| `GET /requests` | recent completed requests (up to 500; model, request id, PP/TG tokens and tok/s, VRAM hit, MTP, finish) |
+
+The **Recent requests** table keeps the newest 500 rows, filters across the full
+500 by model from the Model header selector, and paginates the filtered result
+(25/50/100 rows per page) rather than paginating only the current page.
 
 ## Deployment
 

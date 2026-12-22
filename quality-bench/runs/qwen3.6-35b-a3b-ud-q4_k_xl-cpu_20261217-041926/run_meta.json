@@ -1,9 +1,0 @@
-{
- "model": "qwen3.6-35b-a3b-ud-q4_k_xl-cpu",
- "model_file": "Qwen3.6-35B-A3B-UD-Q4_K_XL",
- "context_size": "64000",
- "seed": "1234",
- "endpoint": "192.168.1.104:8080",
- "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,humaneval,terminal,terminal_hard",
- "created": "2026-12-17T06:21:05"
-}

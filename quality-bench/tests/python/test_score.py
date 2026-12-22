@@ -25,7 +25,7 @@ class MathScoringTests(unittest.TestCase):
 
     def test_infinity_spelling_and_unicode(self):
         for ans in ("[1, infinity)", "[1,infty)", "[1,∞)", "[1, infty)"):
-            self.assertTrue(self.eq("142", ans), ans)
+            self.assertTrue(score.math_equal_answer(ans, ["[1,\\infty)"], "interval"), ans)
 
     def test_interval_union_variants(self):
         for ans in (
@@ -54,6 +54,19 @@ class MathScoringTests(unittest.TestCase):
         truth = [{"id": "1", "answer": 3},
                  {"id": "2", "answer": 1, "invalid": True}]
         self.assertEqual(score.score_mc({"1": 3, "2": 0}, truth), (1, 1, 1))
+
+    def test_prefixed_answer_keys_are_normalized(self):
+        truth = [{"id": 708, "answer": "B"}]
+        self.assertEqual(score.score_mc({"ARC-Challenge_tr_708": "B"}, truth), (1, 1, 1))
+        bbh = [{"id": "task_five/117", "answer": "(D)"}]
+        self.assertEqual(score.score_mc({"task_seven/117": "D"}, bbh,
+                                        normalize=score._norm_bbh), (1, 1, 1))
+        words = [{"id": "word/1", "answer": "alpha beta gamma"}]
+        self.assertEqual(score.score_mc({"word/1": "alpha, beta, gamma"}, words,
+                                        normalize=score._norm_bbh), (1, 1, 1))
+        self.assertEqual(score.math_equal_answer("72", ["072"], ""), True)
+        self.assertEqual(score.math_equal_answer(
+            "tan(theta) = 2*theta", ["\\tan \\theta = 2\\theta"], ""), True)
 
     def test_partial_answers_report_coverage(self):
         truth = [{"id": "a", "answer": "1"}, {"id": "b", "answer": "2"}]

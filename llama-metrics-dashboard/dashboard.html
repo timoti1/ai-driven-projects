@@ -49,7 +49,9 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 .speedline .mtpline{margin-left:auto;padding-left:7px;border-left:1px solid var(--sep)}
 .speedline .big{font-size:23px}
 .speedline .big small{font-size:12px}
-.pp-prog{font-size:10.5px;line-height:1.2;color:var(--mut);border-left:1px solid var(--sep);padding-left:5px;margin-left:1px}
+.pp-prog{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;border-left:1px solid var(--sep);padding-left:7px;margin-left:1px}
+.pp-prog .mut{font-size:15px;font-weight:400}
+.pp-prog .v{color:var(--fg)}
 .gauge{position:relative;display:inline-block;width:68px;height:16px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--chart-bg);vertical-align:middle;flex:0 1 68px;min-width:44px}
 .gauge-fill{display:block;height:100%;background:currentColor;border-radius:3px 0 0 3px;transition:width .25s ease}
 .gauge-seg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,transparent calc(100% - 1px),var(--gauge-seg) 0);background-size:11.1111% 100%}
@@ -66,6 +68,21 @@ main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:last-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:14px;background:var(--table-head)}tbody tr:hover{background:var(--row-hover)}
 .scroll{overflow:auto;max-height:460px}code{color:var(--acc)}
+th.th-filter-cell{white-space:nowrap}
+#reqs{table-layout:fixed;width:auto;min-width:100%}
+#reqs th,#reqs td{overflow:hidden;text-overflow:ellipsis}
+#reqs th{position:relative}
+#reqs .col-resize{position:absolute;top:0;right:-3px;width:6px;height:100%;cursor:col-resize;z-index:3}
+#reqs .col-resize:hover,#reqs th.resizing .col-resize{background:var(--acc);opacity:.55}
+.th-filter{font:500 12px/1.2 inherit;color:var(--fg);background:var(--card);border:1px solid var(--sep);border-radius:5px;padding:2px 4px;margin-left:6px;max-width:360px;vertical-align:middle}
+.th-filter:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mut)}
+.pager .spacer{flex:1 1 auto}
+.pager button{background:var(--btn-bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:600 12px/1.2 inherit;cursor:pointer}
+.pager button:hover:not(:disabled){background:var(--btn-bg-hover)}
+.pager button:disabled{opacity:.45;cursor:default}
+.pager select{background:var(--card);color:var(--fg);border:1px solid var(--sep);border-radius:6px;padding:3px 5px;font:500 12px/1.2 inherit}
+.pager .page-now{color:var(--fg);font-variant-numeric:tabular-nums}
 .agg-inline{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;margin-top:8px;font-size:13px;color:var(--mut)}
 .agg-inline .hist{width:60px;height:20px}
 .agg-inline .v{font-size:14px}
@@ -77,10 +94,58 @@ th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:last-child,td:l
 <header><h1>llama-metrics</h1><span class="mut">loaded:</span><span id="model" class="acc"></span><span id="source" class="mut"></span><span id="upd" class="mut"></span><button class="theme-toggle" id="theme-toggle" type="button">Light theme</button></header>
 <main>
 <section><div class="grid" id="gpus"></div></section>
-<section class="card"><h2>Recent requests</h2><div class="scroll"><table id="reqs"><thead><tr><th>Time</th><th>Model</th><th>#</th><th>PP tok</th><th>PP tok/s</th><th>TG tok</th><th>TG tok/s</th><th>VRAM hit %</th><th>MTP %</th><th>Finish</th></tr></thead><tbody></tbody></table></div></section>
+<section class="card"><h2>Recent requests</h2><div class="scroll"><table id="reqs"><thead><tr><th>Time</th><th class="th-filter-cell">GPU <select id="gpu-filter" class="th-filter" aria-label="Filter by GPU"><option value="">All GPUs</option></select></th><th class="th-filter-cell">Model <select id="model-filter" class="th-filter" aria-label="Filter by model"><option value="">All models</option></select></th><th>#</th><th>PP tok</th><th>PP tok/s</th><th>TG tok</th><th>TG tok/s</th><th>VRAM hit %</th><th>MTP %</th><th>Finish</th></tr></thead><tbody></tbody></table></div>
+<div class="pager" id="req-pager"><span id="req-info">0 requests</span><span class="spacer"></span><label>Rows <select id="req-page-size" aria-label="Rows per page"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option></select></label><button id="req-prev" type="button" disabled>‹ Prev</button><span class="page-now" id="req-page">Page 1 / 1</span><button id="req-next" type="button" disabled>Next ›</button></div></section>
 </main>
 <script>
 const $=id=>document.getElementById(id), fmt=(v,d=1)=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2=n=>String(n).padStart(2,'0');
+const fmtTs=ts=>{const d=new Date(ts);if(!Number.isFinite(d.getTime()))return '—';return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`};
+const REQ_MAX=500;
+const reqState={items:[],model:'',gpu:'',page:1,size:25,modelKey:'',gpuKey:''};
+
+function updateModelFilter(){
+ const models=[...new Set(reqState.items.map(r=>r.model).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const key=models.join('\u0000');
+ if(key!==reqState.modelKey){
+  reqState.modelKey=key;
+  if(reqState.model&&!models.includes(reqState.model))reqState.model='';
+  const sel=$('model-filter');
+  if(sel)sel.innerHTML='<option value="">All models</option>'+models.map(m=>`<option value="${esc(m)}"${m===reqState.model?' selected':''}>${esc(m)}</option>`).join('');
+ }
+}
+
+function updateGpuFilter(){
+ const gpus=[...new Set(reqState.items.map(r=>r.gpu||'—'))].sort((a,b)=>a.localeCompare(b));
+ const key=gpus.join('\u0000');
+ if(key!==reqState.gpuKey){
+  reqState.gpuKey=key;
+  if(reqState.gpu&&!gpus.includes(reqState.gpu))reqState.gpu='';
+  const sel=$('gpu-filter');
+  if(sel)sel.innerHTML='<option value="">All GPUs</option>'+gpus.map(g=>`<option value="${esc(g)}"${g===reqState.gpu?' selected':''}>${esc(g)}</option>`).join('');
+ }
+}
+
+function renderRequests(){
+ const all=reqState.items.slice().reverse();
+ let filtered=all; if(reqState.model)filtered=filtered.filter(r=>(r.model||'')===reqState.model); if(reqState.gpu)filtered=filtered.filter(r=>(r.gpu||'—')===reqState.gpu);
+ const size=Math.max(1,Number(reqState.size)||25);
+ const pages=Math.max(1,Math.ceil(filtered.length/size));
+ if(reqState.page>pages)reqState.page=pages;
+ if(reqState.page<1)reqState.page=1;
+ const start=(reqState.page-1)*size;
+ const pageRows=filtered.slice(start,start+size);
+ const tbody=$('reqs').querySelector('tbody');
+ tbody.innerHTML=pageRows.map(x=>`<tr><td>${fmtTs(x.ts)}</td><td>${esc(x.gpu||'—')}</td><td title="${esc(x.model)}">${esc(x.model||'')}</td><td class="num">${esc(x.req)}</td><td class="num">${esc(x.pp_tokens)}</td><td class="num ${ppCls(x.pp_tps)}">${fmt(x.pp_tps)}</td><td class="num">${esc(x.tg_tokens)}</td><td class="num ${speedCls(x.tg_tps)}">${fmt(x.tg_tps)}</td><td class="num ${hitCls(x.hit)}">${x.hit==null?'—':fmt(x.hit)}</td><td class="num ${x.mtp==null?'mut':mtpCls(x.mtp,true)}">${x.mtp==null?'—':fmt(x.mtp)}</td><td>${esc(x.finish||'')}</td></tr>`).join('')
+  ||'<tr><td colspan="11" class="mut">No requests recorded yet</td></tr>';
+ const info=$('req-info');
+ if(info)info.textContent=filtered.length?`${start+1}–${Math.min(start+size,filtered.length)} of ${filtered.length}`+((reqState.model||reqState.gpu)?` (filtered from ${all.length})`:''):'0 requests';
+ const pageEl=$('req-page');if(pageEl)pageEl.textContent=`Page ${reqState.page} / ${pages}`;
+ const prev=$('req-prev'),next=$('req-next');
+ if(prev)prev.disabled=reqState.page<=1;
+ if(next)next.disabled=reqState.page>=pages;
+}
 
 const GAUGE_FLOOR=40;
 const bandCls=(v,mid,high)=>v>=high?'red':v>=mid?'yellow':'green';
@@ -174,7 +239,7 @@ async function tick(){
    chartState(i,tg.display||0,pp.display||0);
    const vp=(g.vram_used/1073741824).toFixed(1)+'/'+(g.vram_total/1073741824).toFixed(1)+'G',vramPct=g.vram_total>0?100*g.vram_used/g.vram_total:0;
    const mtpText=(tg.display>0&&st.mtp_valid&&st.mtp>0)?`<span class="mtpline"><span class="mut">MTP</span> <span class="v ${mtpCls(st.mtp,st.mtp_valid)}">${fmt(st.mtp)}%</span></span>`:'';
-   let ppProgLabel='';if(pp.progress>0&&(pp.progress<1||pp.display>0)){const pct=Math.round(pp.progress*100);let eta='';if(pp.eta_s!=null){const e=Math.max(0,Math.round(pp.eta_s));eta=`, ETA ${e>=60?Math.round(e/60)+'m':e+'s'}`}ppProgLabel=`<span class="pp-prog">(${pct}%${eta})</span>`}
+   let ppProgLabel='';if(pp.progress>0&&(pp.progress<1||pp.display>0)){const pct=Math.round(pp.progress*100);let label='',val=`${pct}%`;if(pp.eta_s!=null){const e=Math.max(0,Math.round(pp.eta_s));label='<span class="mut">ETA</span> ';val=e>=60?`${Math.round(e/60)}m`:`${e}s`}ppProgLabel=`<span class="pp-prog">${label}<span class="v">${val}</span></span>`}
    const alias=g.alias||g.name||('GPU '+i);
    h+=`<div class="lane" data-gpu="${i}">
     <div class="card chart-card">
@@ -238,7 +303,40 @@ async function tick(){
    const cv=$('chart-sys');if(cv)paintSysChart(cv,sysHist);
   }
  }
- if(req){const rows=(req.requests||[]).slice().reverse().map(x=>`<tr><td>${new Date(x.ts).toLocaleTimeString()}</td><td>${x.model||''}</td><td class="num">${x.req}</td><td class="num">${x.pp_tokens}</td><td class="num ${ppCls(x.pp_tps)}">${fmt(x.pp_tps)}</td><td class="num">${x.tg_tokens}</td><td class="num ${speedCls(x.tg_tps)}">${fmt(x.tg_tps)}</td><td class="num ${hitCls(x.hit)}">${x.hit==null?'—':fmt(x.hit)}</td><td class="num ${x.mtp==null?'mut':mtpCls(x.mtp,true)}">${x.mtp==null?'—':fmt(x.mtp)}</td><td>${x.finish||''}</td></tr>`).join('');$('reqs').querySelector('tbody').innerHTML=rows||'<tr><td colspan="10" class="mut">No requests recorded yet</td></tr>'}
+ if(req){reqState.items=(req.requests||[]).slice(-REQ_MAX);updateModelFilter();updateGpuFilter();renderRequests()}
 }
-initTheme();tick();setInterval(tick,1000);
+$('model-filter').onchange=e=>{reqState.model=e.target.value;reqState.page=1;renderRequests()};
+$('gpu-filter').onchange=e=>{reqState.gpu=e.target.value;reqState.page=1;renderRequests()};
+$('req-prev').onclick=()=>{reqState.page=Math.max(1,reqState.page-1);renderRequests()};
+$('req-next').onclick=()=>{reqState.page=reqState.page+1;renderRequests()};
+$('req-page-size').onchange=e=>{reqState.size=Number(e.target.value)||25;reqState.page=1;renderRequests()};
+const REQ_COLS=11, REQ_COL_KEY='llama-metrics-req-cols-v1';
+const REQ_COL_DEFAULTS=[170,130,280,80,80,100,80,100,110,90,90];
+let reqColWidths=(()=>{try{const v=JSON.parse(localStorage.getItem(REQ_COL_KEY)||'null');if(Array.isArray(v)&&v.length===REQ_COLS)return v.map(Number)}catch{}return REQ_COL_DEFAULTS.slice()})();
+function applyReqColWidths(){
+ const table=$('reqs');if(!table)return;
+ const cols=table.querySelectorAll('#req-cols col');let total=0;
+ cols.forEach((c,i)=>{const w=Math.max(40,Number(reqColWidths[i])||REQ_COL_DEFAULTS[i]);c.style.width=w+'px';total+=w});
+ table.style.width=total+'px';
+}
+function initReqTable(){
+ const table=$('reqs');if(!table)return;
+ const cg=document.createElement('colgroup');cg.id='req-cols';
+ for(let i=0;i<REQ_COLS;i++){const c=document.createElement('col');c.dataset.col=i;cg.appendChild(c)}
+ table.insertBefore(cg,table.firstChild);
+ table.querySelectorAll('thead th').forEach((th,i)=>{
+  const h=document.createElement('span');h.className='col-resize';h.dataset.col=i;h.title='Drag to resize column';
+  th.appendChild(h);
+  h.addEventListener('mousedown',e=>{
+   e.preventDefault();e.stopPropagation();
+   const startX=e.clientX,startW=Number(reqColWidths[i])||REQ_COL_DEFAULTS[i];
+   th.classList.add('resizing');document.body.style.cursor='col-resize';
+   const move=ev=>{reqColWidths[i]=Math.max(40,Math.round(startW+ev.clientX-startX));applyReqColWidths()};
+   const up=()=>{document.removeEventListener('mousemove',move);document.removeEventListener('mouseup',up);document.body.style.cursor='';th.classList.remove('resizing');try{localStorage.setItem(REQ_COL_KEY,JSON.stringify(reqColWidths))}catch{}};
+   document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
+  });
+ });
+ applyReqColWidths();
+}
+initReqTable();initTheme();tick();setInterval(tick,1000);
 </script></body></html>

@@ -13,6 +13,7 @@ is no database and no authentication layer.
 | [web-ui.md](web-ui.md) | Screens, components, design tokens |
 | [parity.md](parity.md) | One action, two clients: the CLI command and the web path |
 | [question-audit.md](question-audit.md) | Question-key and scorer audit (ambiguous/flawed items, MATH equivalence) |
+| [question-revision.md](question-revision.md) | Difficulty revision: all-correct questions replaced from official sources |
 
 ## Decisions at a glance
 

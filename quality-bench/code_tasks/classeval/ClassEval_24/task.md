@@ -1,7 +1,5 @@
 # ClassEval_24 — ComplexCalculator
 
-"""
-    This is a class that implements addition, subtraction, multiplication, and division operations for complex numbers.
-    """
+Complete the class `ComplexCalculator` in `solution.py` using only the method signatures and names. Hidden unit tests run after submission.
 
-Complete the class in `solution.py` (method signatures and contract docstrings are in the skeleton). Hidden unit tests run after submission.
+

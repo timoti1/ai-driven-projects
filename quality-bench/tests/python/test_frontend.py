@@ -202,6 +202,11 @@ class FrontendContractTests(unittest.TestCase):
         self.assertEqual(lines[4], "1")   # odd bar groups get the band class
         self.assertEqual(lines[5], "1")   # the second bench segment is banded
 
+    def test_queue_rows_are_reorderable(self):
+        for marker in ("/api/queue/reorder", "data-queue-move",
+                       "Move earlier", "Move later", "queue-move-btns"):
+            self.assertIn(marker, self.js + self.css)
+
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_format_helpers(self):
         script = (

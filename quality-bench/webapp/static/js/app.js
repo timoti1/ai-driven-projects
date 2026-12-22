@@ -119,6 +119,7 @@ function applyBusyState(info) {
   state.activeRun = info?.run?.run_name || null;
   state.activeJob = info?.job || null;
   applyBusyButtons();
+  updateRunActionButton();
 }
 
 async function refreshBusy() {
@@ -394,7 +395,7 @@ async function runView() {
         ${field('api', 'Pi agent api', 'text', d.api)}
       </div>
       <div class="card-head" style="margin-top:18px"><h2 style="margin:0">Benches</h2>
-        <span class="muted">all ten by default; uncheck to run a subset</span></div>
+        <span class="muted">all benches by default; uncheck to run a subset</span></div>
       <div class="chips">${state.benches.map(b =>
         `<label class="chip" title="${esc(b.label)} · ${b.questions} questions"><input type="checkbox" name="benches" value="${esc(b.key)}" ${selected.has(b.key) ? 'checked' : ''}> ${esc(b.short)} <span class="muted">${b.questions}</span></label>`).join('')}</div>
       <div class="card-head" style="margin-top:18px"><h2 style="margin:0">Run settings</h2></div>
@@ -435,17 +436,13 @@ async function runView() {
   wireModelSelect();
   $('#refresh-models').onclick = () => refreshModels(endpointFromForm(), true);
   $('#preview').onclick = previewPlan;
-  $('#run').onclick = startRun;
+  $('#run').onclick = runAction;
   $('#add-queue').onclick = addToQueue;
   $('#clear-queue').onclick = async () => {
     try { await api('/api/queue/clear', { method: 'POST', body: '{}' }); await loadRunQueue(); renderRunQueue(); }
     catch (e) { toast(e.message, true); }
   };
-  $('#live-cancel').onclick = async () => {
-    if (!state.job) return;
-    try { await api(`/api/jobs/${state.job.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
-    catch (e) { toast(e.message, true); }
-  };
+  $('#live-cancel').onclick = cancelRunOrQueue;
   $('#live-score').onclick = () => scoreRun(state.job?.run_name);
   $('#live-resume').onclick = resumeDiskRun;
   $('#live-dashboard').onclick = toggleLiveDashboard;
@@ -509,17 +506,23 @@ function renderRunQueue() {
     if (state.runQueue?.active && (queued || running)) bits.push('armed');
     count.textContent = bits.length ? `· ${bits.join(' · ')}` : '';
   }
-  const runBtn = $('#run');
-  if (runBtn) runBtn.textContent = queued ? `Run queue (${queued})` : 'Run';
   if (!items.length) {
     host.innerHTML = '<p class="muted" style="margin:0">Queue is empty.</p>';
+    updateRunActionButton();
     return;
   }
+  const queuedIds = items.filter(i => i.state === 'queued').map(i => i.id);
+  const canUp = new Set(queuedIds.slice(1));
+  const canDown = new Set(queuedIds.slice(0, -1));
   host.innerHTML = items.map((item, i) => `
     <div class="queue-row">
       <span class="muted">${i + 1}.</span>
       <span class="queue-label" title="${esc(queueItemLabel(item))}">${esc(queueItemLabel(item))}</span>
       <span class="badge ${item.state === 'failed' ? 'badge-danger' : item.state === 'running' ? 'badge-info' : item.state === 'done' ? 'badge-success' : ''}">${esc(queueItemState(item))}</span>
+      ${item.state === 'queued' ? `<span class="queue-move-btns">
+        <button class="btn btn-sm" type="button" data-queue-move="${esc(item.id)}" data-dir="up" aria-label="Move earlier" title="Move earlier" ${canUp.has(item.id) ? '' : 'disabled'}>▲</button>
+        <button class="btn btn-sm" type="button" data-queue-move="${esc(item.id)}" data-dir="down" aria-label="Move later" title="Move later" ${canDown.has(item.id) ? '' : 'disabled'}>▼</button>
+      </span>` : ''}
       ${item.state === 'running' ? '' : `<button class="btn btn-sm" type="button" data-queue-remove="${esc(item.id)}" aria-label="Remove from queue">✕</button>`}
     </div>`).join('');
   host.querySelectorAll('[data-queue-remove]').forEach(btn => {
@@ -532,12 +535,67 @@ function renderRunQueue() {
       } catch (e) { toast(e.message, true); }
     };
   });
+  host.querySelectorAll('[data-queue-move]').forEach(btn => {
+    btn.onclick = async () => {
+      try {
+        await api('/api/queue/reorder', { method: 'POST',
+          body: JSON.stringify({ id: btn.dataset.queueMove, direction: btn.dataset.dir }) });
+        await loadRunQueue();
+        renderRunQueue();
+        refreshBusy();
+      } catch (e) { toast(e.message, true); }
+    };
+  });
   const hint = $('#queue-hint');
   if (hint) {
     hint.textContent = 'Queue is stored on the server (survives a page refresh). '
-      + 'Run starts every queued model one after another (each run is scored automatically); '
-      + 'with no queued items Run starts the model from the form above.';
+      + 'Use ▲ ▼ to change the run order; Run starts every queued model one after another '
+      + '(each run is scored automatically). With no queued items Run starts the model from the form above.';
   }
+  updateRunActionButton();
+}
+
+function updateRunActionButton() {
+  const btn = $('#run');
+  if (!btn) return;
+  const items = state.runQueue?.items || [];
+  const queued = items.filter(i => i.state === 'queued').length;
+  const runningItem = items.some(i => i.state === 'running');
+  const queueLive = Boolean(state.runQueue?.active && (queued || runningItem));
+  const job = state.activeJob;
+  const busy = Boolean(job || state.activeRun || queueLive);
+  if (busy) {
+    const isQueue = Boolean(queueLive || (job?.queue && job.queue.total > 1) || queued > 1);
+    btn.textContent = isQueue ? 'Cancel queue' : 'Cancel run';
+    btn.className = 'btn btn-danger';
+    btn.dataset.action = 'cancel';
+    btn.title = isQueue ? 'Stop the queue; remaining items stay queued for resume' : 'Stop the running run';
+    btn.disabled = false;
+    return;
+  }
+  const stopped = items.some(i => i.state === 'failed'
+    && /interrupt|stopped|exit code -15|-15/i.test(String(i.error || '')));
+  btn.textContent = queued ? `${stopped ? 'Resume' : 'Run'} queue (${queued})` : 'Run';
+  btn.className = 'btn btn-primary';
+  btn.dataset.action = 'start';
+  btn.title = queued ? 'Start or resume the queued runs' : 'Start the run from the form';
+  btn.disabled = false;
+}
+
+function runAction() {
+  const btn = $('#run');
+  if (btn?.dataset.action === 'cancel') return cancelRunOrQueue();
+  return startRun();
+}
+
+async function cancelRunOrQueue() {
+  try {
+    const res = await api('/api/queue/cancel', { method: 'POST', body: '{}' });
+    status(res.cancelled ? 'cancelling…' : 'queue stopped');
+    await loadRunQueue();
+    await refreshBusy();
+    updateRunActionButton();
+  } catch (e) { toast(e.message, true); }
 }
 
 async function startRun() {
@@ -895,6 +953,8 @@ function mountLive(job) {
   }
   for (const done of job.queue?.done || []) addDashRun(done);
   state.job = job;
+  state.activeJob = job;
+  updateRunActionButton();
   restoreLiveDash(job.mode === 'run' ? job.run_name : '', job.queue);
   state.diskRun = null;
   state.diskRunDone = false;
@@ -1006,6 +1066,9 @@ function updateLiveMeta() {
 function finishLive(statusText) {
   clearInterval(state.liveTicker);
   stopProgressPolling();
+  if (state.job && state.activeJob?.job_id === state.job.job_id) state.activeJob = null;
+  if (state.job?.run_name && state.activeRun === state.job.run_name) state.activeRun = null;
+  updateRunActionButton();
   const cancelBtn = $('#live-cancel');
   if (cancelBtn) cancelBtn.hidden = true;
   const scoreBtn = $('#live-score');
@@ -1092,11 +1155,7 @@ function ensureLivePanel() {
       <button class="btn btn-primary" id="live-score" data-needs-idle>Score this run</button></div></div>`);
   $('#live-resume').onclick = resumeDiskRun;
   $('#live-dashboard').onclick = toggleLiveDashboard;
-  $('#live-cancel').onclick = async () => {
-    if (!state.job?.job_id) return;
-    try { await api(`/api/jobs/${state.job.job_id}/cancel`, { method: 'POST' }); status('cancelling…'); }
-    catch (e) { toast(e.message, true); }
-  };
+  $('#live-cancel').onclick = cancelRunOrQueue;
   $('#live-score').onclick = () => scoreRun(state.job?.run_name);
 }
 
@@ -1113,6 +1172,9 @@ function attachDiskRun(snap, live = true) {
   $('#live-score').hidden = live;
   $('#live-resume').hidden = live || !snap.resume;
   state.diskRun = snap;
+  state.activeJob = null;
+  state.activeRun = live ? snap.run_name : null;
+  updateRunActionButton();
   state.job = { mode: 'run', run_name: snap.run_name,
     created_at: new Date().toISOString() };
   state.diskRunDone = false;
@@ -1425,8 +1487,9 @@ async function detailView(parts) {
 
 const BENCH_SCORE_KEY = {
   mmlu: 'MMLU', gsm8k: 'GSM8K', arc: 'ARC-Chall', hellaswag: 'HellaSwag',
-  math: 'MATH', winogrande: 'WinoGrande', bbh: 'BBH', humaneval: 'HumanEval',
-  terminal: 'Terminal', terminal_hard: 'TermHard',
+  math: 'MATH', winogrande: 'WinoGrande', bbh: 'BBH',
+  mmlu_pro: 'MMLU-Pro', supergpqa: 'SuperGPQA', gpqa: 'GPQA', aime: 'AIME',
+  humaneval: 'HumanEval', terminal: 'Terminal', terminal_hard: 'TermHard',
   classeval: 'ClassEval', polyglot: 'Polyglot',
 };
 
@@ -1460,15 +1523,18 @@ function metric(label, value) {
 
 // ---- Dashboard: configurable charts over the recorded answers -----------------
 const BENCH_KEYS = ['mmlu', 'gsm8k', 'arc', 'hellaswag', 'math', 'winogrande',
-  'bbh', 'humaneval', 'terminal', 'terminal_hard', 'classeval', 'polyglot'];
+  'bbh', 'mmlu_pro', 'supergpqa', 'gpqa', 'aime',
+  'humaneval', 'terminal', 'terminal_hard', 'classeval', 'polyglot'];
 const BENCH_SHORT = { mmlu: 'MMLU', gsm8k: 'GSM8K', arc: 'ARC', hellaswag: 'Hella',
-  math: 'MATH', winogrande: 'Wino', bbh: 'BBH', humaneval: 'HumEv',
+  math: 'MATH', winogrande: 'Wino', bbh: 'BBH', mmlu_pro: 'MMLU-P',
+  supergpqa: 'SGPQA', gpqa: 'GPQA', aime: 'AIME', humaneval: 'HumEv',
   terminal: 'Term', terminal_hard: 'TermH', classeval: 'Class',
   polyglot: 'Poly' };
 const BENCH_FULL = { mmlu: 'MMLU', gsm8k: 'GSM8K', arc: 'ARC-Challenge',
   hellaswag: 'HellaSwag', math: 'MATH', winogrande: 'WinoGrande', bbh: 'BBH',
-  humaneval: 'HumanEval', terminal: 'Terminal', terminal_hard: 'Terminal-hard',
-  classeval: 'ClassEval', polyglot: 'Aider Polyglot' };
+  mmlu_pro: 'MMLU-Pro', supergpqa: 'SuperGPQA', gpqa: 'GPQA Diamond',
+  aime: 'AIME', humaneval: 'HumanEval', terminal: 'Terminal',
+  terminal_hard: 'Terminal-hard', classeval: 'ClassEval', polyglot: 'Aider Polyglot' };
 
 function dashboardHtml() {
   return `<div class="card" id="dashboard-card">
@@ -1686,9 +1752,11 @@ function compareColumns() {
 }
 
 const store = {
-  BENCH_ORDER: ['MMLU', 'GSM8K', 'ARC-Chall', 'HellaSwag', 'MATH', 'WinoGrande', 'BBH', 'HumanEval', 'Terminal', 'TermHard'],
+  BENCH_ORDER: ['MMLU', 'GSM8K', 'ARC-Chall', 'HellaSwag', 'MATH', 'WinoGrande', 'BBH',
+    'MMLU-Pro', 'SuperGPQA', 'GPQA', 'AIME', 'HumanEval', 'Terminal', 'TermHard'],
   SHORT: { 'MMLU': 'MMLU', 'GSM8K': 'GSM8K', 'ARC-Chall': 'ARC', 'HellaSwag': 'Hella', 'MATH': 'MATH',
-    'WinoGrande': 'Wino', 'BBH': 'BBH', 'HumanEval': 'HumEv', 'Terminal': 'Term', 'TermHard': 'TermH' },
+    'WinoGrande': 'Wino', 'BBH': 'BBH', 'MMLU-Pro': 'MMLU-P', 'SuperGPQA': 'SGPQA',
+    'GPQA': 'GPQA', 'AIME': 'AIME', 'HumanEval': 'HumEv', 'Terminal': 'Term', 'TermHard': 'TermH' },
 };
 
 async function compareView() {
@@ -1707,7 +1775,7 @@ async function compareView() {
     ${dashboardHtml()}
     <div class="card" id="compare-table"></div>`;
   const t = table('compare', { key: 'compare', columns: compareColumns(), rows,
-    defaultColumns: ['config', 'MMLU', 'GSM8K', 'ARC-Chall', 'HellaSwag', 'MATH', 'WinoGrande', 'BBH', 'HumanEval', 'Terminal', 'TermHard', 'overall_acc', 'time_s', 'notes'],
+    defaultColumns: ['config', 'MMLU', 'GSM8K', 'ARC-Chall', 'HellaSwag', 'MATH', 'WinoGrande', 'BBH', 'MMLU-Pro', 'SuperGPQA', 'GPQA', 'AIME', 'HumanEval', 'Terminal', 'TermHard', 'overall_acc', 'time_s', 'notes'],
     minWidth: 1200, pageSize: 20, emptyText: 'No scored runs yet.' });
   t.mount($('#compare-table'));
   if (rows.length) {

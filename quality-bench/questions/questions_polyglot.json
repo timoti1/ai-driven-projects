@@ -1,16 +1,5 @@
 [
   {
-    "id": "py_affine-cipher",
-    "task_id": "py_affine-cipher",
-    "name": "affine-cipher",
-    "language": "python",
-    "task_dir": "polyglot/tasks/py_affine-cipher",
-    "files": [
-      "affine_cipher.py"
-    ],
-    "prompt": "affine-cipher (python): implement affine_cipher.py per task.md"
-  },
-  {
     "id": "py_beer-song",
     "task_id": "py_beer-song",
     "name": "beer-song",
@@ -220,17 +209,6 @@
     "prompt": "pov (python): implement pov.py per task.md"
   },
   {
-    "id": "py_proverb",
-    "task_id": "py_proverb",
-    "name": "proverb",
-    "language": "python",
-    "task_dir": "polyglot/tasks/py_proverb",
-    "files": [
-      "proverb.py"
-    ],
-    "prompt": "proverb (python): implement proverb.py per task.md"
-  },
-  {
     "id": "py_react",
     "task_id": "py_react",
     "name": "react",
@@ -330,17 +308,6 @@
     "prompt": "two-bucket (python): implement two_bucket.py per task.md"
   },
   {
-    "id": "py_variable-length-quantity",
-    "task_id": "py_variable-length-quantity",
-    "name": "variable-length-quantity",
-    "language": "python",
-    "task_dir": "polyglot/tasks/py_variable-length-quantity",
-    "files": [
-      "variable_length_quantity.py"
-    ],
-    "prompt": "variable-length-quantity (python): implement variable_length_quantity.py per task.md"
-  },
-  {
     "id": "py_wordy",
     "task_id": "py_wordy",
     "name": "wordy",
@@ -374,17 +341,6 @@
     "prompt": "zipper (python): implement zipper.py per task.md"
   },
   {
-    "id": "js_affine-cipher",
-    "task_id": "js_affine-cipher",
-    "name": "affine-cipher",
-    "language": "javascript",
-    "task_dir": "polyglot/tasks/js_affine-cipher",
-    "files": [
-      "affine-cipher.js"
-    ],
-    "prompt": "affine-cipher (javascript): implement affine-cipher.js per task.md"
-  },
-  {
     "id": "js_alphametics",
     "task_id": "js_alphametics",
     "name": "alphametics",
@@ -416,17 +372,6 @@
       "binary.js"
     ],
     "prompt": "binary (javascript): implement binary.js per task.md"
-  },
-  {
-    "id": "js_book-store",
-    "task_id": "js_book-store",
-    "name": "book-store",
-    "language": "javascript",
-    "task_dir": "polyglot/tasks/js_book-store",
-    "files": [
-      "book-store.js"
-    ],
-    "prompt": "book-store (javascript): implement book-store.js per task.md"
   },
   {
     "id": "js_bottle-song",
@@ -616,17 +561,6 @@
     "prompt": "pig-latin (javascript): implement pig-latin.js per task.md"
   },
   {
-    "id": "js_poker",
-    "task_id": "js_poker",
-    "name": "poker",
-    "language": "javascript",
-    "task_dir": "polyglot/tasks/js_poker",
-    "files": [
-      "poker.js"
-    ],
-    "prompt": "poker (javascript): implement poker.js per task.md"
-  },
-  {
     "id": "js_promises",
     "task_id": "js_promises",
     "name": "promises",
@@ -748,17 +682,6 @@
     "prompt": "simple-linked-list (javascript): implement simple-linked-list.js per task.md"
   },
   {
-    "id": "js_space-age",
-    "task_id": "js_space-age",
-    "name": "space-age",
-    "language": "javascript",
-    "task_dir": "polyglot/tasks/js_space-age",
-    "files": [
-      "space-age.js"
-    ],
-    "prompt": "space-age (javascript): implement space-age.js per task.md"
-  },
-  {
     "id": "js_state-of-tic-tac-toe",
     "task_id": "js_state-of-tic-tac-toe",
     "name": "state-of-tic-tac-toe",
@@ -768,17 +691,6 @@
       "state-of-tic-tac-toe.js"
     ],
     "prompt": "state-of-tic-tac-toe (javascript): implement state-of-tic-tac-toe.js per task.md"
-  },
-  {
-    "id": "js_sum-of-multiples",
-    "task_id": "js_sum-of-multiples",
-    "name": "sum-of-multiples",
-    "language": "javascript",
-    "task_dir": "polyglot/tasks/js_sum-of-multiples",
-    "files": [
-      "sum-of-multiples.js"
-    ],
-    "prompt": "sum-of-multiples (javascript): implement sum-of-multiples.js per task.md"
   },
   {
     "id": "js_tournament",
@@ -856,28 +768,6 @@
       "wordy.js"
     ],
     "prompt": "wordy (javascript): implement wordy.js per task.md"
-  },
-  {
-    "id": "js_zebra-puzzle",
-    "task_id": "js_zebra-puzzle",
-    "name": "zebra-puzzle",
-    "language": "javascript",
-    "task_dir": "polyglot/tasks/js_zebra-puzzle",
-    "files": [
-      "zebra-puzzle.js"
-    ],
-    "prompt": "zebra-puzzle (javascript): implement zebra-puzzle.js per task.md"
-  },
-  {
-    "id": "js_zipper",
-    "task_id": "js_zipper",
-    "name": "zipper",
-    "language": "javascript",
-    "task_dir": "polyglot/tasks/js_zipper",
-    "files": [
-      "zipper.js"
-    ],
-    "prompt": "zipper (javascript): implement zipper.js per task.md"
   },
   {
     "id": "cpp_all-your-base",
@@ -1060,18 +950,6 @@
     "prompt": "parallel-letter-frequency (cpp): implement parallel_letter_frequency.cpp, parallel_letter_frequency.h per task.md"
   },
   {
-    "id": "cpp_perfect-numbers",
-    "task_id": "cpp_perfect-numbers",
-    "name": "perfect-numbers",
-    "language": "cpp",
-    "task_dir": "polyglot/tasks/cpp_perfect-numbers",
-    "files": [
-      "perfect_numbers.cpp",
-      "perfect_numbers.h"
-    ],
-    "prompt": "perfect-numbers (cpp): implement perfect_numbers.cpp, perfect_numbers.h per task.md"
-  },
-  {
     "id": "cpp_phone-number",
     "task_id": "cpp_phone-number",
     "name": "phone-number",
@@ -1166,5 +1044,126 @@
       "zebra_puzzle.h"
     ],
     "prompt": "zebra-puzzle (cpp): implement zebra_puzzle.cpp, zebra_puzzle.h per task.md"
+  },
+  {
+    "id": "java_word-search",
+    "task_id": "java_word-search",
+    "name": "word-search",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_word-search",
+    "files": [
+      "src/main/java/WordSearcher.java"
+    ],
+    "prompt": "word-search (java): implement src/main/java/WordSearcher.java per task.md"
+  },
+  {
+    "id": "java_forth",
+    "task_id": "java_forth",
+    "name": "forth",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_forth",
+    "files": [
+      "src/main/java/ForthEvaluator.java"
+    ],
+    "prompt": "forth (java): implement src/main/java/ForthEvaluator.java per task.md"
+  },
+  {
+    "id": "java_custom-set",
+    "task_id": "java_custom-set",
+    "name": "custom-set",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_custom-set",
+    "files": [
+      "src/main/java/CustomSet.java"
+    ],
+    "prompt": "custom-set (java): implement src/main/java/CustomSet.java per task.md"
+  },
+  {
+    "id": "java_rational-numbers",
+    "task_id": "java_rational-numbers",
+    "name": "rational-numbers",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_rational-numbers",
+    "files": [
+      "src/main/java/Rational.java"
+    ],
+    "prompt": "rational-numbers (java): implement src/main/java/Rational.java per task.md"
+  },
+  {
+    "id": "java_house",
+    "task_id": "java_house",
+    "name": "house",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_house",
+    "files": [
+      "src/main/java/House.java"
+    ],
+    "prompt": "house (java): implement src/main/java/House.java per task.md"
+  },
+  {
+    "id": "java_twelve-days",
+    "task_id": "java_twelve-days",
+    "name": "twelve-days",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_twelve-days",
+    "files": [
+      "src/main/java/TwelveDays.java"
+    ],
+    "prompt": "twelve-days (java): implement src/main/java/TwelveDays.java per task.md"
+  },
+  {
+    "id": "java_food-chain",
+    "task_id": "java_food-chain",
+    "name": "food-chain",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_food-chain",
+    "files": [
+      "src/main/java/FoodChain.java"
+    ],
+    "prompt": "food-chain (java): implement src/main/java/FoodChain.java per task.md"
+  },
+  {
+    "id": "java_bowling",
+    "task_id": "java_bowling",
+    "name": "bowling",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_bowling",
+    "files": [
+      "src/main/java/BowlingGame.java"
+    ],
+    "prompt": "bowling (java): implement src/main/java/BowlingGame.java per task.md"
+  },
+  {
+    "id": "java_pov",
+    "task_id": "java_pov",
+    "name": "pov",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_pov",
+    "files": [
+      "src/main/java/Tree.java"
+    ],
+    "prompt": "pov (java): implement src/main/java/Tree.java per task.md"
+  },
+  {
+    "id": "java_bank-account",
+    "task_id": "java_bank-account",
+    "name": "bank-account",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_bank-account",
+    "files": [
+      "src/main/java/BankAccount.java"
+    ],
+    "prompt": "bank-account (java): implement src/main/java/BankAccount.java per task.md"
+  },
+  {
+    "id": "java_mazy-mice",
+    "task_id": "java_mazy-mice",
+    "name": "mazy-mice",
+    "language": "java",
+    "task_dir": "polyglot/tasks/java_mazy-mice",
+    "files": [
+      "src/main/java/MazeGenerator.java"
+    ],
+    "prompt": "mazy-mice (java): implement src/main/java/MazeGenerator.java per task.md"
   }
 ]

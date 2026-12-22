@@ -69,12 +69,15 @@ One form in three groups plus an advanced panel, mirroring `run.sh`:
 queue** (`POST /api/queue/add`, persisted in `quality-bench/.run-queue.json`). The *Run
 queue* card below the form is rendered from `GET /api/queue` (polled with the 3 s busy
 tick and refreshed on every queue step), so the queue survives a page refresh, a
-navigation and a `web.py` restart. Each row shows the model/settings, a state badge
+navigation and a `web.py` restart. Queued rows have ▲/▼ buttons to move a model
+earlier or later (`POST /api/queue/reorder`), including while a queue batch is
+running. Each row shows the model/settings, a state badge
 (`queued`, `running`, `done · 94.1%`, `failed · exit code 2`) and a ✕ for anything not
 currently running; *Clear queue* empties it. Entries left in the old browser-local key
 `qb.run.queue` by earlier builds are migrated into the server queue on first load and
-the local key is removed. The Run button shows `Run queue (N)` when
-items are waiting.
+the local key is removed. The primary Run button is a toggle: `Run queue (N)` /
+`Resume queue (N)` when idle, and `Cancel queue` / `Cancel run` while work is
+active; cancelling disarms the queue and keeps remaining items queued.
 
 **Run** with queued items calls `POST /api/queue/start`: the queue is armed and, when
 idle, all queued items start as **one continuous job** — the steps run one after another
@@ -97,14 +100,14 @@ without pressing Score; the button remains for a manual re-score.
 The two bars answer two different questions:
 
 - **Overall** — questions answered across the whole run (`123 / 1420 questions (9%)`).
-  The total is the sum of the selected benches' question counts (200 MMLU, 100 GSM8K,
-  200 ARC, 200 HellaSwag, 100 MATH, 200 WinoGrande, 100 BBH, 30 HumanEval, 50
-  Terminal, 50 Terminal-hard, 86 ClassEval, 104 Polyglot = 1420 for a full run,
-  less for a subset). It is read from the run directory, so it moves inside a bench,
-  not only between benches.
+  The total is the sum of the selected benches' question counts (100 MMLU, 100 GSM8K,
+  100 ARC, 100 HellaSwag, 100 MATH, 100 WinoGrande, 100 BBH, 100 MMLU-Pro,
+  100 SuperGPQA, 100 GPQA, 100 AIME, 30 HumanEval, 50 Terminal, 50 Terminal-hard,
+  86 ClassEval, 104 Polyglot = 1420 for a full run, less for a subset). It is read
+  from the run directory, so it moves inside a bench, not only between benches.
 - **Current bench** — progress within the bench whose container is running
-  (`MMLU — 12 / 200 questions`), and the bench line above the log keeps
-  `bench 3/10: ARC-Challenge`.
+  (`MMLU — 12 / 100 questions`), and the bench line above the log keeps
+  `bench 3/16: ARC-Challenge`.
 
 Both bars stay at their real values when the job ends, so a cancelled or failed run
 shows how far it got.

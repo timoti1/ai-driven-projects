@@ -1,7 +1,5 @@
 # ClassEval_7 — BalancedBrackets
 
-"""
-    This is a class that checks for bracket matching
-    """
+Complete the class `BalancedBrackets` in `solution.py` using only the method signatures and names. Hidden unit tests run after submission.
 
-Complete the class in `solution.py` (method signatures and contract docstrings are in the skeleton). Hidden unit tests run after submission.
+

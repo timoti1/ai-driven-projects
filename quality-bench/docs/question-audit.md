@@ -22,6 +22,16 @@ scorer bug; model consensus alone is not treated as evidence.
   source.
 - **Verification** (`verify.py`): reuses the same scoring functions as
   `score.py` instead of its old substring check.
+- **BBH answer forms** (`score.py`, `webapp/store.py`): accept both `(D)` and `D`,
+  and compare word-sorting answers with commas or spaces as separators.
+- **Answer key suffixes** (`score.py`, `webapp/store.py`): if an answer key has an
+  extra prefix or mistyped task prefix and its trailing id matches exactly one
+  question id, map it to that id.
+- **MATH notation** (`score.py`): canonicalize leading zeros (`072` = `72`),
+  LaTeX `\\theta`, and simple function-call parentheses (`tan(theta)` = `tan theta`).
+- **Terminal firewall wording** (`prepare_terminal_hard.py`, task sandboxes): the
+  firewall action in `fw.log` is `BLOCK`, so the task now says `action BLOCK`
+  instead of the ambiguous past-tense `were BLOCKED`.
 
 ## External verification
 

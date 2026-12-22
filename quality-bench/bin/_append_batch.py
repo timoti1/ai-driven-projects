@@ -2,6 +2,10 @@ import json, sys
 # usage: _append_batch.py <bench> '<json dict of id->answer>'  (container)
 # appends only NEW ids; ids already recorded are locked and never overwritten
 bench, data = sys.argv[1], json.loads(sys.argv[2])
+if bench == "arc":
+    data = {(str(k).rsplit("_", 1)[-1]
+             if str(k).startswith(("ARC-Challenge_tr_", "ARC-Challenge_va_")) else k): v
+            for k, v in data.items()}
 fp = "/work/answers.json"
 try:
     A = json.load(open(fp))
