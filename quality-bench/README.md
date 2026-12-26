@@ -62,7 +62,7 @@ contract, the interface specification and the parity matrix are in
 ./.benchenv/bin/python prepare_terminal.py
 ./.benchenv/bin/python prepare_terminal_hard.py
 
-# 2. run a model (default: LM Studio at 192.168.1.104:8080)
+# 2. run a model (default: LM Studio at ryzen5800:8080)
 ./run.sh <MODEL> [RUN_ID] [NOTE] [SEED]
 # optional SEED (or BENCH_SEED env) pins generation sampling for reproducible runs
 
@@ -73,7 +73,7 @@ BENCH_HOST=openrouter.ai BENCH_PORT=443 BENCH_SCHEME=https BENCH_PATH_PREFIX=/ap
   ./run.sh nvidia/nemotron-3.5-super-vl:free [RUN_ID] [NOTE] [SEED]
 
 # env var reference:
-#   BENCH_HOST / BENCH_PORT / BENCH_SCHEME   -> endpoint (default: 192.168.1.104:8080 http)
+#   BENCH_HOST / BENCH_PORT / BENCH_SCHEME   -> endpoint (default: ryzen5800:8080 http)
 #   BENCH_PATH_PREFIX                       -> URL prefix before /v1/... (OpenRouter: /api)
 #   BENCH_API_KEY_ENV                       -> env var name holding the API key
 #   BENCH_API_KEY                           -> literal key fallback (less secure)
@@ -95,7 +95,7 @@ python3 report.py
 
 # 4. or do all of it in the browser (same files, same numbers)
 python3 web.py                 # web UI and API on 127.0.0.1:8766
-python3 web.py --no-browser --port 8766 --bench-host 192.168.1.104
+python3 web.py --no-browser --port 8766 --bench-host ryzen5800
 make test                      # web backend tests
 ```
 

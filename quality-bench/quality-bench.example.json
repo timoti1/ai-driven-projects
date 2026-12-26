@@ -1,5 +1,5 @@
 {
-  "host": "192.168.1.104",
+  "host": "ryzen5800",
   "port": 8080,
   "scheme": "http",
   "path_prefix": "",
@@ -13,6 +13,6 @@
   "retries": 2,
   "benches": null,
   "swap_config": "~/llama-swap/config.yml",
-  "ssh_target": "timoti@192.168.1.104",
+  "ssh_target": "timoti@ryzen5800",
   "skip_file_lookup": false
 }

@@ -643,6 +643,7 @@ function livePanelHtml() {
     <div class="progress-row">
       <div class="progress-head"><span id="live-bench-label">Current bench</span><span class="muted" id="live-bench-text">—</span></div>
       <div class="progress"><span id="live-bench-progress"></span></div>
+      <p class="muted live-bench-desc" id="live-bench-desc"></p>
     </div>
     <p class="muted" id="live-meta"></p>
     <p class="muted" id="live-queue" hidden></p>`;
@@ -682,11 +683,26 @@ function setLiveBench(text) {
   renderLiveMeta();
 }
 
+function updateLiveBenchInfo(benchKey, label) {
+  const bi = benchInfo(benchKey);
+  const el = $('#live-bench-desc');
+  if (!el) return;
+  if (!bi || (!bi.full && !bi.desc)) { el.textContent = ''; return; }
+  const name = bi.full || label || '';
+  el.innerHTML = `<strong>${esc(name)}</strong>${bi.desc ? ` — ${esc(bi.desc)}` : ''}`;
+}
+
 // bench line above the log, from a progress snapshot
 function applyQuestionsMeta(d) {
   if (!d) return;
   const cur = d.current;
-  if (cur && d.of) { setLiveBench(`bench ${d.index}/${d.of}: ${cur.label}`); return; }
+  if (cur && d.of) {
+    const bi = benchInfo(cur.bench);
+    const full = bi && bi.full && bi.full !== cur.label ? ` — ${bi.full}` : '';
+    setLiveBench(`bench ${d.index}/${d.of}: ${cur.label}${full}`);
+    updateLiveBenchInfo(cur.bench, cur.label);
+    return;
+  }
   const overall = d.overall || {};
   if (overall.total && overall.answered >= overall.total) setLiveBench('all benches complete');
   else if (d.status === 'partial') setLiveBench('partial run — not all benches complete');
@@ -714,6 +730,7 @@ function applyQuestions(d) {
   if (clabel) clabel.textContent = cur ? cur.label : 'Current bench';
   const ctext = $('#live-bench-text');
   if (ctext) ctext.textContent = cur ? `${cur.answered} / ${cur.total} questions` : '—';
+  updateLiveBenchInfo(cur ? cur.bench : '', cur ? cur.label : '');
 }
 
 // progress is a function of the run directory, so it keeps working for a job
@@ -839,11 +856,14 @@ async function refreshLiveDash(runName) {
     const segments = [];
     let start = 0;
     for (const b of (longest?.benches || [])) {
-      segments.push({ start, end: b.end, label: b.short });
+      const bi = benchInfo(b.bench) || {};
+      segments.push({ start, end: b.end, label: b.short, bench: b.bench,
+        full: bi.full || b.label || b.short, desc: bi.desc || '',
+        total: b.total || (b.end - start) });
       start = b.end;
     }
     host.innerHTML = lineChartSvg({ series, segments, xMax });
-    attachLineHover(host, { series, xMax });
+    attachLineHover(host, { series, xMax, segments });
     const legend = $('#live-dash-legend');
     if (legend) {
       legend.innerHTML = series.map(se =>
@@ -989,7 +1009,10 @@ function mountLive(job) {
   });
   es.addEventListener('progress', ev => {
     const d = JSON.parse(ev.data);
-    setLiveBench(`bench ${d.index}/${d.total}: ${d.label || d.bench}`);
+    const bi = benchInfo(d.bench);
+    const full = bi && bi.full && bi.full !== (d.label || d.bench) ? ` — ${bi.full}` : '';
+    setLiveBench(`bench ${d.index}/${d.total}: ${d.label || d.bench}${full}`);
+    updateLiveBenchInfo(d.bench, d.label);
   });
   es.addEventListener('questions', ev => {
     const d = JSON.parse(ev.data);
@@ -1536,6 +1559,31 @@ const BENCH_FULL = { mmlu: 'MMLU', gsm8k: 'GSM8K', arc: 'ARC-Challenge',
   aime: 'AIME', humaneval: 'HumanEval', terminal: 'Terminal',
   terminal_hard: 'Terminal-hard', classeval: 'ClassEval', polyglot: 'Aider Polyglot' };
 
+const BENCH_INFO = {
+  mmlu: { full: 'Massive Multitask Language Understanding', desc: 'Broad academic and professional knowledge across 57 subjects (4-choice multiple choice).' },
+  gsm8k: { full: 'Grade School Math 8K', desc: 'Multi-step grade-school arithmetic word problems with a final numeric answer.' },
+  arc: { full: 'AI2 Reasoning Challenge', desc: 'Science multiple-choice questions that require reasoning beyond simple recall.' },
+  hellaswag: { full: 'Harder Endings, Longer contexts, and Low-shot Activities for Situations With Adversarial Generations', desc: 'Commonsense physical and social continuation: choose the most plausible ending for a described activity.' },
+  math: { full: 'Competition Mathematics', desc: 'Olympiad and high-school competition math problems; exact symbolic or numeric final answer.' },
+  winogrande: { full: 'Winograd Schema Challenge (large)', desc: 'Commonsense pronoun/coreference resolution between two candidate entities.' },
+  bbh: { full: 'BIG-Bench Hard', desc: 'Multi-step logical deduction, object tracking, sorting, arithmetic and symbolic reasoning tasks.' },
+  mmlu_pro: { full: 'Massive Multitask Language Understanding – Professional', desc: 'Harder 10-choice version of MMLU with longer, more reasoning-heavy questions.' },
+  supergpqa: { full: 'Super Graduate-Level Professional Question Answering', desc: 'Graduate-level multiple-choice questions across science, engineering and humanities.' },
+  gpqa: { full: 'Graduate-Level Google-Proof Q&A (Diamond)', desc: 'Hard PhD-level physics, chemistry and biology questions designed to resist lookup.' },
+  aime: { full: 'American Invitational Mathematics Examination', desc: 'Competition math problems with an exact integer answer from 0 to 999.' },
+  humaneval: { full: 'Human Code Evaluation', desc: 'Python function synthesis checked by hidden unit tests.' },
+  terminal: { full: 'Terminal Agent Tasks', desc: 'Shell/CLI data-analysis tasks solved inside a sandbox and written to out.txt.' },
+  terminal_hard: { full: 'Hard Terminal Agent Tasks', desc: 'Multi-step shell, data, git, archive and algorithm tasks with exact answers.' },
+  classeval: { full: 'Class-Level Code Generation Evaluation', desc: 'Implement Python classes with multiple methods checked by hidden unit tests.' },
+  polyglot: { full: 'Aider Polyglot Coding Benchmark', desc: 'Exercism coding tasks in Python, JavaScript, C++ and Java checked by hidden tests.' },
+};
+function benchInfo(key) {
+  if (!key) return null;
+  if (BENCH_INFO[key]) return BENCH_INFO[key];
+  const byLabel = Object.keys(BENCH_INFO).find(k => BENCH_SCORE_KEY[k] === key || BENCH_FULL[k] === key);
+  return byLabel ? BENCH_INFO[byLabel] : { full: BENCH_FULL[key] || String(key), desc: '' };
+}
+
 function dashboardHtml() {
   return `<div class="card" id="dashboard-card">
     <div class="card-head"><h2 style="margin:0">Dashboard</h2>
@@ -1664,11 +1712,14 @@ async function renderDashboard() {
       const segments = [];
       let segStart = 0;
       for (const b of (longest?.benches || [])) {
-        segments.push({ start: segStart, end: b.end, label: b.short });
+        const bi = benchInfo(b.bench) || {};
+        segments.push({ start: segStart, end: b.end, label: b.short, bench: b.bench,
+          full: bi.full || b.label || b.short, desc: bi.desc || '',
+          total: b.total || (b.end - segStart) });
         segStart = b.end;
       }
       area.innerHTML = lineChartSvg({ series, segments, xMax });
-      attachLineHover(area, { series, xMax });
+      attachLineHover(area, { series, xMax, segments });
       renderDashLegend(series);
       if (note) note.textContent = 'Cumulative accuracy after every answered question, in sample order; '
         + 'vertical lines mark the benchmark boundaries. HumanEval is left out of the curve '
@@ -1695,16 +1746,21 @@ async function renderDashboard() {
       if (note) note.textContent = 'Overall accuracy of the selected runs; hover a bar for its status.';
       return;
     }
-    const groups = BENCH_KEYS.map(key => ({
-      label: BENCH_SHORT[key],
-      bars: picked.map(p => {
-        const b = p.run.benches?.[key];
-        return {
-          value: b ? b.acc : null, color: p.color, name: p.config,
-          tip: `${BENCH_FULL[key]} — ${p.config}: ${b ? b.acc + '% (' + b.correct + '/' + b.total + ')' : 'no score'}`,
-        };
-      }),
-    }));
+    const groups = BENCH_KEYS.map(key => {
+      const bi = benchInfo(key) || {};
+      const full = bi.full || BENCH_FULL[key];
+      const label = full + (bi.desc ? ` — ${bi.desc}` : '');
+      return {
+        label: BENCH_SHORT[key],
+        bars: picked.map(p => {
+          const b = p.run.benches?.[key];
+          return {
+            value: b ? b.acc : null, color: p.color, name: p.config,
+            tip: `${label} · ${p.config}: ${b ? b.acc + '% (' + b.correct + '/' + b.total + ')' : 'no score'}`,
+          };
+        }),
+      };
+    });
     area.innerHTML = barChartSvg({ groups, height: 320 });
     renderDashLegend(picked);
     if (note) note.textContent = 'Score per benchmark for the selected runs; hover a bar for correct/total.';

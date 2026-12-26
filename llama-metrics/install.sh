@@ -35,7 +35,7 @@
 #   ./install.sh install
 #   ./install.sh check
 #   sudo ./install.sh install --system
-#   SSH_PASS=... SUDO_PASS=... ./install.sh deploy --host 192.168.1.104 --user timoti
+#   SSH_PASS=... SUDO_PASS=... ./install.sh deploy --host ryzen5800 --user timoti
 #
 set -euo pipefail
 

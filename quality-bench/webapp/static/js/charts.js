@@ -95,7 +95,8 @@ export function lineChartSvg({ series, segments, xMax, height }) {
     if (i > 0 && seg.start > 0 && seg.start < maxX) {
       out.push(`<line x1="${sx.toFixed(1)}" x2="${sx.toFixed(1)}" y1="${g.T}" y2="${g.T + plotH}" class="chart-grid" stroke-dasharray="3 3" stroke-width="1"/>`);
     }
-    out.push(`<text x="${((sx + ex) / 2).toFixed(1)}" y="${g.T - 8}" text-anchor="middle" class="chart-tick chart-mark">${escapeHtml(seg.label || '')}</text>`);
+    const segTitle = [seg.full || seg.label || '', seg.desc || ''].filter(Boolean).join(' — ');
+    out.push(`<g><title>${escapeHtml(segTitle)}</title><text x="${((sx + ex) / 2).toFixed(1)}" y="${g.T - 8}" text-anchor="middle" class="chart-tick chart-mark">${escapeHtml(seg.label || '')}</text></g>`);
   });
   out.push(`<line class="chart-guide" x1="0" x2="0" y1="${g.T}" y2="${g.T + plotH}" stroke-width="1" visibility="hidden"/>`);
   for (const s of series) {
@@ -114,8 +115,8 @@ export function lineChartSvg({ series, segments, xMax, height }) {
   return out.join('');
 }
 
-// Hover: a guide line and a tooltip with every series' value at the nearest x.
-export function attachLineHover(container, { series, xMax }) {
+// Hover: a guide line and a tooltip with overall and per-benchmark progress.
+export function attachLineHover(container, { series, xMax, segments }) {
   if (!container) return;
   container.classList.add('chart-hover');
   let tip = container.querySelector('.chart-tooltip');
@@ -137,7 +138,21 @@ export function attachLineHover(container, { series, xMax }) {
     if (lo > 0 && Math.abs(pts[lo - 1][0] - xv) <= Math.abs(pts[lo][0] - xv)) lo -= 1;
     return pts[lo];
   };
-  container.onmousemove = (ev) => {
+  const pointAtOrBefore = (pts, xv) => {
+    let lo = 0, hi = pts.length - 1, best = pts[0];
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (pts[mid][0] <= xv) { best = pts[mid]; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    return best;
+  };
+  const correctAt = (pts, xv) => {
+    if (xv <= 0) return 0;
+    const p = pointAtOrBefore(pts, xv);
+    return Math.round(p[1] * p[0] / 100);
+  };
+  const renderAt = (ev) => {
     const svg = container.querySelector('svg');
     if (!svg) return;
     const rect = svg.getBoundingClientRect();
@@ -150,26 +165,51 @@ export function attachLineHover(container, { series, xMax }) {
     if (!inside) return;
     if (guide) { guide.setAttribute('x1', svgX.toFixed(1)); guide.setAttribute('x2', svgX.toFixed(1)); }
     const xv = Math.max(1, ((svgX - g.L) / plotW) * maxX);
+    const segs = (segments || []).filter(s => s.end > s.start);
+    const seg = segs.find(s => xv > s.start && xv <= s.end) || segs[segs.length - 1] || null;
     const rows = [];
     let shownX = null;
     for (const s of series) {
-      if (!(s.points || []).length) continue;
-      const p = nearest(s.points, xv);
+      const pts = s.points || [];
+      if (!pts.length) continue;
+      const p = nearest(pts, xv);
       if (Math.abs(p[0] - xv) > Math.max(6, maxX * 0.03)) continue;
       shownX = shownX == null ? Math.round(p[0]) : shownX;
       const correct = Math.round(p[1] * p[0] / 100);
-      rows.push(`<div class="chart-tip-row"><span class="chart-swatch" style="background:${s.color}"></span>${escapeHtml(s.name)}<b>${p[1].toFixed(1)}%</b><span class="muted">${correct}/${p[0]}</span></div>`);
+      let sub = '';
+      if (seg) {
+        const total = Math.max(1, Number(seg.total) || Math.round(seg.end - seg.start));
+        const benchAnswered = Math.max(0, Math.min(total, Math.ceil(p[0] - seg.start)));
+        const benchCorrect = Math.max(0, correct - correctAt(pts, seg.start));
+        const benchPct = benchAnswered ? (100 * benchCorrect / benchAnswered) : 0;
+        const label = seg.label || seg.bench || 'bench';
+        sub = `<div class="chart-tip-row chart-tip-row-sub"><span class="muted">${escapeHtml(label)}</span><b>${benchAnswered ? benchPct.toFixed(1) + '%' : '—'}</b><span class="muted">${benchAnswered ? `${benchCorrect}/${benchAnswered} correct` : '—'}</span></div>`;
+      }
+      rows.push(`<div class="chart-tip-row"><span class="chart-swatch" style="background:${s.color}"></span>${escapeHtml(s.name)}<b>${p[1].toFixed(1)}%</b><span class="muted">${correct}/${p[0]} overall</span></div>${sub}`);
     }
     if (!rows.length) { tip.hidden = true; return; }
-    tip.innerHTML = `<div class="chart-tip-title">answered ${shownX}</div>${rows.join('')}`;
+    let benchLine = '';
+    let title = `overall progress · answered ${shownX}`;
+    if (seg) {
+      title = `overall progress · answered ${shownX}`;
+      const full = seg.full && seg.full !== seg.label ? ` (${seg.full})` : '';
+      benchLine = `<div class="chart-tip-bench"><b>${escapeHtml(seg.label || seg.bench || '')}</b>${escapeHtml(full)}${seg.desc ? `<br>${escapeHtml(seg.desc)}` : ''}</div>`;
+    }
+    tip.innerHTML = `<div class="chart-tip-title">${escapeHtml(title)}</div>${benchLine}${rows.join('')}`;
     const hostRect = container.getBoundingClientRect();
     const left = ev.clientX - hostRect.left;
-    tip.style.left = `${Math.min(Math.max(8, left - 10), hostRect.width - 220)}px`;
+    tip.style.left = `${Math.min(Math.max(8, left - 10), hostRect.width - 260)}px`;
     tip.style.top = '10px';
   };
+  container.onmousemove = (ev) => {
+    container._lastHover = { clientX: ev.clientX, clientY: ev.clientY };
+    renderAt(ev);
+  };
   container.onmouseleave = () => {
+    container._lastHover = null;
     tip.hidden = true;
     const guide = container.querySelector('.chart-guide');
     if (guide) guide.setAttribute('visibility', 'hidden');
   };
+  if (container._lastHover) renderAt(container._lastHover);
 }

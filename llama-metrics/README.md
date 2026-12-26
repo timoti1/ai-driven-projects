@@ -201,7 +201,7 @@ with one command — no manual scp/restart:
 
 ```
 SSH_PASS=<ssh-password> SUDO_PASS=<sudo-password> \
-  ./install.sh deploy --host 192.168.1.104 --user timoti
+  ./install.sh deploy --host ryzen5800 --user timoti
 ```
 
 `deploy` rsyncs the repo files (excluding caches/venvs) into a staging dir on
@@ -219,7 +219,7 @@ Typical change cycle:
 # 2. syntax check
 python3 -m py_compile server/llama_metrics.py
 # 3. push + install + verify in one step
-SSH_PASS=... SUDO_PASS=... ./install.sh deploy --host 192.168.1.104 --user timoti
+SSH_PASS=... SUDO_PASS=... ./install.sh deploy --host ryzen5800 --user timoti
 ```
 
 Rollback if a change misbehaves: the previous file is on the server as

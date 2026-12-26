@@ -65,7 +65,7 @@ cleanup_log() {
 trap cleanup_log EXIT
 
 # Inference endpoint. Override via env vars (LMSTUDIO_* kept as aliases):
-BENCH_HOST="${BENCH_HOST:-${BENCH_LMSTUDIO_HOST:-192.168.1.104}}"      # inference server host
+BENCH_HOST="${BENCH_HOST:-${BENCH_LMSTUDIO_HOST:-ryzen5800}}"      # inference server host
 BENCH_PORT="${BENCH_PORT:-${BENCH_LMSTUDIO_PORT:-8080}}"              # inference server port
 BENCH_SCHEME="${BENCH_SCHEME:-http}"                                # http or https
 BENCH_PATH_PREFIX="${BENCH_PATH_PREFIX:-}"                          # URL prefix before /v1/... (e.g. /api for OpenRouter)

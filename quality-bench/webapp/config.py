@@ -5,7 +5,7 @@ import os
 NAME = "quality-bench"
 HERE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULTS = {
-    "host": "192.168.1.104",
+    "host": "ryzen5800",
     "port": 8080,
     "scheme": "http",
     "path_prefix": "",

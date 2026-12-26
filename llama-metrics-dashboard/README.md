@@ -47,7 +47,7 @@ The dashboard is installed together with the metrics server:
 ```bash
 cd ../llama-metrics
 ./install.sh install
-./install.sh deploy --host 192.168.1.104 --user timoti
+./install.sh deploy --host ryzen5800 --user timoti
 ```
 
 `install.sh` copies `dashboard.html` next to `llama_metrics.py`; the server
@@ -55,4 +55,4 @@ looks for it in this order: `LLAMA_METRICS_DASHBOARD` env path, `dashboard_html`
 in `config.json`, the installed copy next to `llama_metrics.py`, then this
 sibling project directory when running from the repository checkout.
 
-Open `http://192.168.1.104:8090/` in a browser after deployment.
+Open `http://ryzen5800:8090/` in a browser after deployment.
