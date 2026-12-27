@@ -108,6 +108,14 @@ fi
 
 # --- preflight --------------------------------------------------------------------------
 BASE_URL="${BENCH_SCHEME}://${BENCH_HOST}:${BENCH_PORT}${BENCH_PATH_PREFIX}/v1"
+# Containers sit behind Docker DNS, which can resolve a local/Tailscale name to loopback.
+# Pass the host's real IPv4 for private/CGNAT hostnames so the container reaches the same endpoint.
+BENCH_IP="$(getent ahostsv4 "$BENCH_HOST" 2>/dev/null | awk 'NR==1 {print $1}')"
+CONTAINER_HOST_ARGS=()
+if [[ -n "$BENCH_IP" && "$BENCH_IP" =~ ^(10\.|127\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; then
+    CONTAINER_HOST_ARGS=(--add-host "$BENCH_HOST:$BENCH_IP")
+    echo "=== container endpoint: $BENCH_HOST -> $BENCH_IP ===" >&2
+fi
 MODELS_URL="${BASE_URL}/models"
 MODELS_JSON=$(curl -fsS --max-time 5 -H "Authorization: Bearer $KEY" "$MODELS_URL") || {
     echo "!! cannot reach inference server at $MODELS_URL (set BENCH_HOST/PORT/SCHEME/PATH_PREFIX if different)" >&2
@@ -394,6 +402,7 @@ run_bench() {
         -e "BENCH_PROMPT=$prompt" \
         --name "$cname" \
         --add-host host.docker.internal:host-gateway \
+        ${CONTAINER_HOST_ARGS[@]+"${CONTAINER_HOST_ARGS[@]}"} \
         -v "$STAGE/$b/questions:/questions:ro" \
         -v "$RUNDIR:/work" \
         $tasks \
