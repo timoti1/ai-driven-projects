@@ -1,0 +1,6 @@
+{
+ "description": "Engine update regression: cold prefill, warm decode, draft acceptance at a fixed medium prompt.",
+ "cases": {
+  "spec": {"type": "spec-decode", "prompt_tokens": 4000, "tokens": 512, "reps": 2, "cache": "warm", "chars_per_token": 4}
+ }
+}

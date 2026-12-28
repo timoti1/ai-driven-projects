@@ -1,0 +1,126 @@
+{
+ "schema_version": 2,
+ "run_id": "20261222-034123",
+ "tag": "qwen4-abiray",
+ "status": "completed",
+ "started_at": "2026-12-22T03:41:23+03:00",
+ "finished_at": "2026-12-22T03:41:23+03:00",
+ "meta": {
+  "client": "ab",
+  "mode": "ab"
+ },
+ "rows": [
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 7492,
+   "metric": "decode_tps",
+   "value": 140.3,
+   "variant": "spec4",
+   "engine": "Strata 0.1.89",
+   "detail": "round=0 spread=0.1% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 7492,
+   "metric": "prefill_tps",
+   "value": 4297.2,
+   "variant": "spec4",
+   "detail": "round=0 spread=0.4% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 7492,
+   "metric": "mtp_acc",
+   "value": 0.6278,
+   "variant": "spec4",
+   "detail": "draft_per_out=0.863 acc_per_out=0.542"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 7497,
+   "metric": "decode_tps",
+   "value": 139.45,
+   "variant": "spec6",
+   "engine": "Strata 0.1.89",
+   "detail": "round=0 spread=2.8% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 7497,
+   "metric": "prefill_tps",
+   "value": 3872.0,
+   "variant": "spec6",
+   "detail": "round=0 spread=19.6% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 7497,
+   "metric": "mtp_acc",
+   "value": 0.5422,
+   "variant": "spec6",
+   "detail": "draft_per_out=1.077 acc_per_out=0.584"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 7495,
+   "metric": "decode_tps",
+   "value": 150.65,
+   "variant": "spec6",
+   "engine": "Strata 0.1.89",
+   "detail": "round=1 spread=2.9% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 7495,
+   "metric": "prefill_tps",
+   "value": 4291.6,
+   "variant": "spec6",
+   "detail": "round=1 spread=0.8% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 7495,
+   "metric": "mtp_acc",
+   "value": 0.5407,
+   "variant": "spec6",
+   "detail": "draft_per_out=1.093 acc_per_out=0.591"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 7496,
+   "metric": "decode_tps",
+   "value": 150.1,
+   "variant": "spec4",
+   "engine": "Strata 0.1.89",
+   "detail": "round=1 spread=0.1% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 7496,
+   "metric": "prefill_tps",
+   "value": 4309.75,
+   "variant": "spec4",
+   "detail": "round=1 spread=0.7% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 7496,
+   "metric": "mtp_acc",
+   "value": 0.6184,
+   "variant": "spec4",
+   "detail": "draft_per_out=0.87 acc_per_out=0.538"
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20261229-014341",
+ "tag": "engine-before-20261229",
+ "status": "completed",
+ "started_at": "2026-12-29T01:43:41+03:00",
+ "finished_at": "2026-12-29T01:46:44+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "nanbeige4.3-3b-q4km-cpu",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update-cpu"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update-cpu.json"
+   ],
+   "tag": "engine-before-20261229",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 3,
+   "timeout": 1200,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update-cpu/spec",
+   "depth": 2489,
+   "detail": "reps=1 gen=128 src=server-timings calibrated=tokenize spread=0.0% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 41.85,
+   "target": "http://192.168.1.104:8080",
+   "model": "nanbeige4.3-3b-q4km-cpu",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T01:43:41+03:00",
+   "finished_at": "2026-12-29T01:46:44+03:00",
+   "tag": "engine-before-20261229",
+   "run_id": "20261229-014341",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update-cpu/spec",
+   "depth": 2489,
+   "detail": "reps=1 gen=128 src=server-timings calibrated=tokenize spread=0.0%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 4.93,
+   "target": "http://192.168.1.104:8080",
+   "model": "nanbeige4.3-3b-q4km-cpu",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T01:43:41+03:00",
+   "finished_at": "2026-12-29T01:46:44+03:00",
+   "tag": "engine-before-20261229",
+   "run_id": "20261229-014341",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update-cpu/spec",
+   "depth": 2489,
+   "detail": "draft_tokens=223 draft_per_out=1.742 acc_per_out=0.727",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.417,
+   "target": "http://192.168.1.104:8080",
+   "model": "nanbeige4.3-3b-q4km-cpu",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T01:43:41+03:00",
+   "finished_at": "2026-12-29T01:46:44+03:00",
+   "tag": "engine-before-20261229",
+   "run_id": "20261229-014341",
+   "gpu_after": {}
+  }
+ ]
+}

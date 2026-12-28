@@ -1,0 +1,108 @@
+{
+ "schema_version": 2,
+ "run_id": "20261222-032036",
+ "tag": "nemochonk-compact-ab",
+ "status": "completed",
+ "started_at": "2026-12-22T03:20:36+03:00",
+ "finished_at": "2026-12-22T03:20:36+03:00",
+ "meta": {
+  "client": "ab",
+  "mode": "ab"
+ },
+ "rows": [
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 6727,
+   "metric": "decode_tps",
+   "value": 60.4,
+   "variant": "nodraft",
+   "engine": "Strata ncx-serve-0",
+   "detail": "round=0 spread=0.0% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 6727,
+   "metric": "prefill_tps",
+   "value": 1282.9,
+   "variant": "nodraft",
+   "detail": "round=0 spread=0.3% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 6726,
+   "metric": "decode_tps",
+   "value": 85.05,
+   "variant": "dmtp5-h192-d2",
+   "engine": "Strata ncx-serve-0",
+   "detail": "round=0 spread=19.4% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 6726,
+   "metric": "prefill_tps",
+   "value": 1271.65,
+   "variant": "dmtp5-h192-d2",
+   "detail": "round=0 spread=0.4% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 6726,
+   "metric": "mtp_acc",
+   "value": 0.5934,
+   "variant": "dmtp5-h192-d2",
+   "detail": "draft_per_out=0.387 acc_per_out=0.229"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 6725,
+   "metric": "decode_tps",
+   "value": 89.95,
+   "variant": "dmtp5-h192-d2",
+   "engine": "Strata ncx-serve-0",
+   "detail": "round=1 spread=3.2% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 6725,
+   "metric": "prefill_tps",
+   "value": 1273.15,
+   "variant": "dmtp5-h192-d2",
+   "detail": "round=1 spread=0.4% cache_bust=True"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 6725,
+   "metric": "mtp_acc",
+   "value": 0.5732,
+   "variant": "dmtp5-h192-d2",
+   "detail": "draft_per_out=0.313 acc_per_out=0.18"
+  },
+  {
+   "test": "ab",
+   "phase": "decode-warm",
+   "depth": 6720,
+   "metric": "decode_tps",
+   "value": 60.4,
+   "variant": "nodraft",
+   "engine": "Strata ncx-serve-0",
+   "detail": "round=1 spread=0.0% src=server-timings"
+  },
+  {
+   "test": "ab",
+   "phase": "prefill-cold",
+   "depth": 6720,
+   "metric": "prefill_tps",
+   "value": 1283.25,
+   "variant": "nodraft",
+   "detail": "round=1 spread=0.1% cache_bust=True"
+  }
+ ]
+}

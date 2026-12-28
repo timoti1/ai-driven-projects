@@ -452,7 +452,9 @@ function buildLines(theme: any, width: number): string[] {
   }
 
   // Live rates the server could not charge to any card: shown, never guessed onto one.
-  const unatt = state.stats?.unattributed ?? [];
+  // CPU-only models are already rendered in their own rows above; don't warn about them.
+  const cpuModels = new Set(cpus.map(c => c.model));
+  const unatt = (state.stats?.unattributed ?? []).filter(u => !cpuModels.has(u.model));
   if (unatt.length) {
     const items = unatt.map(u => {
       const tps = u.gen > 0 ? u.gen : u.pp;

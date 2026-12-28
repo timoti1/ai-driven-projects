@@ -1,0 +1,13 @@
+ts,tag,run_id,target,model,test,phase,depth,metric,value,first_token_s,detail,gpu_delta_mb,repeat,variant,engine,started_at,finished_at
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,decode-warm,7522,decode_tps,68.0,,round=0 spread=3.8% src=server-timings,,,cur,Strata 0.1.84,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,prefill-cold,7522,prefill_tps,1936.8,,round=0 spread=0.6% cache_bust=True,,,cur,,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,decode-warm,7522,mtp_acc,0.7534,,draft_per_out=0.721 acc_per_out=0.543,,,cur,,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,decode-warm,7521,decode_tps,65.55,,round=0 spread=1.7% src=server-timings,,,kvgrow,Strata 0.1.84,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,prefill-cold,7521,prefill_tps,1933.2,,round=0 spread=1.6% cache_bust=True,,,kvgrow,,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,decode-warm,7521,mtp_acc,0.7165,,draft_per_out=0.679 acc_per_out=0.486,,,kvgrow,,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,decode-warm,7522,decode_tps,69.15,,round=1 spread=0.4% src=server-timings,,,kvgrow,Strata 0.1.84,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,prefill-cold,7522,prefill_tps,2534.55,,round=1 spread=0.1% cache_bust=True,,,kvgrow,,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,decode-warm,7522,mtp_acc,0.7514,,draft_per_out=0.676 acc_per_out=0.508,,,kvgrow,,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,decode-warm,7521,decode_tps,66.75,,round=1 spread=0.4% src=server-timings,,,cur,Strata 0.1.84,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,prefill-cold,7521,prefill_tps,2570.7,,round=1 spread=0.2% cache_bust=True,,,cur,,,
+2026-12-22T03:37:11,qwen38-swift15,20261222-033711,,,ab,decode-warm,7521,mtp_acc,0.7562,,draft_per_out=0.749 acc_per_out=0.566,,,cur,,,

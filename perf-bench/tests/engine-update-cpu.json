@@ -1,0 +1,6 @@
+{
+ "description": "Engine update regression (CPU models): cold prefill and warm decode at a short prompt.",
+ "cases": {
+  "spec": {"type": "spec-decode", "prompt_tokens": 1024, "tokens": 128, "reps": 1, "cache": "warm", "chars_per_token": 4}
+ }
+}

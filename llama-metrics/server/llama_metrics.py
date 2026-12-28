@@ -1725,7 +1725,8 @@ def merge_perf():
         if info.get("state") == "ready" and js["last_activity"] > best_act:
             best_act, best_mid, best_entry = js["last_activity"], mid, entry
         # Live rates with no card they can be charged to: say so instead of guessing.
-        if gpu_idx is None and info.get("state") == "ready" and (gen > 0 or pp > 0):
+        # CPU-only lanes already have their own row and must not also look unattributed.
+        if gpu_idx is None and gpu_via != "cpu" and info.get("state") == "ready" and (gen > 0 or pp > 0):
             unattributed.append({"model": mid, "gen": gen, "pp": pp})
         # Only ready models publish per-GPU realtime: a starting/stopping model
         # would otherwise replay its last generation as a live speed during reload.
