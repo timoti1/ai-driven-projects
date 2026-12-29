@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20261229-104233",
+ "tag": "engine-after-polystrata",
+ "status": "completed",
+ "started_at": "2026-12-29T10:42:33+03:00",
+ "finished_at": "2026-12-29T10:44:01+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "qwen3.8-flash-IQ3_XXS",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "engine-after-polystrata",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 3,
+   "timeout": 1200,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 4009,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=2.3% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 2120.95,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-flash-IQ3_XXS",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T10:42:33+03:00",
+   "finished_at": "2026-12-29T10:44:01+03:00",
+   "tag": "engine-after-polystrata",
+   "run_id": "20261229-104233",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 4009,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=1.1%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 73.8,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-flash-IQ3_XXS",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T10:42:33+03:00",
+   "finished_at": "2026-12-29T10:44:01+03:00",
+   "tag": "engine-after-polystrata",
+   "run_id": "20261229-104233",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 4009,
+   "detail": "draft_tokens=806 draft_per_out=0.787 acc_per_out=0.631",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.8015,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-flash-IQ3_XXS",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T10:42:33+03:00",
+   "finished_at": "2026-12-29T10:44:01+03:00",
+   "tag": "engine-after-polystrata",
+   "run_id": "20261229-104233",
+   "gpu_after": {}
+  }
+ ]
+}

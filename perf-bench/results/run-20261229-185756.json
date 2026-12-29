@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20261229-185756",
+ "tag": "poly-qwen4-gigabyte",
+ "status": "completed",
+ "started_at": "2026-12-29T18:57:56+03:00",
+ "finished_at": "2026-12-29T18:58:19+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 5817,
+     "model": "qwen4-35b-a3b-ud-iq4_xs",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:5817"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "poly-qwen4-gigabyte",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 3,
+   "timeout": 1200,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 3991,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=1.6% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 2556.45,
+   "target": "http://192.168.1.104:5817",
+   "model": "qwen4-35b-a3b-ud-iq4_xs",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T18:57:56+03:00",
+   "finished_at": "2026-12-29T18:58:19+03:00",
+   "tag": "poly-qwen4-gigabyte",
+   "run_id": "20261229-185756",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3991,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=21.0%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 94.2,
+   "target": "http://192.168.1.104:5817",
+   "model": "qwen4-35b-a3b-ud-iq4_xs",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T18:57:56+03:00",
+   "finished_at": "2026-12-29T18:58:19+03:00",
+   "tag": "poly-qwen4-gigabyte",
+   "run_id": "20261229-185756",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3991,
+   "detail": "draft_tokens=688 draft_per_out=0.672 acc_per_out=0.498",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.7413,
+   "target": "http://192.168.1.104:5817",
+   "model": "qwen4-35b-a3b-ud-iq4_xs",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T18:57:56+03:00",
+   "finished_at": "2026-12-29T18:58:19+03:00",
+   "tag": "poly-qwen4-gigabyte",
+   "run_id": "20261229-185756",
+   "gpu_after": {}
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20261229-015727",
+ "tag": "engine-after-20261229",
+ "status": "completed",
+ "started_at": "2026-12-29T01:57:27+03:00",
+ "finished_at": "2026-12-29T01:58:01+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "avalon-qwen4-35b-a3b-avalon-iq4k",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "engine-after-20261229",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 3,
+   "timeout": 1200,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 3990,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=1.4% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 3149.95,
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen4-35b-a3b-avalon-iq4k",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T01:57:27+03:00",
+   "finished_at": "2026-12-29T01:58:01+03:00",
+   "tag": "engine-after-20261229",
+   "run_id": "20261229-015727",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3990,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=8.1%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 152.63,
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen4-35b-a3b-avalon-iq4k",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T01:57:27+03:00",
+   "finished_at": "2026-12-29T01:58:01+03:00",
+   "tag": "engine-after-20261229",
+   "run_id": "20261229-015727",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3990,
+   "detail": "draft_tokens=1081 draft_per_out=1.056 acc_per_out=0.605",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.5735,
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen4-35b-a3b-avalon-iq4k",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T01:57:27+03:00",
+   "finished_at": "2026-12-29T01:58:01+03:00",
+   "tag": "engine-after-20261229",
+   "run_id": "20261229-015727",
+   "gpu_after": {}
+  }
+ ]
+}

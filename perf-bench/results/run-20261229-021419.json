@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20261229-021419",
+ "tag": "engine-after-20261229-fix",
+ "status": "completed",
+ "started_at": "2026-12-29T02:14:19+03:00",
+ "finished_at": "2026-12-29T02:15:33+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "qwen3.8-flash-IQ3_XXS",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "engine-after-20261229-fix",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 3,
+   "timeout": 1200,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 4006,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=1.7% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 1711.6,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-flash-IQ3_XXS",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T02:14:19+03:00",
+   "finished_at": "2026-12-29T02:15:33+03:00",
+   "tag": "engine-after-20261229-fix",
+   "run_id": "20261229-021419",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 4006,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=4.1%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 69.1,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-flash-IQ3_XXS",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T02:14:19+03:00",
+   "finished_at": "2026-12-29T02:15:33+03:00",
+   "tag": "engine-after-20261229-fix",
+   "run_id": "20261229-021419",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 4006,
+   "detail": "draft_tokens=831 draft_per_out=0.812 acc_per_out=0.635",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.7822,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-flash-IQ3_XXS",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T02:14:19+03:00",
+   "finished_at": "2026-12-29T02:15:33+03:00",
+   "tag": "engine-after-20261229-fix",
+   "run_id": "20261229-021419",
+   "gpu_after": {}
+  }
+ ]
+}

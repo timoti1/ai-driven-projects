@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20261229-195957",
+ "tag": "poly-nemo-optbuild",
+ "status": "completed",
+ "started_at": "2026-12-29T19:59:57+03:00",
+ "finished_at": "2026-12-29T20:01:17+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 5816,
+     "model": "mistral-5-nano-mxfp4_moe",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:5816"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "poly-nemo-optbuild",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 3,
+   "timeout": 1200,
+   "gpu": "auto",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 3579,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=heuristic spread=19.6% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 440.8,
+   "target": "http://192.168.1.104:5816",
+   "model": "mistral-5-nano-mxfp4_moe",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T19:59:57+03:00",
+   "finished_at": "2026-12-29T20:01:17+03:00",
+   "tag": "poly-nemo-optbuild",
+   "run_id": "20261229-195957",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3579,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=heuristic spread=37.9%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 39.1,
+   "target": "http://192.168.1.104:5816",
+   "model": "mistral-5-nano-mxfp4_moe",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T19:59:57+03:00",
+   "finished_at": "2026-12-29T20:01:17+03:00",
+   "tag": "poly-nemo-optbuild",
+   "run_id": "20261229-195957",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3579,
+   "detail": "draft_tokens=87 draft_per_out=0.085 acc_per_out=0.025",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.2989,
+   "target": "http://192.168.1.104:5816",
+   "model": "mistral-5-nano-mxfp4_moe",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2026-12-29T19:59:57+03:00",
+   "finished_at": "2026-12-29T20:01:17+03:00",
+   "tag": "poly-nemo-optbuild",
+   "run_id": "20261229-195957",
+   "gpu_after": {}
+  }
+ ]
+}
