@@ -630,3 +630,10 @@ outro с номером + оригинальным названием YouTube + 
   значением — растущее акцентное подчёркивание.
 - Рендер: `render_condensed_v2_gemini_whole_enceladus_v7` (8:47) →
   `deliver/ep01-etl-condensed.mp4`; звук не менялся. Правило — RULES 0.2.
+
+## ep02–ep06 — motion/typography v7 (2026-12-19)
+
+Тот же референс-стиль (RULES 0.2), что в ep01 v7, прогнан на всех остальных
+condensed-выпусках: рендеры `episodes/*/render_condensed_v2_gemini_whole_enceladus_v7`
+(параллельно), `deliver/epNN-*-condensed.mp4` и `.md` обновлены. Звук/длительности
+не менялись (ep02 7:26, ep03 6:07, ep04 6:08, ep05 5:51, ep06 9:36).
