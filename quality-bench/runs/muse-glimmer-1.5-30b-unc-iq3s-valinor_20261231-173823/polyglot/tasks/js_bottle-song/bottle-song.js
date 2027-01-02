@@ -1,0 +1,2 @@
+
+export const recite=(initial,take=1)=>{ const words=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve']; const phrase=(n,cap)=>{ if(n===0) return 'no green bottles'; const w=cap?words[n]:words[n].toLowerCase(); return `${w} green bottle${n===1?'':'s'}`;}; const out=[]; for(let n=initial;n>initial-take;n--) out.push(`${phrase(n,true)} hanging on the wall,\n${phrase(n,true)} hanging on the wall,\nAnd if one green bottle should accidentally fall,\nThere'll be ${phrase(n-1)} hanging on the wall.`); return out.join('\n\n');};

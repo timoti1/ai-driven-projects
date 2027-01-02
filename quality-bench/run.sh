@@ -10,6 +10,7 @@ MODEL="${1:?Usage: ./run.sh MODEL [RUN_ID] [NOTE] [SEED]}"   # bare model id or 
 RUN_ID="${2:-}"                                       # resolved below (timestamp for new runs; most recent existing run for RESUME)
 NOTE="${3:-}"                                          # free text -> meta_<RUN_NAME>.json (Note column of compare/report)
 RETRIES="${BENCH_RETRIES:-2}"                           # extra attempts per bench when a model stops early
+TOOL_TIMEOUT="${BENCH_TOOL_TIMEOUT:-180}"              # default bash command timeout inside the container (seconds)
 SEED="${4-${BENCH_SEED:-1234}}"                       # generation seed -> samplingParams.seed (needs a server that honors seed); default 1234, pass "" to disable
 # NOTE on reproducibility: the seed pins the sampling RNG, and a seed-honoring engine then
 # reproduces the SAME output for the SAME seed (verified on dense models, e.g. Qwen3.8-27B:
@@ -21,6 +22,7 @@ SEED="${4-${BENCH_SEED:-1234}}"                       # generation seed -> sampl
 # the seed. See the seedtest notes in the commit message for the evidence.
 BENCH_TEMPERATURE="${BENCH_TEMPERATURE:-}"             # optional: override engine temp (e.g. 0 = greedy for max reproducibility); empty = engine default
 if [[ -n "$SEED" && ! "$SEED" =~ ^[0-9]+$ ]]; then echo "!! seed must be an integer, got: $SEED" >&2; exit 1; fi
+if [[ ! "$TOOL_TIMEOUT" =~ ^[0-9]+$ || "$TOOL_TIMEOUT" -lt 1 ]]; then echo "!! BENCH_TOOL_TIMEOUT must be a positive integer, got: $TOOL_TIMEOUT" >&2; exit 1; fi
 if [[ -n "$BENCH_TEMPERATURE" && ! "$BENCH_TEMPERATURE" =~ ^[0-2][0-9]*([.][0-9]+)?$ ]]; then echo "!! BENCH_TEMPERATURE must be a number 0..2, got: $BENCH_TEMPERATURE" >&2; exit 1; fi
 
 BENCH_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -278,7 +280,8 @@ print(f"=== run target: {model} | {mfile or '-'} | ctx {ctx or 'auto'} | seed {s
 PY
 fi
 
-PIHOME="$STAGE/pi"; mkdir -p "$PIHOME/agent"
+PIHOME="$STAGE/pi"; mkdir -p "$PIHOME/agent/extensions"
+cp "$BENCH_DIR/bin/bench_guard.js" "$PIHOME/agent/extensions/bench_guard.js"
 # pin generation RNG when a seed was given (pi passes samplingParams through to the OpenAI-compat request)
 SAMPLING=""
 CTX_JSON="${CTX:+, \"contextWindow\": $CTX}"
@@ -391,6 +394,50 @@ else:  # terminal / terminal_hard -> collected <sandbox>.txt files
 EOF
 }
 
+# finalize cumulative host-wall time across all attempts for one bench
+write_bench_time() {
+    local b="$1" elapsed_file="$RUNDIR/.elapsed_$b"
+    [ -f "$elapsed_file" ] || return 0
+    python3 - "$elapsed_file" "$RUNDIR/time_$b.txt" <<'PY_FINAL_TIME'
+import pathlib, sys
+src, dst = sys.argv[1], sys.argv[2]
+try:
+    total = float(pathlib.Path(src).read_text().strip())
+except Exception:
+    total = 0.0
+if total > 0:
+    pathlib.Path(dst).write_text(f"{total:.1f}\n")
+pathlib.Path(src).unlink(missing_ok=True)
+PY_FINAL_TIME
+}
+
+# Erase the llama-server slot before a new benchmark so it cannot reuse a partial
+# LCP prefix from the previous benchmark (avoids prompt-processing stalls on switches).
+reset_remote_slot() {
+    local b="$1"
+    [[ "$BENCH_SCHEME" == "http" && -z "$BENCH_PATH_PREFIX" ]] || return 0
+    command -v sshpass >/dev/null 2>&1 || return 0
+    local target="${BENCH_SSH_TARGET:-timoti@$BENCH_HOST}"
+    local pass="${BENCH_SSH_PASS:-enter1}"
+    local script='import json,sys,urllib.request
+mid,key=sys.argv[1],sys.argv[2]
+h={"Authorization":"Bearer "+key}
+try:
+    d=json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8080/running",headers=h),timeout=5))
+    for x in d.get("running",[]):
+        if x.get("name")==mid or x.get("model")==mid:
+            port=x.get("proxy","").rsplit(":",1)[-1].strip("/")
+            if not port: continue
+            req=urllib.request.Request("http://127.0.0.1:"+port+"/slots/0?action=erase",method="POST")
+            r=json.load(urllib.request.urlopen(req,timeout=10))
+            print("   slot reset "+mid+" :"+port+" erased="+str(r.get("n_erased",0)))
+            break
+except Exception as e:
+    print("   slot reset skipped: "+str(e))
+'
+    sshpass -p "$pass" ssh -T -o StrictHostKeyChecking=no -o ConnectTimeout=8 "$target"         "python3 - '$MID' '$KEY'" <<< "$script" 2>/dev/null || true
+}
+
 # $1=bench, $2=prompt -> one fresh container; _progress.py streams progress and kills on loop/idle.
 run_bench() {
     local b="$1" prompt="$2" cname="bench-$RUN_NAME-$b" tasks=""
@@ -400,6 +447,7 @@ run_bench() {
     local script="cd /bench && exec pi --no-session --mode json --provider '$PROV' --model '$MID' \"\$BENCH_PROMPT\""
     docker run --rm \
         -e "BENCH_PROMPT=$prompt" \
+        -e "BENCH_TOOL_TIMEOUT=$TOOL_TIMEOUT" \
         --name "$cname" \
         --add-host host.docker.internal:host-gateway \
         ${CONTAINER_HOST_ARGS[@]+"${CONTAINER_HOST_ARGS[@]}"} \
@@ -505,6 +553,7 @@ for b in "${ORDER[@]}"; do
 
     echo "" >&2
     echo "=== [$i/${#ORDER[@]}] bench=$b ($N questions) — fresh container, clean context ===" >&2
+    reset_remote_slot "$b"
     # keep the log of a previous attempt of this bench (retries must not truncate it)
     [ -f "$RUNDIR/pi_stream_$b.jsonl" ] && mv "$RUNDIR/pi_stream_$b.jsonl" "$RUNDIR/pi_stream_$b.attempt$(( $(ls "$RUNDIR"/pi_stream_$b.attempt*.jsonl 2>/dev/null | wc -l) + 1 )).jsonl"
     # A model that stops early or loops on one question must not lose the rest of the
@@ -515,11 +564,23 @@ for b in "${ORDER[@]}"; do
     n_before="$(done_count "$b")"
     while :; do
         attempt=$((attempt + 1))
+        attempt_start="$(date +%s.%N)"
         if run_bench "$b" "$prompt"; then :; else FAILED+=("$b"); fi
         [[ $b == terminal || $b == terminal_hard ]] && collect_terminal "$b"   # salvage even partial terminal work
+        attempt_end="$(date +%s.%N)"
+        python3 - "$RUNDIR/.elapsed_$b" "$attempt_start" "$attempt_end" <<'PY_TIMING'
+import pathlib, sys
+p, a, b = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
+try:
+    cur = float(pathlib.Path(p).read_text().strip())
+except Exception:
+    cur = 0.0
+pathlib.Path(p).write_text(f"{cur + max(0.0, b - a):.3f}")
+PY_TIMING
         got="$(done_count "$b")"
         if [[ "$got" -ge "$N" ]]; then
             rm -f "$RUNDIR/.loop_$b"
+            write_bench_time "$b"
             if [[ ${#FAILED[@]} -gt 0 ]]; then
                 tmp_failed=()
                 for f in "${FAILED[@]}"; do [[ "$f" != "$b" ]] && tmp_failed+=("$f"); done
@@ -552,6 +613,7 @@ for b in "${ORDER[@]}"; do
                     for f in "${FAILED[@]}"; do [[ "$f" != "$b" ]] && tmp_failed+=("$f"); done
                     FAILED=("${tmp_failed[@]}")
                 fi
+                write_bench_time "$b"
                 break
             fi
         fi

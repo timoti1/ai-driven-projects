@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-203922",
+ "tag": "hy4.1-flash-valinor-q4engram-bf16dfly-pleram",
+ "status": "completed",
+ "started_at": "2027-01-02T20:39:22+03:00",
+ "finished_at": "2027-01-02T20:42:14+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 5812,
+     "model": "hy4.1-flash-valinor",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:5812"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "hy4.1-flash-valinor-q4engram-bf16dfly-pleram",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 5241,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=17.7% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 279.29,
+   "target": "http://192.168.1.104:5812",
+   "model": "hy4.1-flash-valinor",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T20:39:22+03:00",
+   "finished_at": "2027-01-02T20:42:14+03:00",
+   "tag": "hy4.1-flash-valinor-q4engram-bf16dfly-pleram",
+   "run_id": "20270102-203922",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5241,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=2.5%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 19.69,
+   "target": "http://192.168.1.104:5812",
+   "model": "hy4.1-flash-valinor",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T20:39:22+03:00",
+   "finished_at": "2027-01-02T20:42:14+03:00",
+   "tag": "hy4.1-flash-valinor-q4engram-bf16dfly-pleram",
+   "run_id": "20270102-203922",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5241,
+   "detail": "draft_tokens=1638 draft_per_out=1.6 acc_per_out=0.688",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.4298,
+   "target": "http://192.168.1.104:5812",
+   "model": "hy4.1-flash-valinor",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T20:39:22+03:00",
+   "finished_at": "2027-01-02T20:42:14+03:00",
+   "tag": "hy4.1-flash-valinor-q4engram-bf16dfly-pleram",
+   "run_id": "20270102-203922",
+   "gpu_after": {}
+  }
+ ]
+}

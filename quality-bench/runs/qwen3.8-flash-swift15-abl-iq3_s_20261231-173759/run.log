@@ -1,0 +1,8 @@
+=== container endpoint: ryzen5800 -> 100.92.217.80 ===
+=== context window: CTX=150000 auto-detected from server for qwen3.8-flash-swift15-abl-iq3_s (override with BENCH_CTX) ===
+=== model file: Swift-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S (auto-resolved from llama-swap config) ===
+=== run target: qwen3.8-flash-swift15-abl-iq3_s | Swift-Qwen3.8-Flash-Next-GSQ-RCO-abliterated-IQ3_S | ctx 150000 | seed 1234 | ryzen5800:8080 ===
+=== generation seed: 1234 (reproducible sampling; engine must honor 'seed')
+=== model params: engine=strata ctx=150000 kv=int8 spec=mtp draft_tokens=4 mtp=True
+
+=== [1/16] bench=mmlu (100 questions) — fresh container, clean context ===

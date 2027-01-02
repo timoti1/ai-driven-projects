@@ -136,7 +136,9 @@ Most failed runs on this harness failed here, not on knowledge. These are hard r
 3. **Never loop on one question.** Keep reasoning bounded; if a question traps you, record
    your best answer and move on. Repeating the same calculation or command forever only
    burns time — the harness aborts a looping turn and records that question as timed out
-   (wrong), then continues with the rest.
+   (wrong), then continues with the rest. Bash commands have a default 180-second timeout:
+   keep scripts bounded (small loops, explicit `timeout`), and if one times out, adapt
+   instead of repeating it.
 4. **Missing modules:** use plain Python (`int`, `fractions.Fraction`, `decimal.Decimal`,
    `itertools`, `sympy` if present). Do not spend turns trying to install packages, and do not
    stop because a module is absent.

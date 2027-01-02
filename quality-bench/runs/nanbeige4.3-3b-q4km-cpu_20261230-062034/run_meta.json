@@ -1,0 +1,9 @@
+{
+ "model": "nanbeige4.3-3b-q4km-cpu",
+ "model_file": "Nanbeige4.3-3B-Q4_K_M",
+ "context_size": "200000",
+ "seed": "1234",
+ "endpoint": "ryzen5800:8080",
+ "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,mmlu_pro,supergpqa,gpqa,aime,humaneval,terminal,terminal_hard,classeval,polyglot",
+ "created": "2026-12-30T06:20:35"
+}

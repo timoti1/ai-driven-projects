@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-210223",
+ "tag": "hy4.1-flash-valinor-prod",
+ "status": "completed",
+ "started_at": "2027-01-02T21:02:23+03:00",
+ "finished_at": "2027-01-02T21:04:42+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "hy4.1-flash-valinor",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "hy4.1-flash-valinor-prod",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 3634,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=heuristic spread=2.1% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 343.69,
+   "target": "http://192.168.1.104:8080",
+   "model": "hy4.1-flash-valinor",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T21:02:23+03:00",
+   "finished_at": "2027-01-02T21:04:42+03:00",
+   "tag": "hy4.1-flash-valinor-prod",
+   "run_id": "20270102-210223",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3634,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=heuristic spread=8.5%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 16.3,
+   "target": "http://192.168.1.104:8080",
+   "model": "hy4.1-flash-valinor",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T21:02:23+03:00",
+   "finished_at": "2027-01-02T21:04:42+03:00",
+   "tag": "hy4.1-flash-valinor-prod",
+   "run_id": "20270102-210223",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3634,
+   "detail": "draft_tokens=2028 draft_per_out=1.98 acc_per_out=0.584",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.2949,
+   "target": "http://192.168.1.104:8080",
+   "model": "hy4.1-flash-valinor",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T21:02:23+03:00",
+   "finished_at": "2027-01-02T21:04:42+03:00",
+   "tag": "hy4.1-flash-valinor-prod",
+   "run_id": "20270102-210223",
+   "gpu_after": {}
+  }
+ ]
+}

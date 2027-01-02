@@ -1,0 +1,2 @@
+
+export class Board{ constructor(rows){ this.rows=rows.map(r=>r.replace(/ /g,'')); } winner(){ const check=p=>{ for(let r=0;r<this.rows.length;r++) for(let c=0;c<this.rows[r].length;c++){ if(this.rows[r][c]!==p) continue; if(this.rows[r].slice(c,c+4).every(x=>x===p)) return true; if([0,1,2,3].every(i=>this.rows[r+i]?.[c]===p)) return true; if([0,1,2,3].every(i=>this.rows[r+i]?.[c+i]===p)) return true; if([0,1,2,3].every(i=>this.rows[r+i]?.[c-i]===p)) return true; } return false; }; if(check('B')) return 'B'; if(check('W')) return 'W'; return ''; } }

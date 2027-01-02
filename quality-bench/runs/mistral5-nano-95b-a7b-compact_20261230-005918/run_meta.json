@@ -1,0 +1,9 @@
+{
+ "model": "mistral5-nano-95b-a7b-compact",
+ "model_file": "NemoChonk-Nano-95B-A7B-Compact",
+ "context_size": "131072",
+ "seed": "1234",
+ "endpoint": "ryzen5800:8080",
+ "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,mmlu_pro,supergpqa,gpqa,aime,humaneval,terminal,terminal_hard,classeval,polyglot",
+ "created": "2026-12-30T00:59:20"
+}

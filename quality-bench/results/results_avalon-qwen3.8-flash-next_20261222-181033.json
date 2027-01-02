@@ -1,0 +1,151 @@
+{
+ "model": "avalon-qwen3.8-flash-next_20261222-181033",
+ "per_benchmark": {
+  "MMLU": {
+   "correct": 78,
+   "total": 100,
+   "answered": 100,
+   "acc": 78.0,
+   "complete": true,
+   "time_s": 2319.0
+  },
+  "GSM8K": {
+   "correct": 87,
+   "total": 100,
+   "answered": 100,
+   "acc": 87.0,
+   "complete": true,
+   "time_s": 317.5
+  },
+  "HellaSwag": {
+   "correct": 91,
+   "total": 100,
+   "answered": 100,
+   "acc": 91.0,
+   "complete": true,
+   "time_s": 265.8
+  },
+  "ARC-Chall": {
+   "correct": 92,
+   "total": 100,
+   "answered": 100,
+   "acc": 92.0,
+   "complete": true,
+   "time_s": 152.5
+  },
+  "MATH": {
+   "correct": 75,
+   "total": 100,
+   "answered": 100,
+   "acc": 75.0,
+   "complete": true,
+   "timeouts": [
+    {
+     "id": "2174",
+     "reason": "NO STREAM for 8m",
+     "at": 1797956791.2
+    }
+   ],
+   "time_s": 2311.7
+  },
+  "WinoGrande": {
+   "correct": 85,
+   "total": 100,
+   "answered": 100,
+   "acc": 85.0,
+   "complete": true,
+   "time_s": 376.4
+  },
+  "BBH": {
+   "correct": 100,
+   "total": 100,
+   "answered": 100,
+   "acc": 100.0,
+   "complete": true,
+   "time_s": 690.7
+  },
+  "MMLU-Pro": {
+   "correct": 82,
+   "total": 100,
+   "answered": 100,
+   "acc": 82.0,
+   "complete": true,
+   "time_s": 749.1
+  },
+  "SuperGPQA": {
+   "correct": 48,
+   "total": 100,
+   "answered": 99,
+   "acc": 48.48,
+   "complete": false,
+   "unanswered": 1,
+   "time_s": 2033.4
+  },
+  "GPQA": {
+   "correct": 69,
+   "total": 100,
+   "answered": 100,
+   "acc": 69.0,
+   "complete": true,
+   "time_s": 1341.5
+  },
+  "AIME": {
+   "correct": 86,
+   "total": 100,
+   "answered": 100,
+   "acc": 86.0,
+   "complete": true,
+   "time_s": 7207.8
+  },
+  "HumanEval": {
+   "correct": 26,
+   "total": 30,
+   "answered": 30,
+   "acc": 86.67,
+   "complete": true,
+   "time_s": 285.4
+  },
+  "Terminal": {
+   "correct": 50,
+   "total": 50,
+   "answered": 50,
+   "acc": 100.0,
+   "complete": true,
+   "time_s": 286.5
+  },
+  "TermHard": {
+   "correct": 50,
+   "total": 50,
+   "answered": 50,
+   "acc": 100.0,
+   "complete": true,
+   "time_s": 282.9
+  },
+  "ClassEval": {
+   "correct": 19,
+   "total": 86,
+   "answered": 86,
+   "acc": 22.09,
+   "complete": true,
+   "time_s": 4611.0
+  },
+  "Polyglot": {
+   "correct": 47,
+   "total": 104,
+   "answered": 104,
+   "acc": 45.19,
+   "complete": true,
+   "time_s": 6949.7
+  }
+ },
+ "overall": {
+  "correct": 1085,
+  "total": 1420,
+  "answered": 1419,
+  "acc": 76.46,
+  "complete": false,
+  "unanswered": 1,
+  "time_s": 30180.9,
+  "timeouts": 1
+ }
+}

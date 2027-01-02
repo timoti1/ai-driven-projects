@@ -1,0 +1,9 @@
+{
+ "model": "qwen3.8-flash-next-abl-iq3xxs-valinor",
+ "model_file": "",
+ "context_size": "150000",
+ "seed": "1234",
+ "endpoint": "ryzen5800:8080",
+ "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,mmlu_pro,supergpqa,gpqa,aime,humaneval,terminal,terminal_hard,classeval,polyglot",
+ "created": "2027-01-02T11:19:26"
+}

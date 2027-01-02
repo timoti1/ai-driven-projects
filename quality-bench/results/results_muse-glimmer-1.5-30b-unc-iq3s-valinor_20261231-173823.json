@@ -1,0 +1,156 @@
+{
+ "model": "muse-glimmer-1.5-30b-unc-iq3s-valinor_20261231-173823",
+ "per_benchmark": {
+  "MMLU": {
+   "correct": 64,
+   "total": 100,
+   "answered": 100,
+   "acc": 64.0,
+   "complete": true,
+   "time_s": 127.2
+  },
+  "GSM8K": {
+   "correct": 82,
+   "total": 100,
+   "answered": 100,
+   "acc": 82.0,
+   "complete": true,
+   "time_s": 54.6
+  },
+  "HellaSwag": {
+   "correct": 83,
+   "total": 100,
+   "answered": 100,
+   "acc": 83.0,
+   "complete": true,
+   "time_s": 46.8
+  },
+  "ARC-Chall": {
+   "correct": 93,
+   "total": 100,
+   "answered": 100,
+   "acc": 93.0,
+   "complete": true,
+   "time_s": 33.6
+  },
+  "MATH": {
+   "correct": 79,
+   "total": 100,
+   "answered": 100,
+   "acc": 79.0,
+   "complete": true,
+   "time_s": 649.1
+  },
+  "WinoGrande": {
+   "correct": 75,
+   "total": 100,
+   "answered": 100,
+   "acc": 75.0,
+   "complete": true,
+   "time_s": 35.2
+  },
+  "BBH": {
+   "correct": 95,
+   "total": 100,
+   "answered": 100,
+   "acc": 95.0,
+   "complete": true,
+   "time_s": 62.7
+  },
+  "MMLU-Pro": {
+   "correct": 80,
+   "total": 100,
+   "answered": 100,
+   "acc": 80.0,
+   "complete": true,
+   "time_s": 65.9
+  },
+  "SuperGPQA": {
+   "correct": 30,
+   "total": 100,
+   "answered": 100,
+   "acc": 30.0,
+   "complete": true,
+   "time_s": 209.7
+  },
+  "GPQA": {
+   "correct": 69,
+   "total": 100,
+   "answered": 100,
+   "acc": 69.0,
+   "complete": true,
+   "time_s": 252.5
+  },
+  "AIME": {
+   "correct": 81,
+   "total": 100,
+   "answered": 100,
+   "acc": 81.0,
+   "complete": true,
+   "timeouts": [
+    {
+     "id": "aime_2024_0",
+     "reason": "NO STREAM for 8m",
+     "at": 1798730735.4
+    }
+   ],
+   "time_s": 1586.0
+  },
+  "HumanEval": {
+   "correct": 26,
+   "total": 30,
+   "answered": 30,
+   "acc": 86.67,
+   "complete": true,
+   "time_s": 46.1
+  },
+  "Terminal": {
+   "correct": 50,
+   "total": 50,
+   "answered": 50,
+   "acc": 100.0,
+   "complete": true,
+   "time_s": 58.4
+  },
+  "TermHard": {
+   "correct": 50,
+   "total": 50,
+   "answered": 50,
+   "acc": 100.0,
+   "complete": true,
+   "time_s": 115.2
+  },
+  "ClassEval": {
+   "correct": 17,
+   "total": 86,
+   "answered": 86,
+   "acc": 19.77,
+   "complete": true,
+   "time_s": 222.5
+  },
+  "Polyglot": {
+   "correct": 3,
+   "total": 104,
+   "answered": 104,
+   "acc": 2.88,
+   "complete": true,
+   "timeouts": [
+    {
+     "id": "py_sgf-parsing",
+     "reason": "NO STREAM for 8m",
+     "at": 1798732221.5
+    }
+   ],
+   "time_s": 975.3
+  }
+ },
+ "overall": {
+  "correct": 977,
+  "total": 1420,
+  "answered": 1420,
+  "acc": 68.8,
+  "complete": true,
+  "time_s": 4540.8,
+  "timeouts": 2
+ }
+}

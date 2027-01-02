@@ -618,14 +618,22 @@ def run_entry(run_name):
     if results:
         progress = _merge_scored_answers(progress, results)
     times = run_times(run_name)
-    created = os.path.getmtime(run_dir) if os.path.isdir(run_dir) else None
+    manifest = read_manifest(run_name)
+    created = None
+    raw_created = manifest.get("created") or meta.get("created")
+    if raw_created:
+        try:
+            created = dt.datetime.fromisoformat(str(raw_created)).timestamp()
+        except (TypeError, ValueError):
+            created = None
+    if created is None:
+        created = os.path.getmtime(run_dir) if os.path.isdir(run_dir) else None
     if created is None:
         for path in (os.path.join(META, f"meta_{run_name}.json"),
                      os.path.join(RESULTS, f"results_{run_name}.json")):
             if os.path.exists(path):
                 created = os.path.getmtime(path)
                 break
-    manifest = read_manifest(run_name)
     overall = results.get("overall") or {}
     return {
         "run_name": run_name,

@@ -9,10 +9,13 @@ The page is a single self-contained HTML file served by `llama_metrics.py` at
 external network requests; it polls the server's JSON endpoints once per
 second. Two tabs share the header, theme picker and status pill:
 
-- **Live**: live hero summary, a 30-second CPU/RAM system strip, per-device KPI
-  cards, device cards for every GPU and CPU-only lane (each with its own
-  prefill/decode chart, histograms and hardware stats), and the recent request
-  table with GPU/model filters, column resizing and pagination.
+- **Live**: live hero summary, a 30-second CPU/RAM system strip, per-device
+  model configuration cards (context, draft tokens, reasoning, KV cache, spec,
+  batch, sampling and engine flags from llama-swap, one card per loaded GPU or
+  CPU lane), per-device KPI cards, device cards
+  for every GPU and CPU-only lane (each with its own prefill/decode chart,
+  histograms and hardware stats), and the recent request table with GPU/model
+  filters, column resizing and pagination.
 - **Statistics**: time-range picker plus KPIs, token split, per-period token /
   request bars, per-model-and-GPU breakdown, per-request performance
   percentiles, speed-over-time lines and requests-by-hour chart. Statistics are
@@ -39,6 +42,7 @@ the request log:
 |----------|---------|
 | `GET /perf` | live generation / prompt tok/s, MTP %, active model, realtime state |
 | `GET /stats` | per-GPU session histograms and n / mean / p95 aggregates |
+| `GET /model-config` | effective llama-swap launch config for running models (context, KV, draft tokens/model, reasoning, batch, sampling, engine flags) |
 | `GET /gpu` | GPU util, temperatures, VRAM, power, fan |
 | `GET /sys` | CPU load / temperature / power, RAM usage |
 | `GET /requests` | recent completed requests (up to 500; model, request id, PP/TG tokens and tok/s, VRAM hit, MTP, finish) |

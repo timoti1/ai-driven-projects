@@ -7,6 +7,7 @@ import json
 import os
 import re
 import socket
+import shlex
 import signal
 import subprocess
 import threading
@@ -54,7 +55,9 @@ STREAM_READ_TIMEOUT_S  = float(_CONFIG.get("stream_read_timeout_s", 30.0))    # 
 STREAM_FORCE_RECONNECT_S = float(_CONFIG.get("stream_force_reconnect_s", 120.0))  # hard reconnect cycle; replays are deduped
 
 FRESH_RT_MS       = 5_000   # live gen/pp rate validity window (no stale plateau)
+PP_FINAL_PULSE_MS = 2_000   # keep a completed prefill visible briefly alongside its decode
 FRESH_PROGRESS_MS = 5_000   # prefill progress/ETA validity window
+SLOT_STALL_MS     = 8_000   # active slot with no prompt/decode progress this long is stalled
 FRESH_FINAL_MS    = 60_000  # per-request finals hold window
 FRESH_MTP_MS      = 120_000 # draft-acceptance hold window
 
@@ -816,6 +819,10 @@ def new_model_state():
         "pp_seq": 0, "pp_samples": deque(maxlen=500),
         "last_activity": 0, "strata_pp_prev": None, "model_id": None,
         "llama_task": None, "llama_tasks": {}, "llama_active": set(),
+        "slot_active": False, "slot_phase": "", "slot_task": None,
+        "slot_prompt_total": 0, "slot_prompt_done": 0, "slot_decoded": 0,
+        "slot_progress": 0.0, "slot_at": 0, "slot_stalled": False,
+        "slot_last_change_at": 0, "_slot_prev": None,
     }
 
 
@@ -1354,6 +1361,231 @@ def poll_running():
             _respawn_follower(mid, info["port"], e)
 
 
+# ====================== MODEL CONFIG (effective llama-swap launch flags) ======================
+_MODEL_PARAM_CACHE = {}
+_MODEL_ALIASES = {
+    "ctx": ["--ctx-size", "-c", "--max-context"],
+    "kv_k": ["-ctk", "--cache-type-k"],
+    "kv_v": ["-ctv", "--cache-type-v"],
+    "draft_kv_k": ["-ctkd", "--spec-draft-cache-type-k"],
+    "draft_kv_v": ["-ctvd", "--spec-draft-cache-type-v"],
+    "kv": ["--kv"],
+    "kv_resident": ["--kv-resident"],
+    "spec": ["--spec-type"],
+    "draft_tokens": ["--spec-draft-n-max", "--draft-max"],
+    "draft_model": ["--spec-draft-model", "-md", "--model-draft"],
+    "draft_ngl": ["--spec-draft-ngl"],
+    "mtp_path": ["--mtp"],
+    "reasoning_effort": ["--reasoning-effort", "--reasoning", "-rea"],
+    "reasoning_budget": ["--reasoning-budget"],
+    "temp": ["--temp", "--temperature"],
+    "top_k": ["--top-k", "--top_k"],
+    "top_p": ["--top-p", "--top_p"],
+    "min_p": ["--min-p", "--min_p"],
+    "repeat_penalty": ["--repeat-penalty"],
+    "batch": ["-b", "--batch-size"],
+    "ubatch": ["-ub", "--ubatch-size"],
+    "flash_attn": ["-fa", "--flash-attn"],
+    "parallel": ["--parallel", "-np"],
+    "ngl": ["-ngl", "--n-gpu-layers", "--gpu-layers"],
+    "threads": ["--threads", "-t"],
+    "device": ["--device", "-dev"],
+    "cache_ram": ["--cache-ram"],
+    "cache_reuse": ["--cache-reuse"],
+    "valinor_auto": ["--valinor-auto"],
+    "engine": ["--engine"],
+    "config_path": ["--config"],
+    "model_file": ["--model", "-m"],
+    "mmproj": ["--mmproj"],
+    "host": ["--host"],
+    "port": ["--port"],
+    "expert_cache": ["--expert-cache"],
+    "moe_overlap": ["--moe-cache-cpu-overlap"],
+}
+_MODEL_BOOL_FLAGS = {
+    "--jinja": ("jinja", True),
+    "--metrics": ("metrics", True),
+    "--no-reasoning-preserve": ("reasoning_preserve", False),
+    "--reasoning-preserve": ("reasoning_preserve", True),
+    "--kv-unified": ("kv_unified", True),
+    "--no-mmap": ("mmap", False),
+    "--mlock": ("mlock", True),
+    "--no-mmproj": ("mmproj_disabled", True),
+}
+
+
+def _numish(value):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        pass
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return value
+
+
+def _model_stem(path):
+    base = os.path.basename(str(path or ""))
+    base = re.sub(r"\.(gguf|strata|safetensors|json)$", "", base, flags=re.I)
+    return re.sub(r"-\d{5}-of-\d{5}$", "", base)
+
+
+def _parse_model_flags(cmd):
+    try:
+        argv = shlex.split(cmd or "")
+    except ValueError:
+        argv = (cmd or "").split()
+    lookup = {name.lower(): canon for canon, names in _MODEL_ALIASES.items() for name in names}
+    bools = {k.lower(): v for k, v in _MODEL_BOOL_FLAGS.items()}
+    raw = {}
+    i = 0
+    while i < len(argv):
+        tok = argv[i]
+        name, eq, inline = tok.partition("=")
+        lname = name.lower()
+        if lname in bools:
+            key, val = bools[lname]
+            raw[key] = val
+            i += 1
+            continue
+        if lname in lookup and eq:
+            raw[lookup[lname]] = inline
+            i += 1
+            continue
+        if lname in lookup and i + 1 < len(argv):
+            raw[lookup[lname]] = argv[i + 1]
+            i += 2
+            continue
+        i += 1
+    return argv, raw
+
+
+def model_params_for(info):
+    cmd = info.get("cmd") or ""
+    desc = info.get("description") or ""
+    cache_key = (cmd, desc)
+    cached = _MODEL_PARAM_CACHE.get(cache_key)
+    if cached is not None:
+        return dict(cached)
+    argv, raw = _parse_model_flags(cmd)
+    config_path = raw.get("config_path")
+    if config_path:
+        try:
+            with open(os.path.expanduser(str(config_path)), encoding="utf-8") as f:
+                spec = json.load(f)
+            if isinstance(spec, dict) and isinstance(spec.get("args"), list):
+                extra = [str(x) for x in spec["args"]]
+                _, extra_raw = _parse_model_flags(" ".join(shlex.quote(x) for x in extra))
+                for k, v in extra_raw.items():
+                    raw.setdefault(k, v)
+                if spec.get("exe"):
+                    raw.setdefault("engine", os.path.basename(str(spec["exe"])))
+        except Exception:
+            pass
+    engine = str(raw.get("engine") or (os.path.basename(argv[0]) if argv else ""))
+    runtime = engine
+    m = re.search(r"\b(Valinor|Strata|llama\.cpp|vLLM|SGLang)\s+(v[\w.-]+)", desc, re.I)
+    if m:
+        runtime = f"{m.group(1)} {m.group(2)}"
+    out = {"key": "", "engine": engine, "runtime": runtime}
+    for field in ("ctx", "draft_tokens", "reasoning_budget", "temp", "top_k", "top_p",
+                  "min_p", "repeat_penalty", "batch", "ubatch", "parallel", "ngl",
+                  "threads", "draft_ngl", "kv_resident", "cache_ram", "cache_reuse"):
+        if field in raw:
+            out[field] = _numish(raw[field])
+    if "ctx" not in out:
+        m = re.search(r"\bctx\s*([0-9]{3,})", desc, re.I)
+        if m:
+            out["ctx"] = int(m.group(1))
+    kv = [raw.get("kv_k"), raw.get("kv_v")]
+    if any(kv):
+        out["kv"] = "/".join(str(x or "f16") for x in kv)
+    elif raw.get("kv"):
+        out["kv"] = str(raw["kv"])
+    else:
+        m = re.search(r"\b(q\d+_\w+)\s*K\s*/\s*(q\d+_\w+)\s*V", desc, re.I)
+        if m:
+            out["kv"] = f"{m.group(1)}/{m.group(2)}"
+    dkv = [raw.get("draft_kv_k"), raw.get("draft_kv_v")]
+    if any(dkv):
+        out["draft_kv"] = "/".join(str(x or "f16") for x in dkv)
+    spec = raw.get("spec")
+    mtp = bool(raw.get("mtp_path")) or str(spec or "").lower() == "draft-mtp"
+    if spec:
+        out["spec"] = str(spec)
+    elif mtp:
+        out["spec"] = "mtp"
+    if "draft_tokens" not in out:
+        m = re.search(r"\bn-max\s*(\d+)", desc, re.I)
+        if m:
+            out["draft_tokens"] = int(m.group(1))
+    if "draft_tokens" in out and re.search(r"n-max\s*\d+\s+adaptive|adaptive[^.]*n-max", desc, re.I):
+        out["draft_tokens_adaptive"] = True
+    if raw.get("draft_model"):
+        out["draft_model"] = _model_stem(raw["draft_model"])
+    if raw.get("model_file"):
+        out["model_file"] = _model_stem(raw["model_file"])
+    if raw.get("mmproj"):
+        out["mmproj"] = _model_stem(raw["mmproj"])
+    desc_l = desc.lower()
+    audio_only = bool(re.search(r"\b(audio|tts|voice|speech)\b", desc_l)) and not re.search(r"\b(vision|image)\b", desc_l)
+    if raw.get("mmproj_disabled") or re.search(r"\b(text[- ]only|no vision|without vision|vision[- ]disabled)\b", desc_l):
+        vision_enabled = False
+    elif re.search(r"\b(vision|multimodal|image[- ]input)\b", desc_l):
+        vision_enabled = True
+    elif raw.get("mmproj") and not audio_only:
+        vision_enabled = True
+    else:
+        vision_enabled = False
+    out["vision_enabled"] = vision_enabled
+    if raw.get("reasoning_effort") is not None:
+        out["reasoning_effort"] = str(raw["reasoning_effort"])
+    if "reasoning_effort" not in out:
+        m = re.search(r"reasoning[- ]effort\s+([a-z]+)", desc, re.I)
+        if m:
+            out["reasoning_effort"] = m.group(1).lower()
+    if "reasoning_budget" not in out:
+        m = re.search(r"reasoning[- ]budget\s*(\d+)", desc, re.I)
+        if m:
+            out["reasoning_budget"] = int(m.group(1))
+    if "reasoning_preserve" in raw:
+        out["reasoning_preserve"] = bool(raw["reasoning_preserve"])
+    for field in ("flash_attn", "device", "expert_cache", "moe_overlap", "valinor_auto"):
+        if raw.get(field) not in (None, ""):
+            out[field] = raw[field]
+    for field in ("jinja", "metrics", "kv_unified", "mmap", "mlock"):
+        if field in raw:
+            out[field] = bool(raw[field])
+    out = {k: v for k, v in out.items() if v not in (None, "")}
+    _MODEL_PARAM_CACHE[cache_key] = dict(out)
+    return out
+
+
+def build_model_configs():
+    with _lock:
+        running = dict(_running)
+        gpus = list(gpu.get("gpus", []))
+        current = perf.get("model")
+    models = {}
+    for mid, info in running.items():
+        params = model_params_for(info)
+        params["key"] = mid
+        params["state"] = info.get("state")
+        params["port"] = info.get("port")
+        params["description"] = info.get("description") or ""
+        port = info.get("port")
+        if port:
+            props = _fetch_json(f"http://{SWAP_HOST}:{port}/props", timeout=1.0)
+            modalities = props.get("modalities") if isinstance(props, dict) else None
+            if isinstance(modalities, dict) and "vision" in modalities:
+                params["vision_enabled"] = bool(modalities.get("vision"))
+        idx, _ = _model_gpu_info(info.get("port"), info.get("description"))
+        params["gpu"] = gpus[idx].get("alias") if idx is not None and idx < len(gpus) else None
+        models[mid] = {k: v for k, v in params.items() if v not in (None, "")}
+    return {"updated_at": now_ms(), "current": current, "models": models}
+
+
 # ====================== PORT -> GPU REGISTRY (process-derived) ======================
 def _is_backend(cmd, exe):
     if "llama-swap" in cmd:
@@ -1608,11 +1840,84 @@ RE_PROM = re.compile(r"^llamacpp:([a-z_]+)\s+([-\d.eE+]+)$", re.M)
 _backend_prev = {}  # model_id -> {"at": ms, "port": port, "<counter>": value}
 
 
-def poll_backend_metrics():
-    """Live tok/s from each engine's prometheus counters (/metrics).
+def _poll_slots(mid, port, js, now):
+    """Read /slots so live phase/progress survives sparse engine logs.
 
-    Upstream llama.cpp logs its timing only when a request ends, so log-derived
-    rates stay silent through a long generation; these counters move every step."""
+    A long prompt or hung kernel may emit no log line for minutes; the slot state still
+    tells us whether it is processing a prompt or decoding, and how far it got."""
+    data = _fetch_json(f"http://{SWAP_HOST}:{port}/slots", timeout=1.0)
+    active = None
+    if isinstance(data, list):
+        for slot in data:
+            if isinstance(slot, dict) and slot.get("is_processing"):
+                active = slot
+                break
+    if active is None:
+        if js.get("slot_active"):
+            js["slot_active"] = False
+            js["slot_phase"] = ""
+            js["slot_stalled"] = False
+            js["slot_progress"] = 0.0
+            js["slot_prompt_total"] = 0
+            js["slot_prompt_done"] = 0
+            js["slot_decoded"] = 0
+            js["slot_task"] = None
+            js["_slot_prev"] = None
+        return
+    task = active.get("id_task")
+    total = int(active.get("n_prompt_tokens") or 0)
+    done = int(active.get("n_prompt_tokens_processed") or 0)
+    next_tok = active.get("next_token") or []
+    decoded = 0
+    if isinstance(next_tok, list) and next_tok and isinstance(next_tok[0], dict):
+        decoded = int(next_tok[0].get("n_decoded") or 0)
+    phase = "decode" if decoded > 0 else "prompt"
+    prev = js.get("_slot_prev")
+    if not isinstance(prev, dict) or prev.get("task") != task or prev.get("phase") != phase:
+        prev = None
+        js["slot_last_change_at"] = now
+    progress = min(1.0, max(0.0, done / total)) if phase == "prompt" and total > 0 else 0.0
+    js["slot_active"] = True
+    js["slot_phase"] = phase
+    js["slot_task"] = task
+    js["slot_prompt_total"] = total
+    js["slot_prompt_done"] = done
+    js["slot_decoded"] = decoded
+    js["slot_at"] = now
+    js["slot_progress"] = progress
+    if phase == "prompt":
+        js["pp_progress"] = progress
+        js["pp_progress_at"] = now
+    else:
+        js["pp_progress"] = 0.0
+        js["pp_progress_at"] = 0
+    if prev is not None:
+        dt_ms = now - int(prev.get("at") or now)
+        if 200 <= dt_ms <= 10_000:
+            dt = dt_ms / 1000.0
+            if phase == "prompt":
+                delta = done - int(prev.get("done") or 0)
+                if delta > 0:
+                    js["pp"] = min(PP_MAX, delta / dt)
+                    js["pp_at"] = now
+                    js["last_activity"] = now
+            else:
+                delta = decoded - int(prev.get("decoded") or 0)
+                if delta > 0:
+                    js["gen"] = min(TG_MAX, delta / dt)
+                    js["gen_at"] = now
+                    js["last_activity"] = now
+    if prev is None or done != int(prev.get("done") or 0) or decoded != int(prev.get("decoded") or 0):
+        js["slot_last_change_at"] = now
+    js["slot_stalled"] = (now - int(js.get("slot_last_change_at") or now)) > SLOT_STALL_MS
+    js["_slot_prev"] = {"task": task, "phase": phase, "done": done, "decoded": decoded, "at": now}
+
+
+def poll_backend_metrics():
+    """Live tok/s from per-engine counters and /slots.
+
+    Valinor/llama.cpp logs timing sparsely; /slots supplies active phase, prompt progress
+    and decoded-token deltas when log lines stop arriving."""
     now = now_ms()
     with _lock:
         ports = {mid: info["port"] for mid, info in _running.items()
@@ -1623,34 +1928,33 @@ def poll_backend_metrics():
         if js is None:
             continue
         text = _fetch_text(f"http://{SWAP_HOST}:{port}/metrics")
-        if not text or "llamacpp:" not in text:
-            continue
-        cur = {k: float(v) for k, v in RE_PROM.findall(text)}
-        prev = _backend_prev.get(mid)
-        _backend_prev[mid] = dict(cur, at=now, port=port)
-        if prev is None or prev.get("port") != port:
-            continue  # engine reloaded: the first sample is only a baseline
-        if not 0.2 <= (now - prev["at"]) / 1000.0 <= 10.0:
-            continue
-        # Engine-side elapsed seconds: the rate ignores poll jitter.
-        dgen = cur.get("tokens_predicted_total", 0) - prev.get("tokens_predicted_total", 0)
-        dgen_s = cur.get("tokens_predicted_seconds_total", 0) - prev.get("tokens_predicted_seconds_total", 0)
-        dpp = cur.get("prompt_tokens_total", 0) - prev.get("prompt_tokens_total", 0)
-        dpp_s = cur.get("prompt_seconds_total", 0) - prev.get("prompt_seconds_total", 0)
-        if dgen > 0 and dgen_s > 0:
-            js["gen"] = min(TG_MAX, dgen / dgen_s)
-            js["gen_at"] = now
-            js["last_activity"] = now
-        if dpp > 0 and dpp_s > 0:
-            js["pp"] = min(PP_MAX, dpp / dpp_s)
-            js["pp_at"] = now
-            js["last_activity"] = now
-        dacc = cur.get("spec_decode_num_accepted_tokens_total", 0) - prev.get("spec_decode_num_accepted_tokens_total", 0)
-        ddraft = cur.get("spec_decode_num_draft_tokens_total", 0) - prev.get("spec_decode_num_draft_tokens_total", 0)
-        if ddraft > 0 and dacc > 0:
-            js["mtp"] = min(100.0, dacc / ddraft * 100.0)
-            js["mtp_valid"] = True
-            js["mtp_at"] = now
+        if text and "llamacpp:" in text:
+            cur = {k: float(v) for k, v in RE_PROM.findall(text)}
+            prev = _backend_prev.get(mid)
+            _backend_prev[mid] = dict(cur, at=now, port=port)
+            if prev is not None and prev.get("port") == port \
+                    and 0.2 <= (now - prev["at"]) / 1000.0 <= 10.0:
+                dgen = cur.get("tokens_predicted_total", 0) - prev.get("tokens_predicted_total", 0)
+                dgen_s = cur.get("tokens_predicted_seconds_total", 0) - prev.get("tokens_predicted_seconds_total", 0)
+                dpp = cur.get("prompt_tokens_total", 0) - prev.get("prompt_tokens_total", 0)
+                dpp_s = cur.get("prompt_seconds_total", 0) - prev.get("prompt_seconds_total", 0)
+                if dgen > 0 and dgen_s > 0:
+                    js["gen"] = min(TG_MAX, dgen / dgen_s)
+                    js["gen_at"] = now
+                    js["last_activity"] = now
+                if dpp > 0 and dpp_s > 0:
+                    js["pp"] = min(PP_MAX, dpp / dpp_s)
+                    js["pp_at"] = now
+                    js["last_activity"] = now
+                dacc = cur.get("spec_decode_num_accepted_tokens_total", 0) - prev.get("spec_decode_num_accepted_tokens_total", 0)
+                ddraft = cur.get("spec_decode_num_draft_tokens_total", 0) - prev.get("spec_decode_num_draft_tokens_total", 0)
+                if ddraft > 0 and dacc > 0:
+                    js["mtp"] = min(100.0, dacc / ddraft * 100.0)
+                    js["mtp_valid"] = True
+                    js["mtp_at"] = now
+        else:
+            _backend_prev.pop(mid, None)
+        _poll_slots(mid, port, js, now)
     for mid in [m for m in _backend_prev if m not in ports]:
         _backend_prev.pop(mid, None)
 
@@ -1693,13 +1997,23 @@ def merge_perf():
             gen = round(js["gen"], 2) if gen_fresh else 0.0
             pp = round(js["pp"], 2) if pp_fresh else 0.0
         else:
-            gen = round(js["gen"], 2) if gen_fresh and js["gen_at"] >= js["pp_at"] else 0.0
-            pp = round(js["pp"], 2) if pp_fresh and js["pp_at"] > js["gen_at"] else 0.0
-        prog_fresh = pp > 0 and now - js["pp_progress_at"] < FRESH_PROGRESS_MS
+            gen = round(js["gen"], 2) if gen_fresh else 0.0
+            pp = 0.0
+            if pp_fresh and (js["pp_at"] > js["gen_at"] or
+                             (gen_fresh and now - js["pp_at"] <= PP_FINAL_PULSE_MS)):
+                pp = round(js["pp"], 2)
+        slot_active = bool(js.get("slot_active")) and now - js.get("slot_at", 0) < 4_000
+        slot_phase = js.get("slot_phase", "") if slot_active else ""
+        slot_stalled = bool(js.get("slot_stalled")) if slot_active else False
+        prog_fresh = (pp > 0 or (slot_active and slot_phase == "prompt")) \
+            and now - js["pp_progress_at"] < FRESH_PROGRESS_MS
         finals_ok = now - max(js["gen_final_at"], js["pp_final_at"]) < FRESH_FINAL_MS
         mtp_ok = js["mtp_valid"] and now - js["mtp_at"] < FRESH_MTP_MS
         entry = {
-            "active": gen > 0 or pp > 0,
+            "active": gen > 0 or pp > 0 or slot_active,
+            "slot_active": slot_active,
+            "phase": slot_phase,
+            "stalled": slot_stalled,
             "concurrent": concurrent,
             "gen": gen, "gen_at": js["gen_at"], "gen_raw": round(js["gen"], 2),
             "pp": pp, "pp_at": js["pp_at"], "pp_raw": round(js["pp"], 2),
@@ -1885,13 +2199,21 @@ def _lane_stats(r, s, now):
     pp_disp = r.get("pp", 0.0) if now - pp_at < FRESH_RT_MS else 0.0
     tg_s = _agg(s["tg"], 10) if s else _agg(deque(), 10)
     pp_s = _agg(s["pp"], 100) if s else _agg(deque(), 100)
+    slot_active = bool(r.get("slot_active"))
+    phase = r.get("phase", "") if slot_active else ""
+    progress = r.get("pp_progress", 0.0) if (
+        now - int(r.get("pp_progress_at") or 0) < FRESH_PROGRESS_MS
+        or (slot_active and phase == "prompt")) else 0.0
     return {
         "tg": dict(tg_s, display=round(gen_disp, 1),
                    session_max=_gauge_scale(s["tg"]) if s else 1.0),
         "pp": dict(pp_s, display=round(pp_disp, 1),
                    session_max=_gauge_scale(s["pp"]) if s else 1.0,
-                   progress=r.get("pp_progress", 0.0), eta_s=r.get("pp_eta")),
+                   progress=progress, eta_s=r.get("pp_eta")),
         "mtp": r.get("mtp", 0.0), "mtp_valid": r.get("mtp_valid", False),
+        "slot_active": slot_active,
+        "phase": phase,
+        "stalled": bool(r.get("stalled")) if slot_active else False,
     }
 
 
@@ -2031,6 +2353,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(dict(sysinfo))
         elif path == "/stats":
             self._json(build_stats())
+        elif path == "/model-config":
+            self._json(build_model_configs())
         elif path == "/debug":
             with _lock:
                 now = now_ms()
@@ -2066,7 +2390,7 @@ class Handler(BaseHTTPRequestHandler):
 def run_http():
     srv = ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), Handler)
     srv.daemon_threads = True
-    print(f"llama-metrics HTTP on :{HTTP_PORT} (/, /perf, /gpu, /sys, /stats, /requests), MCP on :{MCP_PORT}", flush=True)
+    print(f"llama-metrics HTTP on :{HTTP_PORT} (/, /perf, /gpu, /sys, /stats, /requests, /model-config), MCP on :{MCP_PORT}", flush=True)
     srv.serve_forever()
 
 

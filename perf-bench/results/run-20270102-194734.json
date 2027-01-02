@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-194734",
+ "tag": "hy4-flash-strata-baseline",
+ "status": "completed",
+ "started_at": "2027-01-02T19:47:34+03:00",
+ "finished_at": "2027-01-02T19:54:04+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "hy4-flash-sq64",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "hy4-flash-strata-baseline",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 3649,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=heuristic spread=4.8% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 303.9,
+   "target": "http://192.168.1.104:8080",
+   "model": "hy4-flash-sq64",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T19:47:34+03:00",
+   "finished_at": "2027-01-02T19:54:04+03:00",
+   "tag": "hy4-flash-strata-baseline",
+   "run_id": "20270102-194734",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3649,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=heuristic spread=68.7%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 16.6,
+   "target": "http://192.168.1.104:8080",
+   "model": "hy4-flash-sq64",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T19:47:34+03:00",
+   "finished_at": "2027-01-02T19:54:04+03:00",
+   "tag": "hy4-flash-strata-baseline",
+   "run_id": "20270102-194734",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3649,
+   "detail": "no draft counters reported (speculative decoding off, or not exposed)",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0,
+   "target": "http://192.168.1.104:8080",
+   "model": "hy4-flash-sq64",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T19:47:34+03:00",
+   "finished_at": "2027-01-02T19:54:04+03:00",
+   "tag": "hy4-flash-strata-baseline",
+   "run_id": "20270102-194734",
+   "gpu_after": {}
+  }
+ ]
+}

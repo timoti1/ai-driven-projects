@@ -1,0 +1,19 @@
+{
+ "context_size": 200000,
+ "seed": 1234,
+ "params": {
+  "key": "qwen3.8-flash-next-swift15-abl-iq3s-valinor",
+  "engine": "llama-server",
+  "ctx": 200000,
+  "spec": "draft-dflash",
+  "draft_model": "Qwen3.8-Flash-Next-DFlash2-Q8_0",
+  "reasoning_effort": "low",
+  "reasoning_budget": 4096,
+  "reasoning_preserve": false,
+  "temp": 0.6,
+  "top_k": 30,
+  "top_p": 0.95,
+  "min_p": 0.05,
+  "cache_ram": 0
+ }
+}

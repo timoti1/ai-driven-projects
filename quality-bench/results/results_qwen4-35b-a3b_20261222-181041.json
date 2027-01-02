@@ -1,0 +1,161 @@
+{
+ "model": "qwen4-35b-a3b_20261222-181041",
+ "per_benchmark": {
+  "MMLU": {
+   "correct": 70,
+   "total": 100,
+   "answered": 100,
+   "acc": 70.0,
+   "complete": true,
+   "time_s": 130.9
+  },
+  "GSM8K": {
+   "correct": 85,
+   "total": 100,
+   "answered": 100,
+   "acc": 85.0,
+   "complete": true,
+   "time_s": 75.0
+  },
+  "HellaSwag": {
+   "correct": 78,
+   "total": 100,
+   "answered": 100,
+   "acc": 78.0,
+   "complete": true,
+   "time_s": 18.8
+  },
+  "ARC-Chall": {
+   "correct": 86,
+   "total": 100,
+   "answered": 100,
+   "acc": 86.0,
+   "complete": true,
+   "time_s": 25.2
+  },
+  "MATH": {
+   "correct": 51,
+   "total": 100,
+   "answered": 100,
+   "acc": 51.0,
+   "complete": true,
+   "time_s": 357.0
+  },
+  "WinoGrande": {
+   "correct": 71,
+   "total": 100,
+   "answered": 100,
+   "acc": 71.0,
+   "complete": true,
+   "time_s": 43.3
+  },
+  "BBH": {
+   "correct": 90,
+   "total": 100,
+   "answered": 100,
+   "acc": 90.0,
+   "complete": true,
+   "time_s": 71.5
+  },
+  "MMLU-Pro": {
+   "correct": 82,
+   "total": 100,
+   "answered": 100,
+   "acc": 82.0,
+   "complete": true,
+   "time_s": 128.3
+  },
+  "SuperGPQA": {
+   "correct": 29,
+   "total": 100,
+   "answered": 100,
+   "acc": 29.0,
+   "complete": true,
+   "time_s": 321.4
+  },
+  "GPQA": {
+   "correct": 62,
+   "total": 100,
+   "answered": 100,
+   "acc": 62.0,
+   "complete": true,
+   "time_s": 375.0
+  },
+  "AIME": {
+   "correct": 26,
+   "total": 100,
+   "answered": 100,
+   "acc": 26.0,
+   "complete": true,
+   "timeouts": [
+    {
+     "id": "aime_2026_20",
+     "reason": "NO STREAM for 8m",
+     "at": 1797995906.9
+    },
+    {
+     "id": "aime_2026_21",
+     "reason": "NO STREAM for 8m",
+     "at": 1797996769.8
+    }
+   ],
+   "time_s": 2395.6
+  },
+  "HumanEval": {
+   "correct": 26,
+   "total": 30,
+   "answered": 30,
+   "acc": 86.67,
+   "complete": true,
+   "time_s": 106.0
+  },
+  "Terminal": {
+   "correct": 43,
+   "total": 50,
+   "answered": 50,
+   "acc": 86.0,
+   "complete": true,
+   "time_s": 51.8
+  },
+  "TermHard": {
+   "correct": 50,
+   "total": 50,
+   "answered": 50,
+   "acc": 100.0,
+   "complete": true,
+   "time_s": 92.7
+  },
+  "ClassEval": {
+   "correct": 17,
+   "total": 86,
+   "answered": 86,
+   "acc": 19.77,
+   "complete": true,
+   "time_s": 762.3
+  },
+  "Polyglot": {
+   "correct": 8,
+   "total": 104,
+   "answered": 104,
+   "acc": 7.69,
+   "complete": true,
+   "timeouts": [
+    {
+     "id": "cpp_yacht",
+     "reason": "LOOP: thinking repeated cycle of 16 chars",
+     "at": 1797999724.3
+    }
+   ],
+   "time_s": 2007.8
+  }
+ },
+ "overall": {
+  "correct": 874,
+  "total": 1420,
+  "answered": 1420,
+  "acc": 61.55,
+  "complete": true,
+  "time_s": 6962.6,
+  "timeouts": 3
+ }
+}

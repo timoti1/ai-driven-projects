@@ -1,0 +1,10 @@
+{
+ "context_size": 131072,
+ "seed": 1234,
+ "model_file": "NemoChonk-Nano-95B-A7B-Compact",
+ "params": {
+  "key": "mistral5-nano-95b-a7b-compact",
+  "engine": "strata-nemochonk"
+ },
+ "compactions": 11
+}

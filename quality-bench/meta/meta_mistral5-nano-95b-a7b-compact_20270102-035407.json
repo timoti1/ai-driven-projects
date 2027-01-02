@@ -1,0 +1,18 @@
+{
+ "notes": "valinor engine, optimized for speed",
+ "context_size": 200000,
+ "seed": 1234,
+ "params": {
+  "key": "mistral5-nano-95b-a7b-compact",
+  "engine": "llama-server",
+  "ctx": 200000,
+  "spec": "draft-mtp",
+  "mtp": true,
+  "draft_model": "mtp-NemoChonk-Nano-95B-A7B-Preview-MXFP4",
+  "reasoning_effort": "low",
+  "reasoning_preserve": false,
+  "batch": 16384,
+  "ubatch": 16384
+ },
+ "compactions": 4
+}

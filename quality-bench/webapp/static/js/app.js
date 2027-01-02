@@ -141,6 +141,12 @@ function applyBusyState(info) {
   updateRunActionButton();
 }
 
+let resyncTimer = null;
+function scheduleActiveResync() {
+  if (resyncTimer) return;
+  resyncTimer = setTimeout(() => { resyncTimer = null; refreshBusy(); }, 1200);
+}
+
 async function refreshBusy() {
   try {
     const act = await api('/api/active');
@@ -148,16 +154,30 @@ async function refreshBusy() {
     if (currentPage() === 'run') {
       loadRunQueue();
       applyQueueInfo(act.job?.queue);
-      if (act.job && act.job.mode === 'run'
-          && (!state.job || state.job.job_id !== act.job.job_id)) {
-        // a queued batch started on the server after the previous job ended
-        try {
-          const job = await api(`/api/jobs/${encodeURIComponent(act.job.job_id)}`);
-          if (job && job.job_id === act.job.job_id && (job.status === 'queued' || job.status === 'running')) {
-            ensureLivePanel();
-            mountLive(job);
-          }
-        } catch { /* job gone */ }
+      if (act.job && act.job.mode === 'run') {
+        // recover a live panel that lost its SSE stream or was left in failed/partial state
+        const title = $('#live-title')?.textContent || '';
+        const broken = !state.job || state.job.job_id !== act.job.job_id
+          || !state.progressTicker || title.startsWith('failed') || title.startsWith('partial')
+          || $('#connection')?.textContent === 'reconnecting';
+        if (broken) {
+          try {
+            const job = await api(`/api/jobs/${encodeURIComponent(act.job.job_id)}`);
+            if (job && job.job_id === act.job.job_id && (job.status === 'queued' || job.status === 'running')) {
+              ensureLivePanel();
+              mountLive(job);
+            }
+          } catch { /* job gone */ }
+        }
+      } else if (act.run) {
+        // run.sh continues after a web-server restart: no in-memory job, only the active run dir
+        const title = $('#live-title')?.textContent || '';
+        const conn = $('#connection')?.textContent || '';
+        const diskOk = state.diskRun?.run_name === act.run.run_name
+          && state.job?.run_name === act.run.run_name && !state.job?.job_id
+          && title === `run · ${act.run.run_name}` && conn === 'live'
+          && Boolean(state.progressTicker);
+        if (!diskOk) attachDiskRun(act.run, true);
       }
     } else {
       const chip = $('#active-job');
@@ -531,24 +551,34 @@ function queueStartMs(item) {
   return Number.isFinite(t) ? t : null;
 }
 
+function queueBaseSeconds(item) {
+  const n = Number(item.elapsed_s);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
 function queueElapsedSeconds(item, now = Date.now()) {
+  const base = queueBaseSeconds(item);
   const start = queueStartMs(item);
-  if (start == null) return null;
-  if (item.state === 'running') return Math.max(0, (now - start) / 1000);
+  if (item.state === 'running') {
+    return start == null ? (base || null) : base + Math.max(0, (now - start) / 1000);
+  }
   const end = Date.parse(item.finished || '');
-  if (!Number.isFinite(end)) return null;
-  return Math.max(0, (end - start) / 1000);
+  if (start != null && Number.isFinite(end)) {
+    return base + Math.max(0, (end - start) / 1000);
+  }
+  return base || null;
 }
 
 function queueTimeHtml(item) {
+  const base = queueBaseSeconds(item);
   const start = queueStartMs(item);
-  if (start == null) return '—';
   if (item.state === 'running') {
-    return `<span class="queue-time" data-queue-start="${esc(item.started)}" data-queue-running="1">${formatDuration((Date.now() - start) / 1000)}</span>`;
+    if (start == null) return base ? `<span class="queue-time">${formatDuration(base)}</span>` : '—';
+    return `<span class="queue-time" data-queue-base="${base}" data-queue-start="${esc(item.started)}" data-queue-running="1">${formatDuration(base + (Date.now() - start) / 1000)}</span>`;
   }
   const end = Date.parse(item.finished || '');
-  if (!Number.isFinite(end)) return '—';
-  return `<span class="queue-time" data-queue-start="${esc(item.started)}" data-queue-end="${esc(item.finished)}">${formatDuration((end - start) / 1000)}</span>`;
+  if (start == null || !Number.isFinite(end)) return base ? `<span class="queue-time">${formatDuration(base)}</span>` : '—';
+  return `<span class="queue-time" data-queue-base="${base}" data-queue-start="${esc(item.started)}" data-queue-end="${esc(item.finished)}">${formatDuration(base + (end - start) / 1000)}</span>`;
 }
 
 function updateQueueTimers() {
@@ -556,7 +586,8 @@ function updateQueueTimers() {
   document.querySelectorAll('.queue-time[data-queue-running]').forEach(el => {
     const start = Date.parse(el.dataset.queueStart || '');
     if (!Number.isFinite(start)) return;
-    const text = formatDuration((now - start) / 1000);
+    const base = Number(el.dataset.queueBase) || 0;
+    const text = formatDuration(base + (now - start) / 1000);
     if (el.textContent !== text) el.textContent = text;
   });
 }
@@ -674,7 +705,8 @@ function renderRunQueue() {
   if (hint) {
     hint.textContent = 'Queue is stored on the server (survives a page refresh). '
       + 'Use ▲ ▼ to change the run order; Run starts every queued model one after another '
-      + '(each run is scored automatically). With no queued items Run starts the model from the form above.';
+      + '(each run is scored automatically). Adding a model while another run is active arms it to start after the current run. '
+      + 'With no queued items Run starts the model from the form above.';
   }
   updateRunActionButton();
 }
@@ -1302,14 +1334,23 @@ function mountLive(job) {
     refreshBusy();
     if (d.status === 'completed') refreshAfter(d.run_name);
   });
+  es.onopen = () => { $('#connection').textContent = 'live'; };
   es.addEventListener('error', ev => {
+    // DOM EventSource errors have no data; only a server-sent `event: error` payload is fatal.
+    if (!ev || typeof ev.data !== 'string') {
+      $('#connection').textContent = 'reconnecting';
+      return;
+    }
     let msg = 'job failed';
     try { msg = JSON.parse(ev.data).message || msg; } catch {}
     finishLive('failed');
     toast(msg, true);
     es.close();
   });
-  es.onerror = () => { $('#connection').textContent = 'reconnecting'; };
+  es.onerror = () => {
+    $('#connection').textContent = 'reconnecting';
+    scheduleActiveResync();
+  };
 }
 
 function appendLog(line) {
@@ -1424,6 +1465,13 @@ function ensureLivePanel() {
 // `live` false means the process is gone and this is the parked partial run.
 function attachDiskRun(snap, live = true) {
   ensureLivePanel();
+  if (state.es) {
+    try { state.es.close(); } catch { /* already closed */ }
+    state.es = null;
+  }
+  const sameRun = state.job?.run_name === snap.run_name
+    || state.diskRun?.run_name === snap.run_name;
+  const keepT0 = live && sameRun && state.liveT0 ? state.liveT0 : null;
   $('#live-panel').classList.remove('hidden');
   $('#live-title').textContent = live ? `run · ${snap.run_name}`
     : `partial run · ${snap.run_name}`;
@@ -1442,7 +1490,7 @@ function attachDiskRun(snap, live = true) {
   state.logPoll = Boolean(live);
   restoreLiveDash(live ? snap.run_name : '');
   if ($('#live-dashboard')) $('#live-dashboard').hidden = !live;
-  state.liveT0 = live ? Date.now() : null;
+  state.liveT0 = live ? (keepT0 || Date.now()) : null;
   state.liveBench = live ? '' : `${snap.overall.answered} / ${snap.overall.total} questions answered before the run stopped`;
   $('#active-job').hidden = false;
   $('#active-job').textContent = `${live ? 'run' : 'partial'} ${snap.run_name}`;

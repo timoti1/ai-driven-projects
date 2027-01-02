@@ -1,0 +1,2 @@
+
+export class List{ constructor(arr=[]){ this.arr=arr; } append(x){ return new List([...this.arr,...x.arr]); } concat(lists){ return new List(lists.flatMap(l=>l.arr)); } filter(fn){ return new List(this.arr.filter(fn)); } map(fn){ return new List(this.arr.map(fn)); } length(){ return this.arr.length; } foldl(fn,init){ return this.arr.reduce(fn,init); } foldr(fn,init){ return [...this.arr].reverse().reduce((a,x)=>fn(x,a),init); } reverse(){ return new List([...this.arr].reverse()); } }

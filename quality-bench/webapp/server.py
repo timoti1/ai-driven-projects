@@ -170,7 +170,7 @@ class App:
             if not item_id:
                 return
             if phase == "start":
-                runqueue.update(item_id, state="running", started=runqueue.now())
+                runqueue.mark_running(item_id)
             elif phase == "done":
                 rc = info.get("returncode")
                 ok = rc == 0
@@ -629,6 +629,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _queue_add(self, body):
         item = runqueue.add(body.get("run"))
+        if self.app.jobs.active_job() is not None or self.app.external_run() is not None:
+            runqueue.arm(True)
         return self._send(200, {"item": item, **runqueue.state()})
 
     def _queue_remove(self, body):

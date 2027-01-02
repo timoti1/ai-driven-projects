@@ -1,0 +1,141 @@
+{
+ "model": "mistral5-nano-95b-a7b-compact_20261230-005918",
+ "per_benchmark": {
+  "MMLU": {
+   "correct": 70,
+   "total": 100,
+   "answered": 100,
+   "acc": 70.0,
+   "complete": true,
+   "time_s": 540.2
+  },
+  "GSM8K": {
+   "correct": 89,
+   "total": 100,
+   "answered": 100,
+   "acc": 89.0,
+   "complete": true,
+   "time_s": 196.9
+  },
+  "HellaSwag": {
+   "correct": 63,
+   "total": 100,
+   "answered": 100,
+   "acc": 63.0,
+   "complete": true,
+   "time_s": 226.6
+  },
+  "ARC-Chall": {
+   "correct": 87,
+   "total": 100,
+   "answered": 100,
+   "acc": 87.0,
+   "complete": true,
+   "time_s": 92.7
+  },
+  "MATH": {
+   "correct": 93,
+   "total": 100,
+   "answered": 100,
+   "acc": 93.0,
+   "complete": true,
+   "time_s": 1523.4
+  },
+  "WinoGrande": {
+   "correct": 55,
+   "total": 100,
+   "answered": 100,
+   "acc": 55.0,
+   "complete": true,
+   "time_s": 118.4
+  },
+  "BBH": {
+   "correct": 96,
+   "total": 100,
+   "answered": 100,
+   "acc": 96.0,
+   "complete": true,
+   "time_s": 209.5
+  },
+  "MMLU-Pro": {
+   "correct": 75,
+   "total": 100,
+   "answered": 100,
+   "acc": 75.0,
+   "complete": true,
+   "time_s": 724.3
+  },
+  "SuperGPQA": {
+   "correct": 75,
+   "total": 100,
+   "answered": 100,
+   "acc": 75.0,
+   "complete": true,
+   "time_s": 3239.9
+  },
+  "GPQA": {
+   "correct": 73,
+   "total": 100,
+   "answered": 100,
+   "acc": 73.0,
+   "complete": true,
+   "time_s": 4440.0
+  },
+  "AIME": {
+   "correct": 100,
+   "total": 100,
+   "answered": 100,
+   "acc": 100.0,
+   "complete": true,
+   "time_s": 3004.5
+  },
+  "HumanEval": {
+   "correct": 25,
+   "total": 30,
+   "answered": 30,
+   "acc": 83.33,
+   "complete": true,
+   "time_s": 123.1
+  },
+  "Terminal": {
+   "correct": 44,
+   "total": 50,
+   "answered": 50,
+   "acc": 88.0,
+   "complete": true,
+   "time_s": 311.2
+  },
+  "TermHard": {
+   "correct": 50,
+   "total": 50,
+   "answered": 50,
+   "acc": 100.0,
+   "complete": true,
+   "time_s": 411.4
+  },
+  "ClassEval": {
+   "correct": 23,
+   "total": 86,
+   "answered": 86,
+   "acc": 26.74,
+   "complete": true,
+   "time_s": 1052.7
+  },
+  "Polyglot": {
+   "correct": 11,
+   "total": 104,
+   "answered": 104,
+   "acc": 10.58,
+   "complete": true,
+   "time_s": 2815.3
+  }
+ },
+ "overall": {
+  "correct": 1029,
+  "total": 1420,
+  "answered": 1420,
+  "acc": 72.46,
+  "complete": true,
+  "time_s": 19030.1
+ }
+}

@@ -1,6 +1,14 @@
-import json, re, sys
+import json, os, re, sys, time
 # usage: _todo.py <bench>  (container) -> answered/remaining status (locked = done)
 bench = sys.argv[1]
+# persist the first attempt start so retries/relaunches accumulate elapsed time
+start_marker = f"/work/.bench_start_{bench}"
+try:
+    if not os.path.exists(start_marker):
+        with open(start_marker, "w") as f:
+            f.write(f"{time.time():.3f}")
+except OSError:
+    pass
 qs = json.load(open(f"/questions/questions_{bench}.json"))
 answered = set()
 if bench in ("classeval", "polyglot"):

@@ -1,0 +1,9 @@
+{
+ "model": "muse-glimmer-1.5-30b-unc-iq3s-valinor",
+ "model_file": "",
+ "context_size": "140000",
+ "seed": "1234",
+ "endpoint": "ryzen5800:8080",
+ "benches": "mmlu,gsm8k,arc,hellaswag,math,winogrande,bbh,mmlu_pro,supergpqa,gpqa,aime,humaneval,terminal,terminal_hard,classeval,polyglot",
+ "created": "2026-12-31T17:38:23"
+}

@@ -1,0 +1,19 @@
+=== container endpoint: ryzen5800 -> 100.92.217.80 ===
+=== context window: CTX=150000 auto-detected from server for qwen3.8-flash-next-abl-iq3xxs-valinor (override with BENCH_CTX) ===
+!! model file not auto-resolved (no sshpass / unreachable ssh; set BENCH_SSH_TARGET/BENCH_SSH_PASS or BENCH_SKIP_FILE_LOOKUP=1); reports fall back to model_files.json
+=== run target: qwen3.8-flash-next-abl-iq3xxs-valinor | - | ctx 150000 | seed 1234 | ryzen5800:8080 ===
+=== generation seed: 1234 (reproducible sampling; engine must honor 'seed')
+=== model params: engine=llama-server ctx=150000 spec=draft-dflash effort=low budget=4092
+
+=== [1/16] bench=mmlu (100 questions) — fresh container, clean context ===
+-> read: /bench/INSTRUCTIONS.md
+-> bash: cd /bench && ls -la && python3 _todo.py mmlu
+-> bash: date +%s
+-> bash: cd /bench && python3 _show_batch.py mmlu 0 10
+-> bash: cd /bench && python3 _append_batch.py mmlu '{"122":0,"11002":1,"12923":2,"5670":1,"10089":1,"11688":1,"13850":3,"10932":2,"8865":0,"11061":0}'
+-> bash: cd /bench && python3 _show_batch.py mmlu 10 10
+-> bash: cd /bench && python3 _append_batch.py mmlu '{"9116":3,"13929":3,"5464":3,"11632":0,"8678":0,"648":0,"10852":1,"12765":2,"9225":3,"12018":0}'
+-> bash: cd /bench && python3 _show_batch.py mmlu 20 10
+-> bash: cd /bench && python3 _append_batch.py mmlu '{"5658":2,"11470":1,"13892":3,"13162":3,"11458":3,"11548":1,"13410":1,"3304":0,"12041":2,"10778":0}'
+-> bash: cd /bench && python3 _show_batch.py mmlu 30 10
+write /dev/stdout: broken pipe

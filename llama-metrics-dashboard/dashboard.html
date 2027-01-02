@@ -723,6 +723,24 @@ svg text{font:500 14.5px var(--sans);fill:var(--mute);paint-order:stroke;stroke:
 .sys-svg text{font:500 11px var(--sans);fill:var(--mute);stroke:none}
 .sys-foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;color:var(--mute);font-size:.86rem}
 .sys-foot b{color:var(--ink);font-weight:650}
+.cfg-devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:var(--gap)}
+.cfg-device{background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,1.2vw,20px);min-width:0}
+.cfg-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.cfg-title{min-width:0}
+.cfg-head h3{margin:0;font-size:1.05rem;font-weight:700;color:var(--ink-hi);line-height:1.25}
+.cfg-model{display:block;color:var(--mute);font-size:.84rem;margin-top:2px;overflow-wrap:anywhere}
+.cfg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:13px 16px}
+.cfg-item{border-left:3px solid var(--line-gold);padding-left:11px;min-width:0}
+.cfg-item.wide{grid-column:span 2}
+.cfg-item .k{display:block;font-size:.68rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfg-item .v{display:block;font-size:clamp(14px,1.05vw,19px);font-weight:700;color:var(--ink-hi);margin-top:2px;overflow-wrap:anywhere;line-height:1.25}
+.cfg-head-tags{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.tag.vision-on,.tag.vision-off{display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;font-size:.84rem;font-weight:800;letter-spacing:.015em}
+.tag.vision-on{color:var(--aqua-ink);border-color:color-mix(in oklab,var(--aqua) 62%,var(--line));background:color-mix(in oklab,var(--aqua) 20%,var(--sunk));box-shadow:0 0 0 1px color-mix(in oklab,var(--aqua) 22%,transparent),0 0 14px color-mix(in oklab,var(--aqua) 18%,transparent)}
+.tag.vision-off{color:var(--warm);border-color:color-mix(in oklab,var(--warm) 45%,var(--line));background:color-mix(in oklab,var(--warm) 11%,var(--sunk))}
+.cfg-tags{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.cfg-tags:empty{display:none}
+@media(max-width:600px){.cfg-item.wide{grid-column:span 1}}
 .kpis:empty{display:none}
 .kpi div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -916,6 +934,13 @@ svg text{font:500 14.5px var(--sans);fill:var(--mute);paint-order:stroke;stroke:
   <div class="kpis" id="kpis" style="margin-top:var(--gap)"></div>
 </div>
 
+<div class="band" id="model-config" style="padding-top:0">
+  <section class="panel">
+    <div class="section-head"><h2>Model configuration</h2><span id="model-config-note">from llama-swap</span></div>
+    <div class="cfg-devices" id="model-config-devices"></div>
+  </section>
+</div>
+
 <div class="band" id="devices" style="padding-top:0">
   <section class="panel">
     <div class="section-head"><h2>Devices</h2><span id="devices-note">Per-GPU and CPU-only inference lanes</span></div>
@@ -1084,7 +1109,7 @@ function initThemePicker(){
 
 const REQ_MAX=500;
 const reqState={items:[],model:'',gpu:'',page:1,size:25,modelKey:'',gpuKey:''};
-const state={perf:null,stats:null,gpu:null,sys:null,req:null,lastOk:0,startedAt:Date.now(),lanes:[]};
+const state={perf:null,stats:null,gpu:null,sys:null,req:null,modelConfig:null,lastOk:0,startedAt:Date.now(),lanes:[]};
 const CHART_N=30;
 const chartHist=new Map();
 const sysHist={cpu:Array(CHART_N).fill(0),ram:Array(CHART_N).fill(0)};
@@ -1110,10 +1135,10 @@ function getLanes(){
  const out=[];
  gs.forEach((g,i)=>{
   const st=gss.find(x=>x.gpu===i)||gss[i]||{};
-  out.push({key:`gpu:${i}`,kind:'gpu',label:g.alias||g.name||`GPU ${i}`,model:st.model||'',hw:g,tg:normAgg(st.tg,10),pp:normAgg(st.pp,100),mtp:Number(st.mtp)||0,mtp_valid:!!st.mtp_valid});
+  out.push({key:`gpu:${i}`,kind:'gpu',label:g.alias||g.name||`GPU ${i}`,model:st.model||'',hw:g,tg:normAgg(st.tg,10),pp:normAgg(st.pp,100),mtp:Number(st.mtp)||0,mtp_valid:!!st.mtp_valid,slot_active:!!st.slot_active,phase:st.phase||'',stalled:!!st.stalled});
  });
  cpus.forEach(c=>{
-  out.push({key:`cpu:${c.model}`,kind:'cpu',label:'CPU',model:c.model||'',hw:null,tg:normAgg(c.tg,10),pp:normAgg(c.pp,100),mtp:Number(c.mtp)||0,mtp_valid:!!c.mtp_valid});
+  out.push({key:`cpu:${c.model}`,kind:'cpu',label:'CPU',model:c.model||'',hw:null,tg:normAgg(c.tg,10),pp:normAgg(c.pp,100),mtp:Number(c.mtp)||0,mtp_valid:!!c.mtp_valid,slot_active:!!c.slot_active,phase:c.phase||'',stalled:!!c.stalled});
  });
  return out;
 }
@@ -1240,9 +1265,12 @@ function renderPill(lanes){
  else if(!state.gpu&&!state.stats){cls='loading';txt='Loading'}
  else {
   const anyPP=lanes.some(l=>l.pp.display>0),anyTG=lanes.some(l=>l.tg.display>0);
+  const slotPrefill=lanes.some(l=>l.slot_active&&l.phase==='prompt');
+  const slotDecode=lanes.some(l=>l.slot_active&&l.phase==='decode');
+  const stalled=lanes.some(l=>l.slot_active&&l.stalled);
   if(anyPP&&anyTG){cls='prefill';txt='Active'}
-  else if(anyPP){cls='prefill';txt='Prefilling'}
-  else if(anyTG){cls='decode';txt='Decoding'}
+  else if(anyPP||slotPrefill){cls='prefill';txt=stalled?'Prefill stalled':'Prefilling'}
+  else if(anyTG||slotDecode){cls='decode';txt=stalled?'Decode stalled':'Decoding'}
   else {cls='idle';txt='Idle'}
  }
  const p=$('pill');if(p)p.className='pill '+cls;
@@ -1277,14 +1305,15 @@ function renderHero(lanes){
   sub.textContent='No telemetry yet';bar.style.width='0%';legend.innerHTML='';
   ['kvpp','kvmtp','kvsamples'].forEach(id=>{const e=$(id);if(e)e.textContent='–'});return;
  }
- const score=l=>Math.max(l.tg.display||0,l.pp.display||0);
+ const score=l=>Math.max(l.tg.display||0,l.pp.display||0)||(l.slot_active?0.01:0);
  const active=lanes.filter(l=>score(l)>0);
  const pool=active.length?active.slice():lanes.slice();
  pool.sort((a,b)=>score(b)-score(a));
  const f=pool[0];
  const pp=f.pp.display||0,tg=f.tg.display||0;
- const prefill=pp>0&&pp>=tg;
- const isActive=prefill||tg>0;
+ const slotPhase=f.slot_active?f.phase:'';
+ const prefill=(pp>0&&pp>=tg)||(slotPhase==='prompt'&&(pp>=tg));
+ const isActive=prefill||tg>0||Boolean(f.slot_active);
  if(!isActive){
   ph.innerHTML='Idle · waiting for a request';
   task.innerHTML=`<span class="tag">${esc(f.label)}</span><span><b>${esc(f.model||'not loaded')}</b></span>`;
@@ -1303,9 +1332,13 @@ function renderHero(lanes){
  }
  const agg=prefill?f.pp:f.tg;
  const val=prefill?pp:tg;
- const fill=gaugePct(val,agg.session_max,prefill?100:GAUGE_FLOOR);
+ const stalled=Boolean(f.stalled);
+ const progress=Number(f.pp.progress)||0;
+ const fill=val>0?gaugePct(val,agg.session_max,prefill?100:GAUGE_FLOOR):(prefill?Math.max(0,Math.min(100,progress*100)):0);
  bar.className=prefill?'pre':'dec';bar.style.width=fill.toFixed(1)+'%';
- ph.innerHTML=prefill?'<b>Prefill</b> · reading the prompt':'<b>Decode</b> · generating';
+ ph.innerHTML=stalled
+  ? `<b>${prefill?'Prefill':'Decode'}</b> · stalled (no progress >8s)`
+  : (prefill?'<b>Prefill</b> · reading the prompt':'<b>Decode</b> · generating');
  const bits=[];
  if(active.length>1)bits.push(`<span class="tag gold">${active.length} active</span>`);
  bits.push(`<span>device <b>${esc(f.label)}</b></span>`);
@@ -1314,16 +1347,104 @@ function renderHero(lanes){
  big.className=prefill?'big pre':'big dec';
  big.innerHTML=`${fmt(val)}<small>tok/s ${prefill?'prefill':'decode'}</small>`;
  let subText=`${f.model?f.model+' · ':''}${f.label}`;
- if(prefill&&f.pp.progress>0)subText+=` · ${Math.round(f.pp.progress*100)}% prefilled`;
+ if(prefill&&progress>0)subText+=` · ${Math.round(progress*100)}% prefilled`;
+ if(stalled)subText+=' · stalled';
  if(active.length>1)subText+=` · ${active.length} active lanes`;
  sub.textContent=subText;
- legend.innerHTML=`<span><i style="background:var(--${prefill?'pre':'dec'})"></i>${prefill?'Prefill':'Decode'} live <b>${fmt(val)} tok/s</b></span>
+ legend.innerHTML=`<span><i style="background:var(--${prefill?'pre':'dec'})"></i>${prefill?'Prefill':'Decode'} ${stalled?'stalled':'live'} <b>${fmt(val)} tok/s</b></span>
   <span><i style="background:var(--aqua)"></i>Mean <b>${fmt(agg.mu)}</b></span>
   <span><i style="background:var(--warm)"></i>p95 <b>${fmt(agg.p95)}</b></span>
   <span>Peak <b>${fmt(agg.session_max||0)}</b></span>`;
  $('kvpp').textContent=fmt(pp);
  $('kvmtp').textContent=(f.mtp_valid&&f.mtp>0)?fmt(f.mtp)+'%':'–';
  $('kvsamples').textContent=String(agg.n||0);
+}
+
+function modelCfgDefs(cfg) {
+ const defs = [
+  ['Context', cfg.ctx != null ? `${fmt(cfg.ctx, 0)} tokens` : '—'],
+  ['Draft tokens', cfg.draft_tokens != null ? `${cfg.draft_tokens}${cfg.draft_tokens_adaptive ? ' adaptive' : ''}` : '—'],
+  ['Reasoning effort', cfg.reasoning_effort || '—'],
+  ['Reasoning budget', cfg.reasoning_budget != null ? fmt(cfg.reasoning_budget, 0) : '—'],
+  ['Spec', cfg.spec || '—'],
+  ['KV cache', cfg.kv || '—'],
+ ];
+ if (cfg.draft_kv) defs.push(['Draft KV', cfg.draft_kv]);
+ if (cfg.draft_model) defs.push(['Draft model', cfg.draft_model, true]);
+ if (cfg.draft_ngl != null) defs.push(['Draft GPU layers', String(cfg.draft_ngl)]);
+ if (cfg.batch != null || cfg.ubatch != null) defs.push(['Batch / ubatch', `${cfg.batch ?? '—'} / ${cfg.ubatch ?? '—'}`]);
+ if (cfg.parallel != null) defs.push(['Parallel', String(cfg.parallel)]);
+ if (cfg.threads != null) defs.push(['Threads', String(cfg.threads)]);
+ if (cfg.ngl != null) defs.push(['GPU layers', String(cfg.ngl)]);
+ if (cfg.device) defs.push(['Device', cfg.device]);
+ if (cfg.temp != null) defs.push(['Temperature', String(cfg.temp)]);
+ if (cfg.top_k != null || cfg.top_p != null) defs.push(['Top-k / Top-p', `${cfg.top_k ?? '—'} / ${cfg.top_p ?? '—'}`]);
+ if (cfg.min_p != null) defs.push(['Min-p', String(cfg.min_p)]);
+ if (cfg.flash_attn) defs.push(['Flash attention', String(cfg.flash_attn)]);
+ if (cfg.cache_ram != null) defs.push(['Cache RAM', `${fmt(cfg.cache_ram, 0)} MiB`]);
+ if (cfg.cache_reuse != null) defs.push(['Cache reuse', fmt(cfg.cache_reuse, 0)]);
+ if (cfg.model_file) defs.push(['Model file', cfg.model_file, true]);
+ if (cfg.runtime || cfg.engine) defs.push(['Engine', cfg.runtime || cfg.engine]);
+ return defs;
+}
+
+function modelCfgFlags(cfg) {
+ const flags = [];
+ if (cfg.valinor_auto) flags.push(`<span class="tag gold">Autopilot ${esc(String(cfg.valinor_auto))}</span>`);
+ if (cfg.reasoning_preserve === false) flags.push('<span class="tag">No reasoning preserve</span>');
+ if (cfg.reasoning_preserve === true) flags.push('<span class="tag">Reasoning preserve</span>');
+ if (cfg.jinja) flags.push('<span class="tag">Jinja</span>');
+ if (cfg.metrics) flags.push('<span class="tag">Metrics</span>');
+ if (cfg.kv_unified) flags.push('<span class="tag">Unified KV</span>');
+ if (cfg.mmproj) flags.push(`<span class="tag">mmproj ${esc(cfg.mmproj)}</span>`);
+ return flags.join('');
+}
+
+function renderModelConfig(){
+ const box=$('model-config-devices'),note=$('model-config-note');
+ if(!box)return;
+ const models=state.modelConfig?.models||{};
+ const lanes=state.lanes||[];
+ const entries=[];
+ const seen=new Set();
+ for(const lane of lanes){
+  if(!lane.model)continue;
+  const cfg=models[lane.model];
+  if(!cfg)continue;
+  entries.push({device: lane.kind==='cpu'?'CPU':lane.label, model: lane.model, cfg});
+  seen.add(lane.model);
+ }
+ for(const [mid,cfg] of Object.entries(models)){
+  if(seen.has(mid))continue;
+  entries.push({device: cfg.gpu||'CPU', model: mid, cfg});
+ }
+ if(note)note.textContent=`from llama-swap · ${entries.length?`${entries.length} loaded device${entries.length===1?'':'s'}`:'no loaded models'}`;
+ if(!entries.length){
+  box.innerHTML='<p class="muted" style="margin:0">Waiting for llama-swap model config…</p>';
+  return;
+ }
+ box.innerHTML=entries.map(({device,model,cfg})=>{
+  const defs=modelCfgDefs(cfg);
+  const flags=modelCfgFlags(cfg);
+  const visionOn=cfg.vision_enabled===true;
+  const visionTag=`<span class="tag ${visionOn?'vision-on':'vision-off'}" title="${visionOn?'Vision input is supported':'Vision input is not supported'}">Vision ${visionOn?'Enabled':'Disabled'}</span>`;
+  const stateTag=cfg.state ? `<span class="tag ${cfg.state==='ready'?'decode':cfg.state==='starting'?'gold':''}">${esc(cfg.state)}</span>` : '';
+  const desc=cfg.description ? `\n${cfg.description}` : '';
+  return `<div class="cfg-device">
+   <div class="cfg-head">
+    <div class="cfg-title">
+     <h3 title="${esc(device)}">${esc(device)}</h3>
+     <span class="cfg-model" title="${esc(model + desc)}">${esc(model)} · ${esc(cfg.runtime || cfg.engine || 'engine')}</span>
+    </div>
+    <div class="cfg-head-tags">${visionTag}${stateTag}</div>
+   </div>
+   <div class="cfg-grid">${defs.map(([k,v,wide])=>{
+    const text=String(v);
+    return `<div class="cfg-item${wide?' wide':''}"><span class="k">${esc(k)}</span><span class="v" title="${esc(text)}">${esc(text)}</span></div>`;
+   }).join('')}</div>
+   ${flags?`<div class="cfg-tags">${flags}</div>`:''}
+  </div>`;
+ }).join('');
 }
 
 function renderKpis(lanes){
@@ -1379,15 +1500,19 @@ function renderDevices(lanes){
  box.innerHTML=lanes.map((l,idx)=>{
   const tg=l.tg,pp=l.pp;
   const tgD=tg.display||0,ppD=pp.display||0;
-  const phase=ppD>0&&ppD>=tgD?'prefill':(tgD>0?'decode':'');
+  const slotPhase=l.slot_active?(l.phase==='prompt'?'prefill':l.phase==='decode'?'decode':''):'';
+  const phase=(ppD>0&&ppD>=tgD?'prefill':(tgD>0?'decode':''))||slotPhase;
   const active=!!phase;
+  const stalled=Boolean(l.slot_active&&l.stalled);
   const mtpTag=(l.mtp_valid&&l.mtp>0)?`<span class="tag ${l.mtp>=75?'decode':l.mtp>=50?'gold':'warn'}">MTP ${fmt(l.mtp)}%</span>`:'';
+  const phaseText=phase==='prefill'?(stalled?'Prefill stalled':'Prefilling'):phase==='decode'?(stalled?'Decode stalled':'Decoding'):'Idle';
   let ppTag='';
-  if(pp.progress>0&&(pp.progress<1||ppD>0)){
+  if(pp.progress>0&&(pp.progress<1||ppD>0||slotPhase==='prefill')){
    const pct=Math.round(pp.progress*100);
    let txt=`${pct}%`;
    if(pp.eta_s!=null){const e=Math.max(0,Math.round(pp.eta_s));txt+=` · ETA ${e>=60?`${Math.round(e/60)}m`:`${e}s`}`}
-   ppTag=`<span class="tag gold">${txt}</span>`;
+   if(stalled)txt+=' · stalled';
+   ppTag=`<span class="tag ${stalled?'warn':'gold'}">${txt}</span>`;
   }
   const tgMax=Math.max(tg.session_max||0,GAUGE_FLOOR);
   const ppMax=Math.max(pp.session_max||0,100);
@@ -1397,7 +1522,7 @@ function renderDevices(lanes){
   return `<section class="card device ${active?'is-active':''}" data-key="${esc(l.key)}">
    <div class="dev-head">
     <div class="dev-title"><h3 title="${esc(l.label)}">${esc(l.label)}</h3><span class="dev-model" title="${esc(l.model||'')}">${esc(l.model||'not loaded')}</span></div>
-    <span class="tag ${phase||''}">${phase==='prefill'?'Prefilling':phase==='decode'?'Decoding':'Idle'}</span>
+    <span class="tag ${stalled?'warn':(phase||'')}">${phaseText}</span>
    </div>
    <div class="dev-legend">
     <span><i class="dot dec"></i>Decode <b>${fmt(tgD)}</b> <small>tok/s</small></span>
@@ -1796,6 +1921,7 @@ function renderAll(){
  renderPill(lanes);
  renderBanner();
  renderHero(lanes);
+ renderModelConfig();
  renderKpis(lanes);
  renderDevices(lanes);
  renderSysFoot();
@@ -1805,13 +1931,14 @@ function renderAll(){
 }
 
 async function tick(){
- const [perf,stats,gpu,sys,req]=await Promise.all([get('/perf'),get('/stats'),get('/gpu'),get('/sys'),get('/requests')]);
+ const [perf,stats,gpu,sys,req,cfg]=await Promise.all([get('/perf'),get('/stats'),get('/gpu'),get('/sys'),get('/requests'),get('/model-config')]);
  let ok=false;
  if(perf){state.perf=perf;ok=true}
  if(stats){state.stats=stats;ok=true}
  if(gpu){state.gpu=gpu;ok=true}
  if(sys){state.sys=sys;ok=true;const ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;sysHist.cpu.push(Number(sys.cpu)||0);sysHist.cpu.shift();sysHist.ram.push(ramPct);sysHist.ram.shift()}
  if(req){state.req=req;reqState.items=(req.requests||[]).slice(-REQ_MAX);updateModelFilter();updateGpuFilter();ok=true}
+ if(cfg)state.modelConfig=cfg;
  if(ok)state.lastOk=Date.now();
  const lanes=getLanes();
  updateHistories(lanes);

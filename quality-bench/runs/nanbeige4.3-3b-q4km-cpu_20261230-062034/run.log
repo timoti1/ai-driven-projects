@@ -1,0 +1,13 @@
+=== container endpoint: ryzen5800 -> 100.92.217.80 ===
+=== context window: CTX=200000 auto-detected from server for nanbeige4.3-3b-q4km-cpu (override with BENCH_CTX) ===
+=== model file: Nanbeige4.3-3B-Q4_K_M (auto-resolved from llama-swap config) ===
+=== run target: nanbeige4.3-3b-q4km-cpu | Nanbeige4.3-3B-Q4_K_M | ctx 200000 | seed 1234 | ryzen5800:8080 ===
+=== generation seed: 1234 (reproducible sampling; engine must honor 'seed')
+=== model params: engine=llama-server ctx=200000 kv=q4_0/q4_0 spec=draft-dflash2 draft_tokens=7 effort=low
+
+=== [1/16] bench=mmlu (100 questions) — fresh container, clean context ===
+-> read: /bench/INSTRUCTIONS.md
+-> bash: date +%s
+-> bash: python3 /bench/_todo.py mmlu
+Start time recorded: **1798601096**. Currently 0 answered / 100 remaining. Now showing the first batch of 10 questions:
+-> bash: python3 /bench/_show_batch.py mmlu 0 10

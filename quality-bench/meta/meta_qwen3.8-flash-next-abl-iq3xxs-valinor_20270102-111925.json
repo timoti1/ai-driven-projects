@@ -1,0 +1,15 @@
+{
+ "notes": "valinor engine, optimized for speed",
+ "context_size": 150000,
+ "seed": 1234,
+ "params": {
+  "key": "qwen3.8-flash-next-abl-iq3xxs-valinor",
+  "engine": "llama-server",
+  "ctx": 150000,
+  "spec": "draft-dflash",
+  "draft_model": "Qwen3.8-Flash-Next-DFlash2-Q8_0",
+  "reasoning_effort": "low",
+  "reasoning_budget": 4092,
+  "reasoning_preserve": false
+ }
+}

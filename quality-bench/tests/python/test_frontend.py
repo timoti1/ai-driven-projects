@@ -255,6 +255,7 @@ class FrontendContractTests(unittest.TestCase):
     def test_queue_rows_and_detail_show_total_time(self):
         for marker in ("formatDuration", "queueTimeHtml", "updateQueueTimers",
                        "data-queue-start", "data-queue-running", "queue-time",
+                       "queueBaseSeconds", "elapsed_s", "queueBase",
                        "Total time", "bench-total", "queueColumns", "run-queue",
                        "state.queueTable", "onQueueListClick"):
             self.assertIn(marker, self.js)

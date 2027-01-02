@@ -1,0 +1,3 @@
+
+export const meetup=(year,month,weekday,week)=>{ // weekday 0=Sun? Exercism: weekday 0=Sunday? Assume 0 Sunday..6 Saturday, week 'first'|'second'|'third'|'fourth'|'last'|'teenth'
+ const idx={'first':0,'second':1,'third':2,'fourth':3}; if(week==='teenth'){ const d=new Date(year,month-1,13); let diff=(weekday-d.getDay()+7)%7; d.setDate(d.getDate()+diff); return d; } if(week==='last'){ const d=new Date(year,month,0); let diff=(d.getDay()-weekday+7)%7; d.setDate(d.getDate()-diff); return d; } const first=new Date(year,month-1,1); let diff=(weekday-first.getDay()+7)%7; first.setDate(first.getDate()+diff+idx[week]*7); return first; };

@@ -1,0 +1,17 @@
+
+class FitnessTracker:
+    def __init__(self, height, weight, age, sex):
+        self.height=height; self.weight=weight; self.age=age; self.sex=sex
+        self.BMI_std=[{"male":[20,25]},{"female":[19,24]}]
+    def get_BMI(self): return self.weight/(self.height**2)
+    def condition_judge(self):
+        bmi=self.get_BMI()
+        lo,hi=(20,25) if self.sex=='male' else (19,24)
+        if bmi<lo: return -1
+        if bmi>hi: return 1
+        return 0
+    def calculate_calorie_intake(self):
+        if self.sex=='male': bmr=10*self.weight+6.25*self.height-5*self.age+5
+        else: bmr=10*self.weight+6.25*self.height-5*self.age-161
+        c=self.condition_judge()
+        return bmr*1.2 if c==1 else bmr*1.6 if c==-1 else bmr*1.4

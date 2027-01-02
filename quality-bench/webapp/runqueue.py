@@ -47,9 +47,31 @@ def _new_id():
 
 
 def _public(item):
-    return {k: item.get(k) for k in
-            ("id", "model", "note", "run_id", "benches", "seed", "state",
-             "run_name", "overall_acc", "error", "created", "started", "finished")}
+    out = {k: item.get(k) for k in
+           ("id", "model", "note", "run_id", "benches", "seed", "state",
+            "run_name", "overall_acc", "error", "created", "started", "finished")}
+    out["elapsed_s"] = float(item.get("elapsed_s") or 0.0)
+    return out
+
+
+def _segment_elapsed(started, finished):
+    try:
+        a = dt.datetime.fromisoformat(str(started))
+        b = dt.datetime.fromisoformat(str(finished))
+        if a.tzinfo is None and b.tzinfo is not None:
+            a = a.replace(tzinfo=b.tzinfo)
+        elif b.tzinfo is None and a.tzinfo is not None:
+            b = b.replace(tzinfo=a.tzinfo)
+        return max(0.0, round((b - a).total_seconds(), 1))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _accumulate_elapsed(item):
+    if item.get("started") and item.get("finished"):
+        item["elapsed_s"] = round(
+            float(item.get("elapsed_s") or 0.0) + _segment_elapsed(
+                item.get("started"), item.get("finished")), 1)
 
 
 def _state(data):
@@ -84,6 +106,7 @@ def add(request):
         "created": now(),
         "started": "",
         "finished": "",
+        "elapsed_s": 0.0,
     }
     with _lock:
         data = _load()
@@ -122,6 +145,8 @@ def begin_run(request, run_name, run_id=""):
         started = now()
         if idx is not None:
             item = items[idx]
+            if item.get("state") != "running":
+                _accumulate_elapsed(item)
             req_merged = dict(item.get("request") or {})
             req_merged.update(req)
             item.update({
@@ -137,6 +162,7 @@ def begin_run(request, run_name, run_id=""):
                 "error": "",
                 "started": started,
                 "finished": "",
+                "elapsed_s": float(item.get("elapsed_s") or 0.0),
             })
         else:
             item = {
@@ -154,10 +180,31 @@ def begin_run(request, run_name, run_id=""):
                 "created": started,
                 "started": started,
                 "finished": "",
+                "elapsed_s": 0.0,
             }
             items.append(item)
         _save(data)
     return _public(item)
+
+def mark_running(item_id):
+    """Mark an item running without restarting its original start timestamp."""
+    with _lock:
+        data = _load()
+        for item in data["items"]:
+            if item.get("id") == item_id:
+                if item.get("state") != "running":
+                    _accumulate_elapsed(item)
+                item.update({
+                    "state": "running",
+                    "started": now(),
+                    "finished": "",
+                    "error": "",
+                    "overall_acc": None,
+                })
+                _save(data)
+                return _public(item)
+    return None
+
 
 def remove(item_id):
     removed = False

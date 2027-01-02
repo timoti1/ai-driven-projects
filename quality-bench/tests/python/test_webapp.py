@@ -517,6 +517,24 @@ class QueueStoreTests(unittest.TestCase):
         self.assertEqual(len(runqueue.state()["items"]), 2)
         self.assertEqual(runqueue.state()["items"][0]["state"], "running")
 
+    def test_resume_accumulates_only_active_time(self):
+        item = runqueue.add({"model": "m", "run_id": "r1"})
+        runqueue.update(item["id"], state="failed", run_name="m_r1",
+                        started="2026-12-22T21:00:00+03:00",
+                        finished="2026-12-22T22:00:00+03:00", error="interrupted")
+        resumed = runqueue.begin_run({"model": "m", "run_id": "r1", "resume": True},
+                                     "m_r1", "r1")
+        self.assertEqual(resumed["elapsed_s"], 3600.0)
+        self.assertNotEqual(resumed["started"], "2026-12-22T21:00:00+03:00")
+        self.assertEqual(resumed["finished"], "")
+        runqueue.update(item["id"], state="failed",
+                        started="2026-12-22T23:00:00+03:00",
+                        finished="2026-12-22T23:30:00+03:00")
+        again = runqueue.mark_running(item["id"])
+        self.assertEqual(again["elapsed_s"], 5400.0)
+        self.assertEqual(again["finished"], "")
+        self.assertNotEqual(again["started"], "2026-12-22T23:00:00+03:00")
+
 
 class RunScriptTests(unittest.TestCase):
     def test_run_log_is_written_directly_not_through_a_pipe(self):
@@ -851,6 +869,22 @@ class HttpTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             self.post("/api/queue/start", {})
         self.assertEqual(ctx.exception.code, 400)
+
+    def test_adding_to_queue_while_run_active_arms_queue(self):
+        self.post("/api/queue/clear", {})
+        job = self.app.jobs.start("run", "fake_active",
+                                  ["python3", "-c", "import time; time.sleep(30)"],
+                                  dict(os.environ), store.HERE)
+        try:
+            time.sleep(0.2)
+            self.post("/api/queue/add", {"run": {"model": "__no_such_model__", "run_id": "next1"}})
+            _, queue = self.get("/api/queue")
+            self.assertTrue(queue["active"])
+            self.assertEqual([i["state"] for i in queue["items"]], ["queued"])
+        finally:
+            self.app.jobs.cancel(job.job_id)
+            job.thread.join(10)
+            self.post("/api/queue/clear", {})
 
     def test_queue_reorder_moves_queued_items_and_pending_steps(self):
         self.post("/api/queue/clear", {})
