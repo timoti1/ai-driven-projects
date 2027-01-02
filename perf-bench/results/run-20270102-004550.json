@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-004550",
+ "tag": "qwen4-dealignai-valinor-dflash",
+ "status": "completed",
+ "started_at": "2027-01-02T00:45:50+03:00",
+ "finished_at": "2027-01-02T00:46:07+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 5812,
+     "model": "/media/timoti/Data/models/dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF/Qwen4-35B-A3B-Q4_K_M.gguf",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:5812"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "qwen4-dealignai-valinor-dflash",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 5739,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=2.5% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 4676.78,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Data/models/dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF/Qwen4-35B-A3B-Q4_K_M.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:45:50+03:00",
+   "finished_at": "2027-01-02T00:46:07+03:00",
+   "tag": "qwen4-dealignai-valinor-dflash",
+   "run_id": "20270102-004550",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5739,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=6.5%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 138.68,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Data/models/dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF/Qwen4-35B-A3B-Q4_K_M.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:45:50+03:00",
+   "finished_at": "2027-01-02T00:46:07+03:00",
+   "tag": "qwen4-dealignai-valinor-dflash",
+   "run_id": "20270102-004550",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5739,
+   "detail": "draft_tokens=919 draft_per_out=0.897 acc_per_out=0.523",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.5832,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Data/models/dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF/Qwen4-35B-A3B-Q4_K_M.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:45:50+03:00",
+   "finished_at": "2027-01-02T00:46:07+03:00",
+   "tag": "qwen4-dealignai-valinor-dflash",
+   "run_id": "20270102-004550",
+   "gpu_after": {}
+  }
+ ]
+}

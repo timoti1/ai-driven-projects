@@ -67,6 +67,21 @@ def _load_bench_file(kind, bench):
     return _BENCH_FILE_CACHE[cache_key]
 
 
+def _path_sig(path):
+    try:
+        st = os.stat(path)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def _dir_mtime_ns(path):
+    try:
+        return os.stat(path).st_mtime_ns
+    except OSError:
+        return 0
+
+
 def benches():
     global _BENCHES_CACHE
     if _BENCHES_CACHE is None:
@@ -174,47 +189,99 @@ def _answers_by_id(answers, ids=None):
     return out
 
 
-def answered_counts(run_name, run_dir=None):
+def _results_answered(results):
+    out = {}
+    per = (results or {}).get("per_benchmark") or {}
+    if not isinstance(per, dict):
+        return out
+    for label, key in SCORE_KEY_TO_BENCH.items():
+        entry = per.get(label)
+        if not isinstance(entry, dict):
+            continue
+        value = entry.get("answered")
+        if value is None and entry.get("complete"):
+            value = entry.get("total")
+        if value is not None:
+            try:
+                out[key] = int(value)
+            except (TypeError, ValueError):
+                pass
+    return out
+
+
+def _results_fresh(run_name, run_dir, results):
+    if not results:
+        return False
+    rp = os.path.join(RESULTS, f"results_{run_name}.json")
+    try:
+        rst = os.stat(rp).st_mtime_ns
+    except OSError:
+        return False
+    try:
+        if os.stat(os.path.join(run_dir, "answers.json")).st_mtime_ns > rst:
+            return False
+    except OSError:
+        pass
+    return True
+
+
+def _humaneval_count(run_dir):
+    path = os.path.join(run_dir, "solutions.py")
+    text = ""
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    truth = {str(t["id"]): t for t in _load_bench_file("truth", "humaneval")}
+    questions = _load_bench_file("questions", "humaneval")
+    count = 0
+    for item in questions:
+        qid = str(item.get("id"))
+        ep = (truth.get(qid) or {}).get("entry_point") \
+            or _entry_point(item.get("prompt", ""))
+        if ep and re.search(rf"def {re.escape(ep)}\(", text):
+            count += 1
+    return min(count, len(questions))
+
+
+def answered_counts(run_name, run_dir=None, results=None):
     """Answered question count per bench, exactly as run.sh counts them."""
     run_dir = run_dir or os.path.join(RUNS, run_name)
+    if results is None:
+        results = read_results(run_name)
+    from_results = _results_answered(results) if _results_fresh(run_name, run_dir, results) else {}
     counts = {}
+    answers = None
     answers_path = os.path.join(run_dir, "answers.json")
-    answers = _json(answers_path) if os.path.exists(answers_path) else {}
     for key, _, _ in BENCHES:
+        if key in from_results:
+            counts[key] = from_results[key]
+            continue
         if key in TEXT_BENCHES:
+            if answers is None:
+                answers = _json(answers_path) if os.path.exists(answers_path) else {}
             qids = [q["id"] for q in _load_bench_file("questions", key)]
             counts[key] = len(_answers_by_id(answers.get(key, {}) or {}, qids))
         elif key in CODE_BENCHES:
             questions = _load_bench_file("questions", key)
+            tasks_dir = os.path.join(run_dir, key, "tasks")
             count = 0
-            for item in questions:
-                if os.path.exists(os.path.join(run_dir, key, "tasks", str(item["id"]), ".done")):
-                    count += 1
+            if os.path.isdir(tasks_dir):
+                count = len(glob.glob(os.path.join(tasks_dir, "*", ".done")))
             counts[key] = min(count, len(questions))
         elif key == "humaneval":
-            path = os.path.join(run_dir, "solutions.py")
-            text = ""
-            if os.path.exists(path):
-                with open(path, encoding="utf-8") as f:
-                    text = f.read()
-            truth = {str(t["id"]): t for t in _load_bench_file("truth", key)}
-            questions = _load_bench_file("questions", key)
-            count = 0
-            for item in questions:
-                qid = str(item.get("id"))
-                ep = (truth.get(qid) or {}).get("entry_point") \
-                    or _entry_point(item.get("prompt", ""))
-                if ep and re.search(rf"def {re.escape(ep)}\(", text):
-                    count += 1
-            counts[key] = min(count, len(questions))
+            counts[key] = _humaneval_count(run_dir)
         else:
-            counts[key] = len(glob.glob(os.path.join(run_dir, key, "*.txt")))
+            bench_dir = os.path.join(run_dir, key)
+            try:
+                counts[key] = sum(1 for name in os.listdir(bench_dir)
+                                  if name.endswith(".txt"))
+            except OSError:
+                counts[key] = 0
     return counts
 
 
-def run_progress(run_name):
+def _progress_from_counts(run_name, counts):
     totals = {b["key"]: b["questions"] for b in benches()}
-    counts = answered_counts(run_name)
     per = {key: {"answered": counts.get(key, 0), "total": totals.get(key, 0)}
            for key in BENCH_KEYS}
     answered = sum(min(v["answered"], v["total"]) for v in per.values())
@@ -227,6 +294,10 @@ def run_progress(run_name):
         status = "partial"
     return {"run_name": run_name, "per_bench": per, "answered": answered,
             "total": total, "status": status}
+
+
+def run_progress(run_name, results=None):
+    return _progress_from_counts(run_name, answered_counts(run_name, results=results))
 
 
 def active_run():
@@ -429,40 +500,64 @@ def recent_partial_run(max_age_h=2.0):
 
 def loops(run_name, run_dir=None):
     run_dir = run_dir or os.path.join(RUNS, run_name)
+    try:
+        names = set(os.listdir(run_dir))
+    except OSError:
+        names = set()
     out = []
     for key in BENCH_KEYS:
-        path = os.path.join(run_dir, f".loop_{key}")
-        if os.path.exists(path):
-            with open(path, encoding="utf-8") as f:
+        fname = f".loop_{key}"
+        if fname in names:
+            with open(os.path.join(run_dir, fname), encoding="utf-8") as f:
                 out.append({"bench": key, "reason": f.read().strip()})
     return out
 
 
 def run_times(run_name, run_dir=None):
     run_dir = run_dir or os.path.join(RUNS, run_name)
+    results = read_results(run_name)
     out = {}
-    for key in BENCH_KEYS:
-        value = scorer.load_time(run_dir, key)
+    for label, key in SCORE_KEY_TO_BENCH.items():
+        entry = (results.get("per_benchmark") or {}).get(label) or {}
+        value = entry.get("time_s")
         if value is not None:
             out[key] = value
-    results = read_results(run_name)
-    for label, key in SCORE_KEY_TO_BENCH.items():
-        if key not in out:
-            value = ((results.get("per_benchmark") or {}).get(label) or {}).get("time_s")
-            if value is not None:
-                out[key] = value
+    missing = [key for key in BENCH_KEYS if key not in out]
+    if missing:
+        try:
+            names = set(os.listdir(run_dir))
+        except OSError:
+            names = set()
+        for key in missing:
+            fname = f"time_{key}.txt"
+            if fname not in names:
+                continue
+            try:
+                with open(os.path.join(run_dir, fname), encoding="utf-8") as f:
+                    content = f.read().strip()
+            except OSError:
+                continue
+            m = re.search(r"(\d+\.?\d*)", content)
+            if m:
+                out[key] = float(m.group(1))
     return out
 
 
 def run_files(run_name, run_dir=None):
     run_dir = run_dir or os.path.join(RUNS, run_name)
     out = []
-    for path in sorted(glob.glob(os.path.join(run_dir, "*"))):
-        if os.path.isdir(path):
-            out.append({"name": os.path.basename(path) + "/", "directory": True})
-        else:
-            out.append({"name": os.path.basename(path),
-                        "bytes": os.path.getsize(path)})
+    try:
+        entries = sorted(os.scandir(run_dir), key=lambda e: e.name)
+    except OSError:
+        entries = []
+    for entry in entries:
+        try:
+            if entry.is_dir():
+                out.append({"name": entry.name + "/", "directory": True})
+            else:
+                out.append({"name": entry.name, "bytes": entry.stat().st_size})
+        except OSError:
+            continue
     return out
 
 
@@ -490,11 +585,36 @@ def _merge_scored_answers(progress, results):
             ("partial" if answered else "raw")}
 
 
+_RUN_ENTRY_CACHE = {}
+
+
+def _run_entry_stamp(run_name):
+    run_dir = os.path.join(RUNS, run_name)
+    stamp = [
+        RUNS, run_name,
+        _path_sig(os.path.join(RESULTS, f"results_{run_name}.json")),
+        _path_sig(os.path.join(META, f"meta_{run_name}.json")),
+        _path_sig(os.path.join(run_dir, "answers.json")),
+        _path_sig(os.path.join(run_dir, "run_meta.json")),
+        _dir_mtime_ns(run_dir),
+    ]
+    if stamp[2] is None:
+        for bench in sorted(AGENT_BENCHES | CODE_BENCHES):
+            stamp.append(_dir_mtime_ns(os.path.join(run_dir, bench)))
+        stamp.append(int(time.time() // 30))
+    return tuple(stamp)
+
+
 def run_entry(run_name):
+    key = (RUNS, run_name)
+    stamp = _run_entry_stamp(run_name)
+    cached = _RUN_ENTRY_CACHE.get(key)
+    if cached and cached[0] == stamp:
+        return dict(cached[1])
     run_dir = os.path.join(RUNS, run_name)
     meta = read_meta(run_name)
     results = read_results(run_name)
-    progress = run_progress(run_name)
+    progress = run_progress(run_name, results=results)
     if results:
         progress = _merge_scored_answers(progress, results)
     times = run_times(run_name)
@@ -532,6 +652,8 @@ def run_entry(run_name):
                     if created else ""),
         "detail_url": f"#/runs/{run_name}",
     }
+    _RUN_ENTRY_CACHE[key] = (stamp, entry)
+    return dict(entry)
 
 
 def list_runs(q="", status=None, model=None, scored=None):
@@ -798,7 +920,7 @@ SCORE_KEY_TO_BENCH = {
 BENCH_TO_SCORE_KEY = {v: k for k, v in SCORE_KEY_TO_BENCH.items()}
 
 
-def _walk_answers(run_name):
+def _walk_answers(run_name, results=None):
     """Per-question correctness over the fixed sample order.
 
     HumanEval is skipped (needs code execution). ClassEval/Polyglot tasks get
@@ -807,6 +929,9 @@ def _walk_answers(run_name):
     are reported as pending instead of deflating the curve."""
     run_dir = os.path.join(RUNS, run_name)
     answers_path = os.path.join(run_dir, "answers.json")
+    if results is None:
+        results = read_results(run_name)
+    fresh_results = _results_fresh(run_name, run_dir, results)
     answers = _json(answers_path) if os.path.exists(answers_path) else {}
     points = []
     benches_out = []
@@ -823,11 +948,16 @@ def _walk_answers(run_name):
         bench_answered = 0
         bench_correct = 0
         if key in CODE_BENCHES:
-            for item in questions:
-                tid = str(item["id"])
-                if not os.path.exists(os.path.join(run_dir, key, "tasks", tid, ".done")):
-                    continue
-                bench_answered += 1
+            if fresh_results:
+                entry = (results.get("per_benchmark") or {}).get(
+                    BENCH_TO_SCORE_KEY.get(key)) or {}
+                count = entry.get("answered")
+                bench_answered = min(len(questions), int(count)) if count is not None else 0
+            else:
+                tasks_dir = os.path.join(run_dir, key, "tasks")
+                bench_answered = min(len(questions), len(glob.glob(
+                    os.path.join(tasks_dir, "*", ".done")))) if os.path.isdir(tasks_dir) else 0
+            for _ in range(bench_answered):
                 answered_total += 1
                 acc = (round(100.0 * correct_total / graded_answered, 2)
                        if graded_answered else 0.0)
@@ -841,11 +971,17 @@ def _walk_answers(run_name):
                     "correct": None, "acc": None, "pending": True})
             continue
         if key in AGENT_BENCHES:
+            bench_dir = os.path.join(run_dir, key)
+            try:
+                present = set(os.listdir(bench_dir))
+            except OSError:
+                present = set()
             for item in questions:
                 task = item.get("sandbox", "")
-                path = os.path.join(run_dir, key, f"{task}.txt")
-                if not os.path.exists(path):
+                fname = f"{task}.txt"
+                if fname not in present:
                     continue
+                path = os.path.join(bench_dir, fname)
                 with open(path, encoding="utf-8") as f:
                     mine = f.read().strip()
                 expected = str(truth.get(str(item["id"]), {}).get("answer", ""))
@@ -891,26 +1027,44 @@ def _walk_answers(run_name):
 
 
 _CURVE_CACHE = {}
+_WALK_CACHE = {}
 
 
 def _curve_stamp(run_name):
     run_dir = os.path.join(RUNS, run_name)
-    parts = [run_dir]
-    for name in ("answers.json", "solutions.py"):
-        path = os.path.join(run_dir, name)
-        try:
-            st = os.stat(path)
-            parts.append((name, st.st_mtime_ns, st.st_size))
-        except OSError:
-            parts.append((name, 0, 0))
+    answers_sig = _path_sig(os.path.join(run_dir, "answers.json"))
+    results_sig = _path_sig(os.path.join(RESULTS, f"results_{run_name}.json"))
+    parts = [RUNS, run_dir, answers_sig,
+             _path_sig(os.path.join(run_dir, "solutions.py")), results_sig]
+    results_fresh = bool(results_sig) and (
+        not answers_sig or answers_sig[0] <= results_sig[0])
     for bench in sorted(AGENT_BENCHES):
-        files = glob.glob(os.path.join(run_dir, bench, "*.txt"))
-        parts.append((bench, len(files), sum(os.path.getsize(f) for f in files)))
+        bench_dir = os.path.join(run_dir, bench)
+        try:
+            count = sum(1 for name in os.listdir(bench_dir) if name.endswith(".txt"))
+        except OSError:
+            count = 0
+        parts.append((bench, count, _dir_mtime_ns(bench_dir)))
     for bench in sorted(CODE_BENCHES):
-        files = glob.glob(os.path.join(run_dir, bench, "tasks", "*", ".done"))
-        newest = max((os.stat(f).st_mtime_ns for f in files), default=0)
-        parts.append((bench, len(files), newest))
+        if results_fresh:
+            parts.append((bench, "results"))
+        else:
+            tasks_dir = os.path.join(run_dir, bench, "tasks")
+            count = len(glob.glob(os.path.join(tasks_dir, "*", ".done"))) \
+                if os.path.isdir(tasks_dir) else 0
+            parts.append((bench, count))
     return tuple(parts)
+
+
+def _walk_answers_cached(run_name, results=None, stamp=None):
+    key = (RUNS, run_name)
+    stamp = stamp if stamp is not None else _curve_stamp(run_name)
+    cached = _WALK_CACHE.get(key)
+    if cached and cached[0] == stamp:
+        return cached[1]
+    walked = _walk_answers(run_name, results=results)
+    _WALK_CACHE[key] = (stamp, walked)
+    return walked
 
 
 def curve_data(run_name):
@@ -918,10 +1072,11 @@ def curve_data(run_name):
 
     Cached on the answers' size/mtime so the live dashboard can poll it cheaply."""
     stamp = _curve_stamp(run_name)
-    cached = _CURVE_CACHE.get(run_name)
+    key = (RUNS, run_name)
+    cached = _CURVE_CACHE.get(key)
     if cached and cached[0] == stamp:
         return cached[1]
-    walked = _walk_answers(run_name)
+    walked = _walk_answers_cached(run_name, stamp=stamp)
     answered, graded = walked["answered"], walked["graded_answered"]
     correct = walked["correct"]
     data = {"run_name": run_name, "points": walked["points"],
@@ -931,11 +1086,11 @@ def curve_data(run_name):
             "overall_acc": round(100.0 * correct / graded, 1) if graded else None,
             "excluded": ["humaneval"],
             "pending_benches": ["classeval", "polyglot"]}
-    _CURVE_CACHE[run_name] = (stamp, data)
+    _CURVE_CACHE[key] = (stamp, data)
     return data
 
 
-def run_bench_scores(run_name):
+def run_bench_scores(run_name, walked=None):
     """Per-bench accuracy for bars: results_<RUN>.json first, else the answers."""
     results = read_results(run_name)
     out = {}
@@ -948,7 +1103,9 @@ def run_bench_scores(run_name):
     missing = [k for k in BENCH_KEYS if k not in out and k != "humaneval"
                and k not in CODE_BENCHES]
     if missing:
-        for bench in _walk_answers(run_name)["benches"]:
+        if walked is None:
+            walked = _walk_answers_cached(run_name)
+        for bench in walked["benches"]:
             if bench["bench"] in out or bench.get("pending"):
                 continue
             out[bench["bench"]] = {"correct": bench["correct"],
@@ -957,6 +1114,56 @@ def run_bench_scores(run_name):
                                    "acc": bench["acc"], "source": "answers",
                                    "partial": bench["answered"] < bench["total"]}
     return out
+
+
+_COMPACTION_CACHE = {}
+_COMPACTION_PATTERN = b'"type":"compaction_start"'
+
+
+def live_compactions(run_name):
+    """Count compaction_start events across pi_stream logs, reading only appended bytes."""
+    run_dir = os.path.join(RUNS, run_name)
+    try:
+        names = sorted(os.listdir(run_dir))
+    except OSError:
+        return 0
+    total = 0
+    for name in names:
+        if not (name.startswith("pi_stream_") and name.endswith(".jsonl")):
+            continue
+        path = os.path.join(run_dir, name)
+        key = (RUNS, run_name, name)
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            continue
+        offset, count, tail = _COMPACTION_CACHE.get(key, (0, 0, b""))
+        if size < offset:
+            offset, count, tail = 0, 0, b""
+        if size > offset:
+            try:
+                with open(path, "rb") as f:
+                    f.seek(offset)
+                    chunk = f.read()
+            except OSError:
+                continue
+            had = len(tail)
+            data = tail + chunk
+            hits = 0
+            pos = 0
+            while True:
+                pos = data.find(_COMPACTION_PATTERN, pos)
+                if pos < 0:
+                    break
+                if pos + len(_COMPACTION_PATTERN) > had:
+                    hits += 1
+                pos += len(_COMPACTION_PATTERN)
+            count += hits
+            tail = data[-64:]
+            offset = max(offset, size)
+            _COMPACTION_CACHE[key] = (offset, count, tail)
+        total += count
+    return total
 
 
 def dashboard_candidates():
@@ -980,17 +1187,31 @@ def dashboard_runs(names=None):
     known = set(known_runs())
     out = []
     for name in [n for n in (names or []) if n in known]:
-        scores = run_bench_scores(name)
         results = read_results(name)
+        walked = None
+        if not results:
+            walked = _walk_answers_cached(name, results=results)
+        scores = run_bench_scores(name, walked=walked)
         meta = read_meta(name)
         overall = (results or {}).get("overall") or {}
         overall_acc = overall.get("acc")
         if overall_acc is None:
-            walked = _walk_answers(name)
+            if walked is None:
+                walked = _walk_answers_cached(name, results=results)
             graded = walked.get("graded_answered", walked["answered"])
             overall_acc = (round(100.0 * walked["correct"] / graded, 1)
                            if graded else None)
-        progress = run_progress(name)
+        if walked is not None:
+            counts = {key: 0 for key in BENCH_KEYS}
+            for bench in walked["benches"]:
+                counts[bench["bench"]] = bench["answered"]
+            from_results = _results_answered(results) if _results_fresh(
+                name, os.path.join(RUNS, name), results) else {}
+            counts["humaneval"] = from_results.get(
+                "humaneval", _humaneval_count(os.path.join(RUNS, name)))
+            progress = _progress_from_counts(name, counts)
+        else:
+            progress = run_progress(name, results=results)
         out.append({
             "run_name": name, "config": config_label(name, meta),
             "model": compare.resolve_model(name), "status": progress["status"],

@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-003917",
+ "tag": "qwen38-flash-avalon-baseline",
+ "status": "completed",
+ "started_at": "2027-01-02T00:39:17+03:00",
+ "finished_at": "2027-01-02T00:40:20+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "avalon-qwen3.8-flash-next",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "qwen38-flash-avalon-baseline",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 4009,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=8.0% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 1618.96,
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen3.8-flash-next",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:39:17+03:00",
+   "finished_at": "2027-01-02T00:40:20+03:00",
+   "tag": "qwen38-flash-avalon-baseline",
+   "run_id": "20270102-003917",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 4009,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=1.0%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 75.33,
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen3.8-flash-next",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:39:17+03:00",
+   "finished_at": "2027-01-02T00:40:20+03:00",
+   "tag": "qwen38-flash-avalon-baseline",
+   "run_id": "20270102-003917",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 4009,
+   "detail": "draft_tokens=865 draft_per_out=0.845 acc_per_out=0.717",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.8486,
+   "target": "http://192.168.1.104:8080",
+   "model": "avalon-qwen3.8-flash-next",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:39:17+03:00",
+   "finished_at": "2027-01-02T00:40:20+03:00",
+   "tag": "qwen38-flash-avalon-baseline",
+   "run_id": "20270102-003917",
+   "gpu_after": {}
+  }
+ ]
+}

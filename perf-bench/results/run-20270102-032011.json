@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-032011",
+ "tag": "cleanup-daisyrose-27b-IQ3_XXS-ROCm",
+ "status": "completed",
+ "started_at": "2027-01-02T03:20:11+03:00",
+ "finished_at": "2027-01-02T03:20:55+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "daisyrose-27b-IQ3_XXS-ROCm",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "cleanup-daisyrose-27b-IQ3_XXS-ROCm",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 600,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 3977,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=0.1% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 1260.09,
+   "target": "http://192.168.1.104:8080",
+   "model": "daisyrose-27b-IQ3_XXS-ROCm",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T03:20:11+03:00",
+   "finished_at": "2027-01-02T03:20:55+03:00",
+   "tag": "cleanup-daisyrose-27b-IQ3_XXS-ROCm",
+   "run_id": "20270102-032011",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3977,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=0.1%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 87.83,
+   "target": "http://192.168.1.104:8080",
+   "model": "daisyrose-27b-IQ3_XXS-ROCm",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T03:20:11+03:00",
+   "finished_at": "2027-01-02T03:20:55+03:00",
+   "tag": "cleanup-daisyrose-27b-IQ3_XXS-ROCm",
+   "run_id": "20270102-032011",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3977,
+   "detail": "draft_tokens=882 draft_per_out=0.861 acc_per_out=0.709",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.8231,
+   "target": "http://192.168.1.104:8080",
+   "model": "daisyrose-27b-IQ3_XXS-ROCm",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T03:20:11+03:00",
+   "finished_at": "2027-01-02T03:20:55+03:00",
+   "tag": "cleanup-daisyrose-27b-IQ3_XXS-ROCm",
+   "run_id": "20270102-032011",
+   "gpu_after": {}
+  }
+ ]
+}

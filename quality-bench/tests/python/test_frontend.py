@@ -64,6 +64,41 @@ class FrontendContractTests(unittest.TestCase):
             self.assertIn(marker, self.table)
         self.assertIn("columnOrder", self.js)
 
+    def test_chart_value_mode_switch(self):
+        for marker in ("chartMode", "chart-mode", "live-dash-mode", "setChartMode",
+                       "Correct answers", "Time spent", "lineAxis", "mode === 'correct'",
+                       "mode === 'time'", "correct total", "cumulative elapsed time"):
+            self.assertIn(marker, self.js + read("js", "charts.js"))
+        self.assertNotIn("chart-xmode", self.js)
+        self.assertNotIn("live-dash-xmode", self.js)
+        self.assertNotIn("X values", self.js)
+        script = (
+            "import {lineChartSvg} from './webapp/static/js/charts.js';"
+            "const s=[{name:'m',color:'#000',points:[[1,50],[2,100],[10,80]]}];"
+            "const c=lineChartSvg({series:s,segments:[{start:0,end:5,label:'GSM'}],xMax:10,mode:'correct'});"
+            "console.log(c.includes('cumulative correct answers'), !c.includes('>100%<'), c.includes('>8<'), c.includes('>10<'), c.match(/class=\"chart-tick\"/g).length);"
+        )
+        p = subprocess.run(["node", "--input-type=module", "-e", script],
+                           cwd=ROOT, capture_output=True, text=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue(p.stdout.strip().startswith("true true"))
+
+    def test_curve_tooltips_show_elapsed_time_without_overall_word(self):
+        for marker in ("curveTimeAt", "getRunTiming", "timeAt", "durationText",
+                       "progress · answered", "· cumulative ${spent}", "answeredBefore"):
+            self.assertIn(marker, self.js + self.chart if hasattr(self, "chart") else
+                          self.js + read("js", "charts.js"))
+        charts = read("js", "charts.js")
+        self.assertNotIn("overall progress", charts)
+        self.assertNotIn("/ overall", charts)
+
+    def test_dashboard_defaults_to_current_run_only(self):
+        block = self.js[self.js.index("async function mountDashboard"):]
+        block = block[:block.index("\n}\n") + 3]
+        self.assertIn("selected: new Set([baseRun])", block)
+        self.assertNotIn("dash.candidates.slice(0, 3)", block)
+        self.assertIn("dash.selected = new Set([baseRun])", block)
+
     def test_table_columns_map_nested_fields_for_filters(self):
         # the filter popup lists unique value() results, so every chart/compare
         # column must expose its nested field there (regression: "—" only)
@@ -136,6 +171,12 @@ class FrontendContractTests(unittest.TestCase):
         self.assertIn("if (page !== 'run')", body)
         self.assertIn("ensureLivePanel();\n      return mountLive(job)", body)
 
+    def test_chart_tooltip_keeps_time_on_one_line(self):
+        self.assertIn("chart-tip-name", self.js + read("js", "charts.js"))
+        self.assertIn(".chart-tip-name", self.css)
+        self.assertIn("white-space: nowrap", self.css)
+        self.assertIn("max-width: min(720px", self.css)
+
     def test_styles_are_the_shared_design_tokens(self):
         for token in ("--primary:#2563eb", "--radius:12px", "--sidebar:240px",
                       "Inter", "Manrope", "dt-toolbar", ':root[data-theme="dark"]',
@@ -190,6 +231,8 @@ class FrontendContractTests(unittest.TestCase):
             "console.log((bands.match(/class=\"chart-band\"/g)||[]).length);"
             "const lbands = (line.match(/class=\"chart-band\"/g)||[]).length;"
             "console.log(lbands);"
+            "const tline = lineChartSvg({series:[{name:'a',color:'#000',points:[[1,50],[10,80]],timeAt:x=>x*10}],segments:[{start:0,end:10,label:'A'}],xMax:10,mode:'time'});"
+            "console.log(tline.includes('cumulative elapsed time'), tline.includes('polyline'), tline.includes('questions answered'));"
         )
         p = subprocess.run(["node", "--input-type=module", "-e", script],
                            cwd=ROOT, capture_output=True, text=True, timeout=30)
@@ -201,6 +244,23 @@ class FrontendContractTests(unittest.TestCase):
         self.assertEqual(lines[3], "true")
         self.assertEqual(lines[4], "1")   # odd bar groups get the band class
         self.assertEqual(lines[5], "1")   # the second bench segment is banded
+        self.assertEqual(lines[6], "true true true")
+
+    def test_live_dashboard_curves_can_be_toggled(self):
+        for marker in ("live-dash-models", "data-live-curve", "liveDashHidden",
+                       "renderLiveDashModels", "paintLiveDash",
+                       "qb.live.curves", "ensureLiveDashHidden", "saveLiveDashHidden"):
+            self.assertIn(marker, self.js)
+
+    def test_queue_rows_and_detail_show_total_time(self):
+        for marker in ("formatDuration", "queueTimeHtml", "updateQueueTimers",
+                       "data-queue-start", "data-queue-running", "queue-time",
+                       "Total time", "bench-total", "queueColumns", "run-queue",
+                       "state.queueTable", "onQueueListClick"):
+            self.assertIn(marker, self.js)
+        self.assertIn(".queue-time", self.css)
+        self.assertIn(".queue-actions", self.css)
+        self.assertIn("label: 'Compactions'", self.js)
 
     def test_queue_rows_are_reorderable(self):
         for marker in ("/api/queue/reorder", "data-queue-move",

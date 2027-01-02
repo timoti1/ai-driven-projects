@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270101-043750",
+ "tag": "mistral-baseline-strata-dmtp5",
+ "status": "completed",
+ "started_at": "2027-01-01T04:37:50+03:00",
+ "finished_at": "2027-01-01T04:39:04+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "mistral5-nano-95b-a7b-compact",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "mistral-baseline-strata-dmtp5",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 3589,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=heuristic spread=0.2% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 2243.2,
+   "target": "http://192.168.1.104:8080",
+   "model": "mistral5-nano-95b-a7b-compact",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T04:37:50+03:00",
+   "finished_at": "2027-01-01T04:39:04+03:00",
+   "tag": "mistral-baseline-strata-dmtp5",
+   "run_id": "20270101-043750",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3589,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=heuristic spread=0.0%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 79.8,
+   "target": "http://192.168.1.104:8080",
+   "model": "mistral5-nano-95b-a7b-compact",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T04:37:50+03:00",
+   "finished_at": "2027-01-01T04:39:04+03:00",
+   "tag": "mistral-baseline-strata-dmtp5",
+   "run_id": "20270101-043750",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3589,
+   "detail": "draft_tokens=679 draft_per_out=0.663 acc_per_out=0.35",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.5272,
+   "target": "http://192.168.1.104:8080",
+   "model": "mistral5-nano-95b-a7b-compact",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T04:37:50+03:00",
+   "finished_at": "2027-01-01T04:39:04+03:00",
+   "tag": "mistral-baseline-strata-dmtp5",
+   "run_id": "20270101-043750",
+   "gpu_after": {}
+  }
+ ]
+}

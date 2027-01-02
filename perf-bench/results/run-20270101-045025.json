@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270101-045025",
+ "tag": "mistral-valinor-mxfp4-auto-200k-dflashq8",
+ "status": "completed",
+ "started_at": "2027-01-01T04:50:25+03:00",
+ "finished_at": "2027-01-01T04:51:03+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 5812,
+     "model": "/media/timoti/Data/PolyStrata-data/models/nemochonk-mxfp4/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:5812"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "mistral-valinor-mxfp4-auto-200k-dflashq8",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 5160,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=1.2% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 1993.76,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Data/PolyStrata-data/models/nemochonk-mxfp4/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T04:50:25+03:00",
+   "finished_at": "2027-01-01T04:51:03+03:00",
+   "tag": "mistral-valinor-mxfp4-auto-200k-dflashq8",
+   "run_id": "20270101-045025",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5160,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=4.8%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 63.95,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Data/PolyStrata-data/models/nemochonk-mxfp4/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T04:50:25+03:00",
+   "finished_at": "2027-01-01T04:51:03+03:00",
+   "tag": "mistral-valinor-mxfp4-auto-200k-dflashq8",
+   "run_id": "20270101-045025",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5160,
+   "detail": "draft_tokens=996 draft_per_out=0.973 acc_per_out=0.337",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.3464,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Data/PolyStrata-data/models/nemochonk-mxfp4/NemoChonk-Nano-95B-A7B-Preview-MXFP4_MOE-00001-of-00002.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T04:50:25+03:00",
+   "finished_at": "2027-01-01T04:51:03+03:00",
+   "tag": "mistral-valinor-mxfp4-auto-200k-dflashq8",
+   "run_id": "20270101-045025",
+   "gpu_after": {}
+  }
+ ]
+}

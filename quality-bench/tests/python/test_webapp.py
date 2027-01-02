@@ -429,6 +429,28 @@ models:
             store.RUNS, store.RESULTS, store.META = saved
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_live_compactions_counts_appended_events_once(self):
+        tmp = tempfile.mkdtemp()
+        saved = store.RUNS
+        store.RUNS = tmp
+        try:
+            rd = os.path.join(tmp, "r_live")
+            os.makedirs(rd)
+            path = os.path.join(rd, "pi_stream_mmlu.jsonl")
+            with open(path, "w") as f:
+                f.write('{"type":"message"}\n')
+            self.assertEqual(store.live_compactions("r_live"), 0)
+            with open(path, "a") as f:
+                f.write('{"type":"compaction_start"}\n')
+            self.assertEqual(store.live_compactions("r_live"), 1)
+            self.assertEqual(store.live_compactions("r_live"), 1)
+            with open(path, "a") as f:
+                f.write('{"type":"compaction_start"}\n')
+            self.assertEqual(store.live_compactions("r_live"), 2)
+        finally:
+            store.RUNS = saved
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_math_equivalence_is_reused(self):
         self.assertTrue(store._equal(bench="math", mine="1/4", expected="\\frac{1}{4}"))
         self.assertFalse(store._equal(bench="mmlu", mine="A", expected="B"))
@@ -479,6 +501,21 @@ class QueueStoreTests(unittest.TestCase):
         runqueue.finish_batch_if_done()
         self.assertFalse(runqueue.state()["active"])
         self.assertEqual(runqueue.clear()["items"], [])
+
+    def test_begin_run_adopts_existing_item_or_adds_new(self):
+        failed = runqueue.add({"model": "m", "run_id": "r1"})
+        runqueue.update(failed["id"], state="failed", run_name="m_r1",
+                        error="interrupted", finished="old")
+        adopted = runqueue.begin_run({"model": "m", "run_id": "r1", "resume": True},
+                                     "m_r1", "r1")
+        self.assertEqual(adopted["id"], failed["id"])
+        self.assertEqual(adopted["state"], "running")
+        self.assertEqual(adopted["error"], "")
+        self.assertEqual(adopted["finished"], "")
+        fresh = runqueue.begin_run({"model": "n", "note": "new"}, "n_r2", "r2")
+        self.assertEqual(fresh["state"], "running")
+        self.assertEqual(len(runqueue.state()["items"]), 2)
+        self.assertEqual(runqueue.state()["items"][0]["state"], "running")
 
 
 class RunScriptTests(unittest.TestCase):
@@ -719,7 +756,13 @@ class HttpTests(unittest.TestCase):
         self.assertIn(job["job_id"], self.app.jobs.jobs)
         self.assertEqual(job["questions"]["overall"]["total"],
                          sum(b["questions"] for b in store.benches()))
+        _, queue = self.get("/api/queue")
+        self.assertTrue(any(i["run_name"] == job["run_name"] and i["state"] == "running"
+                            for i in queue["items"]))
         self.app.jobs.jobs[job["job_id"]].thread.join(60)
+        _, queue = self.get("/api/queue")
+        self.assertTrue(any(i["run_name"] == job["run_name"] and i["state"] == "failed"
+                            for i in queue["items"]))
         _, subset = self.post("/api/runs", {"model": "__no_such_model__",
                                             "benches": ["gsm8k", "mmlu"]})
         self.assertEqual(subset["questions"]["overall"]["total"], 200)
@@ -867,6 +910,21 @@ class HttpTests(unittest.TestCase):
         self.assertEqual([i["state"] for i in queue["items"]], ["failed", "failed"])
         self.assertFalse(queue["active"])
         self.assertIsNone(self.app.queue_tick())
+        self.post("/api/queue/clear", {})
+
+    def test_queue_reports_existing_run_dirs(self):
+        self.post("/api/queue/clear", {})
+        known = next(n for n in store.known_runs()
+                     if os.path.isdir(os.path.join(store.RUNS, n)))
+        done = runqueue.add({"model": "m", "run_id": "r"})
+        runqueue.update(done["id"], state="failed", error="interrupted", run_name=known)
+        queued = runqueue.add({"model": "other", "run_id": "new"})
+        _, queue = self.get("/api/queue")
+        by_id = {i["id"]: i for i in queue["items"]}
+        self.assertTrue(by_id[done["id"]]["run_exists"])
+        self.assertFalse(by_id[queued["id"]]["run_exists"])
+        self.assertIn("compactions", by_id[done["id"]])
+        self.assertIn("compactions", by_id[queued["id"]])
         self.post("/api/queue/clear", {})
 
     def test_validation_errors(self):

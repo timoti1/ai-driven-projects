@@ -5,6 +5,7 @@ import os
 import secrets
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -138,6 +139,17 @@ class App:
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
         except Exception as exc:
             self.error(exc, "queue_score")
+
+    def queue_state(self):
+        st = runqueue.state()
+        for item in st.get("items", []):
+            name = item.get("run_name") or ""
+            item["run_exists"] = bool(name and os.path.isdir(os.path.join(store.RUNS, name)))
+            compactions = store.read_meta(name).get("compactions") if name else None
+            if compactions is None and item.get("state") == "running" and item["run_exists"]:
+                compactions = store.live_compactions(name)
+            item["compactions"] = compactions
+        return st
 
     def start_queue_batch(self):
         """Build steps for every queued item and run them as one job."""
@@ -392,7 +404,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._start_run(self._body())
 
         if method == "GET" and parts == ["api", "queue"]:
-            return self._send(200, runqueue.state())
+            return self._send(200, self.app.queue_state())
         if method == "POST" and parts == ["api", "queue", "add"]:
             return self._queue_add(self._body())
         if method == "POST" and parts == ["api", "queue", "remove"]:
@@ -474,8 +486,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"text": _capture(["python3", "compare.py"])})
         if method == "GET" and parts == ["api", "dashboard"]:
             names = [n for n in (q.get("runs") or "").split(",") if n]
-            return self._send(200, {"candidates": store.dashboard_candidates(),
-                                    "runs": store.dashboard_runs(names) if names else []})
+            out = {"runs": store.dashboard_runs(names) if names else []}
+            if q.get("candidates") != "0":
+                out["candidates"] = store.dashboard_candidates()
+            return self._send(200, out)
         if method == "GET" and parts == ["api", "report"]:
             return self._send(200, {"reports": store.report_data()})
         if method == "POST" and parts == ["api", "report"]:
@@ -586,8 +600,30 @@ class Handler(BaseHTTPRequestHandler):
     def _start_run(self, body):
         step = self.app.build_step(body, set())
         self._ensure_no_external_run()
-        job = self.app.jobs.start_steps([step], mode="run", kind="run", lock=True,
-                                        auto_score=True)
+        active = self.app.jobs.active_job()
+        if active is not None:
+            raise jobs.JobBusy({"client": "web", "run_name": active.run_name,
+                                "pid": os.getpid(), "host": socket.gethostname()})
+        run_id = step["command"][3] if len(step.get("command") or []) > 3 else ""
+        item = runqueue.begin_run(body, step["run_name"], run_id)
+
+        def hook(phase, step, **info):
+            if phase != "done":
+                return
+            rc = info.get("returncode")
+            ok = rc == 0
+            runqueue.update(item["id"], state="done" if ok else "failed",
+                            overall_acc=info.get("overall_acc"),
+                            error="" if ok else f"exit code {rc}",
+                            finished=runqueue.now())
+
+        try:
+            job = self.app.jobs.start_steps([step], mode="run", kind="run", lock=True,
+                                            auto_score=True, step_hook=hook)
+        except Exception as exc:
+            runqueue.update(item["id"], state="failed", error=str(exc),
+                            finished=runqueue.now())
+            raise
         return self._send(202, {**job.public(),
                                 "events_url": f"/api/jobs/{job.job_id}/events"})
 

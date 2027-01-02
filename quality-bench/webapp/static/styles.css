@@ -84,6 +84,8 @@ textarea{min-height:90px;resize:vertical}
 .badge-warning{background:var(--warning-soft);color:var(--warning)}
 .badge-danger{background:var(--danger-soft);color:var(--danger)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
+#live-dash-models .chip{cursor:pointer;user-select:none}
+#live-dash-models .chart-swatch{width:10px;height:10px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--border);border-radius:999px;font-size:16px;background:var(--surface)}
 .chip input{width:auto;margin:0}
 table{width:100%;border-collapse:collapse;font-size:17px}
@@ -300,11 +302,12 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 17px; color: var(--text); }
 .chart-legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .chart-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
-.chart-tooltip { position: absolute; z-index: 5; min-width: 240px; max-width: 500px; padding: 9px 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); font-size: 15px; pointer-events: none; }
+.chart-tooltip { position: absolute; z-index: 5; min-width: 240px; max-width: min(720px, calc(100vw - 24px)); width: max-content; padding: 9px 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); font-size: 15px; pointer-events: none; }
 .chart-tip-title { font-weight: 600; margin-bottom: 4px; }
-.chart-tip-row { display: flex; align-items: center; gap: 6px; }
-.chart-tip-row b { margin-left: auto; font-variant-numeric: tabular-nums; }
-.chart-tip-row .muted { font-variant-numeric: tabular-nums; }
+.chart-tip-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.chart-tip-name { flex: 1 1 auto; min-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chart-tip-row b { flex: 0 0 auto; margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chart-tip-row .muted { flex: 0 0 auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .chart-tip-bench { font-size: 14px; line-height: 1.4; color: var(--muted); margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .chart-tip-bench b { color: var(--ink); font-weight: 700; }
 .chart-tip-row-sub { padding-left: 16px; margin-top: -2px; margin-bottom: 4px; font-size: 14px; }
@@ -324,9 +327,12 @@ select.model-select:focus { outline: 2px solid var(--primary); outline-offset: 1
 .btn[disabled]:hover { background: var(--surface); }
 .btn-primary[disabled]:hover { background: var(--primary); }
 
-/* run queue list on the Run page */
-.queue-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
-.queue-row:last-child { border-bottom: 0; }
-.queue-label { flex: 1 1 auto; font-size: 18px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* run queue table on the Run page */
+.queue-time { color: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.queue-link { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.queue-link:hover { color: var(--primary-dark); }
+.queue-actions { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .queue-move-btns { display: inline-flex; gap: 4px; flex: 0 0 auto; }
 .queue-move-btns .btn { padding: 2px 7px; line-height: 1; }
+#queue-list .data-table td[data-col="run"] { max-width: 380px; overflow: hidden; text-overflow: ellipsis; }
+#queue-list .data-table td[data-col="model"] { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }

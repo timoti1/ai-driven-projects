@@ -65,24 +65,73 @@ export function barChartSvg({ groups, height }) {
   return out.join('');
 }
 
+function lineAxis(mode, series) {
+  if (mode === 'correct') {
+    let max = 0;
+    for (const s of series || []) {
+      for (const p of s.points || []) {
+        const c = Math.round(p[1] * p[0] / 100);
+        if (Number.isFinite(c)) max = Math.max(max, c);
+      }
+    }
+    max = Math.max(1, max);
+    const raw = max / 5;
+    const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const norm = raw / mag;
+    const step = Math.max(1, (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag);
+    const top = Math.max(1, Math.ceil(max / step) * step);
+    const ticks = [];
+    for (let v = 0; v <= top + step * 1e-6; v += step) ticks.push(Math.round(v * 100) / 100);
+    return {
+      top, ticks,
+      label: v => Math.round(v) === v ? String(v) : Number(v).toFixed(1),
+      value: p => Math.round(p[1] * p[0] / 100),
+    };
+  }
+  if (mode === 'time') {
+    let max = 0;
+    for (const s of series || []) {
+      for (const p of s.points || []) {
+        const t = s.timeAt ? Number(s.timeAt(p[0])) : 0;
+        if (Number.isFinite(t)) max = Math.max(max, t);
+      }
+    }
+    max = Math.max(1, max);
+    const ticks = niceTicks(max, 5);
+    const top = Math.max(max, ticks[ticks.length - 1] || 1);
+    return {
+      top, ticks,
+      label: axisTimeLabel,
+      value: (p, s) => {
+        const t = s?.timeAt ? Number(s.timeAt(p[0])) : NaN;
+        return Number.isFinite(t) ? Math.max(0, t) : 0;
+      },
+    };
+  }
+  return { top: 100, ticks: Y_TICKS, label: v => `${v}%`, value: p => p[1] };
+}
+
 // series: [{name, color, points: [[x, y], ...]}]; segments: [{start, end, label}]
-export function lineChartSvg({ series, segments, xMax, height }) {
+export function lineChartSvg({ series, segments, xMax, height, mode = 'percent' }) {
   const g = { ...LINE_GEOM, H: height || LINE_GEOM.H };
+  const axis = lineAxis(mode, series);
   const plotW = g.W - g.L - g.R;
   const plotH = g.H - g.T - g.B;
   const maxX = Math.max(1, Number(xMax) || 1);
   const x = v => g.L + plotW * (v / maxX);
-  const y = v => g.T + plotH * (1 - Math.min(100, Math.max(0, v)) / 100);
+  const y = v => g.T + plotH * (1 - Math.min(axis.top, Math.max(0, v)) / axis.top);
   const segs = (segments || []).filter(s => s.end > s.start);
-  const out = [`<svg class="chart-svg" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="cumulative accuracy curve" preserveAspectRatio="xMidYMid meet">`];
+  const aria = mode === 'correct' ? 'cumulative correct answers'
+    : mode === 'time' ? 'cumulative elapsed time' : 'cumulative accuracy curve';
+  const out = [`<svg class="chart-svg" viewBox="0 0 ${g.W} ${g.H}" role="img" aria-label="${aria}" preserveAspectRatio="xMidYMid meet">`];
   segs.forEach((seg, i) => {
     if (i % 2 === 1) {
       out.push(`<rect x="${x(seg.start).toFixed(1)}" y="${g.T}" width="${(x(seg.end) - x(seg.start)).toFixed(1)}" height="${plotH}" class="chart-band"/>`);
     }
   });
-  for (const v of Y_TICKS) {
+  for (const v of axis.ticks) {
     out.push(`<line x1="${g.L}" x2="${g.W - g.R}" y1="${y(v)}" y2="${y(v)}" class="chart-grid" stroke-width="1"/>`);
-    out.push(`<text x="${g.L - 8}" y="${y(v) + 3}" text-anchor="end" class="chart-tick">${v}%</text>`);
+    out.push(`<text x="${g.L - 8}" y="${y(v) + 3}" text-anchor="end" class="chart-tick">${axis.label(v)}</text>`);
   }
   for (const t of niceTicks(maxX, 6)) {
     out.push(`<line x1="${x(t)}" x2="${x(t)}" y1="${g.T + plotH}" y2="${g.T + plotH + 4}" class="chart-axis-line" stroke-width="1"/>`);
@@ -107,16 +156,32 @@ export function lineChartSvg({ series, segments, xMax, height }) {
     for (let i = 0; i < pts.length; i += step) sampled.push(pts[i]);
     const last = pts[pts.length - 1];
     if (sampled[sampled.length - 1] !== last) sampled.push(last);
-    const coords = sampled.map(p => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(' ');
+    const coords = sampled.map(p => `${x(p[0]).toFixed(1)},${y(axis.value(p, s)).toFixed(1)}`).join(' ');
     out.push(`<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" points="${coords}"><title>${escapeHtml(s.name)}</title></polyline>`);
-    out.push(`<circle cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="3" fill="${s.color}"/>`);
+    out.push(`<circle cx="${x(last[0]).toFixed(1)}" cy="${y(axis.value(last, s)).toFixed(1)}" r="3" fill="${s.color}"/>`);
   }
   out.push('</svg>');
   return out.join('');
 }
 
-// Hover: a guide line and a tooltip with overall and per-benchmark progress.
-export function attachLineHover(container, { series, xMax, segments }) {
+function axisTimeLabel(sec) {
+  const v = Math.max(0, Number(sec) || 0);
+  if (v < 60) return `${Math.round(v)}s`;
+  if (v < 3600) return `${Math.round(v / 60)}m`;
+  return `${(v / 3600).toFixed(1)}h`;
+}
+
+function durationText(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0));
+  if (s < 60) return `${s}s`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec2 = s % 60;
+  return h ? `${h}h ${m}m ${sec2}s` : `${m}m ${sec2}s`;
+}
+
+// Hover: a guide line and a tooltip with progress, elapsed time and per-benchmark detail.
+export function attachLineHover(container, { series, xMax, segments, mode = 'percent' }) {
   if (!container) return;
   container.classList.add('chart-hover');
   let tip = container.querySelector('.chart-tooltip');
@@ -129,14 +194,14 @@ export function attachLineHover(container, { series, xMax, segments }) {
   const g = LINE_GEOM;
   const plotW = g.W - g.L - g.R;
   const maxX = Math.max(1, Number(xMax) || 1);
-  const nearest = (pts, xv) => {
+  const nearestIndex = (pts, xv) => {
     let lo = 0, hi = pts.length - 1;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
       if (pts[mid][0] < xv) lo = mid + 1; else hi = mid;
     }
     if (lo > 0 && Math.abs(pts[lo - 1][0] - xv) <= Math.abs(pts[lo][0] - xv)) lo -= 1;
-    return pts[lo];
+    return lo;
   };
   const pointAtOrBefore = (pts, xv) => {
     let lo = 0, hi = pts.length - 1, best = pts[0];
@@ -166,16 +231,21 @@ export function attachLineHover(container, { series, xMax, segments }) {
     if (guide) { guide.setAttribute('x1', svgX.toFixed(1)); guide.setAttribute('x2', svgX.toFixed(1)); }
     const xv = Math.max(1, ((svgX - g.L) / plotW) * maxX);
     const segs = (segments || []).filter(s => s.end > s.start);
-    const seg = segs.find(s => xv > s.start && xv <= s.end) || segs[segs.length - 1] || null;
     const rows = [];
     let shownX = null;
+    let primarySeg = null;
     for (const s of series) {
       const pts = s.points || [];
       if (!pts.length) continue;
-      const p = nearest(pts, xv);
+      const pi = nearestIndex(pts, xv);
+      const p = pts[pi];
       if (Math.abs(p[0] - xv) > Math.max(6, maxX * 0.03)) continue;
       shownX = shownX == null ? Math.round(p[0]) : shownX;
+      const seg = segs.find(sg => p[0] > sg.start && p[0] <= sg.end) || segs[segs.length - 1] || null;
+      if (!primarySeg && seg) primarySeg = seg;
       const correct = Math.round(p[1] * p[0] / 100);
+      const elapsed = s.timeAt ? s.timeAt(p[0]) : (s.times ? s.times[pi] : null);
+      const spent = Number.isFinite(Number(elapsed)) ? durationText(Number(elapsed)) : '';
       let sub = '';
       if (seg) {
         const total = Math.max(1, Number(seg.total) || Math.round(seg.end - seg.start));
@@ -185,20 +255,27 @@ export function attachLineHover(container, { series, xMax, segments }) {
         const label = seg.label || seg.bench || 'bench';
         sub = `<div class="chart-tip-row chart-tip-row-sub"><span class="muted">${escapeHtml(label)}</span><b>${benchAnswered ? benchPct.toFixed(1) + '%' : '—'}</b><span class="muted">${benchAnswered ? `${benchCorrect}/${benchAnswered} correct` : '—'}</span></div>`;
       }
-      rows.push(`<div class="chart-tip-row"><span class="chart-swatch" style="background:${s.color}"></span>${escapeHtml(s.name)}<b>${p[1].toFixed(1)}%</b><span class="muted">${correct}/${p[0]} overall</span></div>${sub}`);
+      const name = `<span class="chart-tip-name" title="${escapeHtml(s.name)}">${escapeHtml(s.name)}</span>`;
+      if (mode === 'correct') {
+        rows.push(`<div class="chart-tip-row"><span class="chart-swatch" style="background:${s.color}"></span>${name}<b>${correct}</b><span class="muted">correct total · ${p[0]} answered${spent ? ` · cumulative ${spent}` : ''}</span></div>${sub}`);
+      } else if (mode === 'time') {
+        rows.push(`<div class="chart-tip-row"><span class="chart-swatch" style="background:${s.color}"></span>${name}<b>${spent || '—'}</b><span class="muted">cumulative time · ${correct} correct · ${p[0]} answered</span></div>${sub}`);
+      } else {
+        rows.push(`<div class="chart-tip-row"><span class="chart-swatch" style="background:${s.color}"></span>${name}<b>${p[1].toFixed(1)}%</b><span class="muted">${correct}/${p[0]}${spent ? ` · cumulative ${spent}` : ''}</span></div>${sub}`);
+      }
     }
     if (!rows.length) { tip.hidden = true; return; }
     let benchLine = '';
-    let title = `overall progress · answered ${shownX}`;
-    if (seg) {
-      title = `overall progress · answered ${shownX}`;
-      const full = seg.full && seg.full !== seg.label ? ` (${seg.full})` : '';
-      benchLine = `<div class="chart-tip-bench"><b>${escapeHtml(seg.label || seg.bench || '')}</b>${escapeHtml(full)}${seg.desc ? `<br>${escapeHtml(seg.desc)}` : ''}</div>`;
+    let title = `progress · answered ${shownX}`;
+    if (primarySeg) {
+      const full = primarySeg.full && primarySeg.full !== primarySeg.label ? ` (${primarySeg.full})` : '';
+      benchLine = `<div class="chart-tip-bench"><b>${escapeHtml(primarySeg.label || primarySeg.bench || '')}</b>${escapeHtml(full)}${primarySeg.desc ? `<br>${escapeHtml(primarySeg.desc)}` : ''}</div>`;
     }
     tip.innerHTML = `<div class="chart-tip-title">${escapeHtml(title)}</div>${benchLine}${rows.join('')}`;
     const hostRect = container.getBoundingClientRect();
     const left = ev.clientX - hostRect.left;
-    tip.style.left = `${Math.min(Math.max(8, left - 10), hostRect.width - 260)}px`;
+    const tipWidth = tip.offsetWidth || 320;
+    tip.style.left = `${Math.min(Math.max(8, left - 10), Math.max(8, hostRect.width - tipWidth - 8))}px`;
     tip.style.top = '10px';
   };
   container.onmousemove = (ev) => {

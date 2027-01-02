@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-002758",
+ "tag": "qwen38-27b-baseline-rdna",
+ "status": "completed",
+ "started_at": "2027-01-02T00:27:58+03:00",
+ "finished_at": "2027-01-02T00:28:41+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "qwen3.8-27b-IQ3XXS-Uncensored-ROCm",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "qwen38-27b-baseline-rdna",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 4005,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=39.4% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 1065.78,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-27b-IQ3XXS-Uncensored-ROCm",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:27:58+03:00",
+   "finished_at": "2027-01-02T00:28:41+03:00",
+   "tag": "qwen38-27b-baseline-rdna",
+   "run_id": "20270102-002758",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 4005,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=0.2%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 92.98,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-27b-IQ3XXS-Uncensored-ROCm",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:27:58+03:00",
+   "finished_at": "2027-01-02T00:28:41+03:00",
+   "tag": "qwen38-27b-baseline-rdna",
+   "run_id": "20270102-002758",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 4005,
+   "detail": "draft_tokens=872 draft_per_out=0.852 acc_per_out=0.713",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.8372,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen3.8-27b-IQ3XXS-Uncensored-ROCm",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:27:58+03:00",
+   "finished_at": "2027-01-02T00:28:41+03:00",
+   "tag": "qwen38-27b-baseline-rdna",
+   "run_id": "20270102-002758",
+   "gpu_after": {}
+  }
+ ]
+}

@@ -7,9 +7,16 @@ session aggregates and the recent request log.
 The page is a single self-contained HTML file served by `llama_metrics.py` at
 `http://<server>:8090/`. It has no build step, no npm dependencies and no
 external network requests; it polls the server's JSON endpoints once per
-second. The page is laid out in lanes: each GPU lane has a scrolling 30-second
-token-generation/prompt-processing chart above its metrics card, and the System
-lane has a matching 30-second CPU/RAM chart above the system metrics.
+second. Two tabs share the header, theme picker and status pill:
+
+- **Live**: live hero summary, a 30-second CPU/RAM system strip, per-device KPI
+  cards, device cards for every GPU and CPU-only lane (each with its own
+  prefill/decode chart, histograms and hardware stats), and the recent request
+  table with GPU/model filters, column resizing and pagination.
+- **Statistics**: time-range picker plus KPIs, token split, per-period token /
+  request bars, per-model-and-GPU breakdown, per-request performance
+  percentiles, speed-over-time lines and requests-by-hour chart. Statistics are
+  computed from the server's rolling request log (the 500 most recent requests).
 
 ## Layout
 
@@ -20,10 +27,10 @@ llama-metrics-dashboard/
 
 ## Data sources
 
-The header has a Light/Dark theme toggle (persisted in `localStorage`, initial
-choice follows the OS preference). The light palette mirrors the quality-bench
-web UI: `#f6f7f9` background, white cards, `#e4e4e7` borders, `#18181b` ink
-and `#2563eb` accent, including theme-aware chart lines, fills and grids.
+The header has the Valinor-style theme picker: Classic, Soft Dark, Soft Light,
+Soft Blue Dark, Soft Blue Light and Dark Purple (persisted in `localStorage`
+under `llama-metrics-theme`; legacy `light`/`dark` values map to Soft Light /
+Classic). Charts, badges, tables and the system strip use the selected palette.
 
 The dashboard consumes the same endpoints as the pi status-bar extension plus
 the request log:

@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-005758",
+ "tag": "qwen4-35b-a3b-valinor-dflash-prod",
+ "status": "completed",
+ "started_at": "2027-01-02T00:57:58+03:00",
+ "finished_at": "2027-01-02T00:58:13+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 8080,
+     "model": "qwen4-35b-a3b",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:8080"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "qwen4-35b-a3b-valinor-dflash-prod",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 3992,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=100.2% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 3861.87,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen4-35b-a3b",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:57:58+03:00",
+   "finished_at": "2027-01-02T00:58:13+03:00",
+   "tag": "qwen4-35b-a3b-valinor-dflash-prod",
+   "run_id": "20270102-005758",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3992,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=6.1%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 160.05,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen4-35b-a3b",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:57:58+03:00",
+   "finished_at": "2027-01-02T00:58:13+03:00",
+   "tag": "qwen4-35b-a3b-valinor-dflash-prod",
+   "run_id": "20270102-005758",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 3992,
+   "detail": "draft_tokens=964 draft_per_out=0.941 acc_per_out=0.605",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.6432,
+   "target": "http://192.168.1.104:8080",
+   "model": "qwen4-35b-a3b",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:57:58+03:00",
+   "finished_at": "2027-01-02T00:58:13+03:00",
+   "tag": "qwen4-35b-a3b-valinor-dflash-prod",
+   "run_id": "20270102-005758",
+   "gpu_after": {}
+  }
+ ]
+}

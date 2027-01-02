@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270101-053622",
+ "tag": "mistral-valinor-iq3xxs-mtp-b8k-200k",
+ "status": "completed",
+ "started_at": "2027-01-01T05:36:22+03:00",
+ "finished_at": "2027-01-01T05:36:45+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 5812,
+     "model": "/media/timoti/Storage/lmstudio/models/valinor/nemochonk-iq3xxs/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:5812"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "mistral-valinor-iq3xxs-mtp-b8k-200k",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 5157,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=3.8% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 3039.71,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Storage/lmstudio/models/valinor/nemochonk-iq3xxs/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T05:36:22+03:00",
+   "finished_at": "2027-01-01T05:36:45+03:00",
+   "tag": "mistral-valinor-iq3xxs-mtp-b8k-200k",
+   "run_id": "20270101-053622",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5157,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=4.3%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 102.66,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Storage/lmstudio/models/valinor/nemochonk-iq3xxs/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T05:36:22+03:00",
+   "finished_at": "2027-01-01T05:36:45+03:00",
+   "tag": "mistral-valinor-iq3xxs-mtp-b8k-200k",
+   "run_id": "20270101-053622",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5157,
+   "detail": "draft_tokens=1021 draft_per_out=0.997 acc_per_out=0.468",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.4691,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Storage/lmstudio/models/valinor/nemochonk-iq3xxs/NemoChonk-Nano-95B-A7B-Preview-GSQ-RCO-IQ3_XXS.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-01T05:36:22+03:00",
+   "finished_at": "2027-01-01T05:36:45+03:00",
+   "tag": "mistral-valinor-iq3xxs-mtp-b8k-200k",
+   "run_id": "20270101-053622",
+   "gpu_after": {}
+  }
+ ]
+}

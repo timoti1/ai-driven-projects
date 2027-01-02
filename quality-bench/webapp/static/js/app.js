@@ -30,10 +30,29 @@ function initTheme() {
   };
 }
 const ASSETS = document.querySelector('meta[name="qb-assets"]')?.content || '';
+const CHART_MODE_KEY = 'qb.chart.mode';
+function readChartMode() {
+  try {
+    const v = localStorage.getItem(CHART_MODE_KEY);
+    return v === 'correct' || v === 'time' ? v : 'percent';
+  } catch { return 'percent'; }
+}
+function setChartMode(mode) {
+  state.chartMode = (mode === 'correct' || mode === 'time') ? mode : 'percent';
+  try { localStorage.setItem(CHART_MODE_KEY, state.chartMode); } catch { /* storage blocked */ }
+  syncChartModeControls();
+}
+function syncChartModeControls() {
+  document.querySelectorAll('#chart-mode, #live-dash-mode').forEach(sel => {
+    if (sel.value !== state.chartMode) sel.value = state.chartMode;
+  });
+}
 const $ = (sel, root = document) => root.querySelector(sel);
 const state = { config: null, benches: [], uiSettings: { version: 1, tables: {} },
   defaults: {}, models: [], job: null, es: null, routeSeq: 0, liveDash: false,
-  selectedBenches: null, runQueue: { active: false, items: [] }, queueRuns: [] };
+  selectedBenches: null, runQueue: { active: false, items: [] }, queueRuns: [],
+  liveDashHidden: new Set(), liveDashRun: null, liveDashSeries: null, queueTable: null,
+  runTiming: new Map(), chartMode: 'percent' };
 
 // ---- preferences -----------------------------------------------------------
 function tablePrefs(key, defaults) {
@@ -318,8 +337,11 @@ async function boot() {
   migrateLegacyQueue();
   window.addEventListener('hashchange', route);
   window.addEventListener('resize', () => document.querySelectorAll('.dt-filter-popover').forEach(el => el.remove()));
+  state.chartMode = readChartMode();
   clearInterval(state.busyTicker);
   state.busyTicker = setInterval(refreshBusy, 3000);
+  clearInterval(state.queueTicker);
+  state.queueTicker = setInterval(updateQueueTimers, 1000);
   await route();
 }
 
@@ -478,6 +500,8 @@ function addDashRun(runName) {
 }
 function resetDashRuns() {
   state.queueRuns = [];
+  state.liveDashHidden = new Set();
+  state.liveDashRun = null;
   saveDashRuns();
 }
 
@@ -493,6 +517,134 @@ async function addToQueue() {
   } catch (e) { toast(e.message, true); }
 }
 
+function formatDuration(value) {
+  const s = Math.max(0, Math.round(Number(value) || 0));
+  if (s < 60) return `${s}s`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  return h ? `${h}h ${m}m ${sec}s` : `${m}m ${sec}s`;
+}
+
+function queueStartMs(item) {
+  const t = Date.parse(item.started || '');
+  return Number.isFinite(t) ? t : null;
+}
+
+function queueElapsedSeconds(item, now = Date.now()) {
+  const start = queueStartMs(item);
+  if (start == null) return null;
+  if (item.state === 'running') return Math.max(0, (now - start) / 1000);
+  const end = Date.parse(item.finished || '');
+  if (!Number.isFinite(end)) return null;
+  return Math.max(0, (end - start) / 1000);
+}
+
+function queueTimeHtml(item) {
+  const start = queueStartMs(item);
+  if (start == null) return '—';
+  if (item.state === 'running') {
+    return `<span class="queue-time" data-queue-start="${esc(item.started)}" data-queue-running="1">${formatDuration((Date.now() - start) / 1000)}</span>`;
+  }
+  const end = Date.parse(item.finished || '');
+  if (!Number.isFinite(end)) return '—';
+  return `<span class="queue-time" data-queue-start="${esc(item.started)}" data-queue-end="${esc(item.finished)}">${formatDuration((end - start) / 1000)}</span>`;
+}
+
+function updateQueueTimers() {
+  const now = Date.now();
+  document.querySelectorAll('.queue-time[data-queue-running]').forEach(el => {
+    const start = Date.parse(el.dataset.queueStart || '');
+    if (!Number.isFinite(start)) return;
+    const text = formatDuration((now - start) / 1000);
+    if (el.textContent !== text) el.textContent = text;
+  });
+}
+
+function queueStatusText(item) {
+  if (item.state === 'failed') {
+    return `failed${item.error ? ` · ${item.error}` : ''}`;
+  }
+  return item.state || 'queued';
+}
+
+function queueBadgeClass(item) {
+  return item.state === 'failed' ? 'badge-danger'
+    : item.state === 'running' ? 'badge-info'
+      : item.state === 'done' ? 'badge-success' : '';
+}
+
+function queueActionHtml(item) {
+  const queuedIds = (state.runQueue?.items || [])
+    .filter(i => i.state === 'queued').map(i => i.id);
+  const idx = queuedIds.indexOf(item.id);
+  const bits = [];
+  if (item.state === 'queued') {
+    bits.push(`<span class="queue-move-btns">
+      <button class="btn btn-sm" type="button" data-queue-move="${esc(item.id)}" data-dir="up" aria-label="Move earlier" title="Move earlier" ${idx > 0 ? '' : 'disabled'}>▲</button>
+      <button class="btn btn-sm" type="button" data-queue-move="${esc(item.id)}" data-dir="down" aria-label="Move later" title="Move later" ${idx >= 0 && idx < queuedIds.length - 1 ? '' : 'disabled'}>▼</button>
+    </span>`);
+  }
+  if (item.state !== 'running') {
+    bits.push(`<button class="btn btn-sm" type="button" data-queue-remove="${esc(item.id)}" aria-label="Remove from queue" title="Remove from queue">✕</button>`);
+  }
+  return bits.length ? `<span class="queue-actions">${bits.join(' ')}</span>` : '';
+}
+
+function queueColumns() {
+  return [
+    { key: 'order', label: '#', numeric: true, sortable: false, filter: false,
+      always: true, render: r => r._order },
+    { key: 'model', label: 'Model', always: true, value: r => r.model || '',
+      render: r => `<span title="${esc(queueItemLabel(r))}">${esc(r.model || '—')}</span>` },
+    { key: 'run', label: 'Run', always: true, value: r => r.run_name || r.run_id || '',
+      render: r => {
+        if (r.run_name && r.run_exists) {
+          return `<a class="queue-link" href="#/runs/${encodeURIComponent(r.run_name)}" title="Open run details · ${esc(r.run_name)}">${esc(r.run_name)}</a>`;
+        }
+        if (r.run_name) return `<span title="${esc(r.run_name)}">${esc(r.run_name)}</span>`;
+        return esc(r.run_id || '—');
+      } },
+    { key: 'status', label: 'Status', always: true, value: r => queueStatusText(r),
+      render: r => `<span class="badge ${queueBadgeClass(r)}">${esc(queueStatusText(r))}</span>` },
+    { key: 'score', label: 'Score', numeric: true, value: r => r.overall_acc ?? null,
+      render: r => r.overall_acc == null ? '—' : `${num(r.overall_acc)}%` },
+    { key: 'time', label: 'Time', numeric: true, filter: false,
+      value: r => queueElapsedSeconds(r) ?? -1, render: r => queueTimeHtml(r) },
+    { key: 'compactions', label: 'Compactions', numeric: true,
+      value: r => r.compactions ?? null,
+      render: r => r.compactions == null ? '—' : String(r.compactions) },
+    { key: 'actions', label: '', always: true, sortable: false, filter: false,
+      render: r => queueActionHtml(r) },
+  ];
+}
+
+async function removeQueueItem(id) {
+  try {
+    await api('/api/queue/remove', { method: 'POST', body: JSON.stringify({ id }) });
+    await loadRunQueue();
+    renderRunQueue();
+    refreshBusy();
+  } catch (e) { toast(e.message, true); }
+}
+
+async function moveQueueItem(id, direction) {
+  try {
+    await api('/api/queue/reorder', { method: 'POST',
+      body: JSON.stringify({ id, direction }) });
+    await loadRunQueue();
+    renderRunQueue();
+    refreshBusy();
+  } catch (e) { toast(e.message, true); }
+}
+
+function onQueueListClick(e) {
+  const remove = e.target.closest('[data-queue-remove]');
+  if (remove) { removeQueueItem(remove.dataset.queueRemove); return; }
+  const move = e.target.closest('[data-queue-move]');
+  if (move) { moveQueueItem(move.dataset.queueMove, move.dataset.dir); }
+}
+
 function renderRunQueue() {
   const host = $('#queue-list');
   if (!host) return;
@@ -506,46 +658,18 @@ function renderRunQueue() {
     if (state.runQueue?.active && (queued || running)) bits.push('armed');
     count.textContent = bits.length ? `· ${bits.join(' · ')}` : '';
   }
-  if (!items.length) {
-    host.innerHTML = '<p class="muted" style="margin:0">Queue is empty.</p>';
-    updateRunActionButton();
-    return;
+  const rows = items.map((item, i) => ({ ...item, _order: i + 1 }));
+  if (!state.queueTable || state.queueTable.el !== host) {
+    state.queueTable = table('run-queue', {
+      key: 'run-queue', columns: queueColumns(), rows, minWidth: 1180,
+      pageSize: 50, emptyText: 'Queue is empty.',
+    });
+    state.queueTable.mount(host);
+    host.addEventListener('click', onQueueListClick);
+  } else {
+    state.queueTable.rows = rows;
+    state.queueTable.renderBody();
   }
-  const queuedIds = items.filter(i => i.state === 'queued').map(i => i.id);
-  const canUp = new Set(queuedIds.slice(1));
-  const canDown = new Set(queuedIds.slice(0, -1));
-  host.innerHTML = items.map((item, i) => `
-    <div class="queue-row">
-      <span class="muted">${i + 1}.</span>
-      <span class="queue-label" title="${esc(queueItemLabel(item))}">${esc(queueItemLabel(item))}</span>
-      <span class="badge ${item.state === 'failed' ? 'badge-danger' : item.state === 'running' ? 'badge-info' : item.state === 'done' ? 'badge-success' : ''}">${esc(queueItemState(item))}</span>
-      ${item.state === 'queued' ? `<span class="queue-move-btns">
-        <button class="btn btn-sm" type="button" data-queue-move="${esc(item.id)}" data-dir="up" aria-label="Move earlier" title="Move earlier" ${canUp.has(item.id) ? '' : 'disabled'}>▲</button>
-        <button class="btn btn-sm" type="button" data-queue-move="${esc(item.id)}" data-dir="down" aria-label="Move later" title="Move later" ${canDown.has(item.id) ? '' : 'disabled'}>▼</button>
-      </span>` : ''}
-      ${item.state === 'running' ? '' : `<button class="btn btn-sm" type="button" data-queue-remove="${esc(item.id)}" aria-label="Remove from queue">✕</button>`}
-    </div>`).join('');
-  host.querySelectorAll('[data-queue-remove]').forEach(btn => {
-    btn.onclick = async () => {
-      try {
-        await api('/api/queue/remove', { method: 'POST',
-          body: JSON.stringify({ id: btn.dataset.queueRemove }) });
-        await loadRunQueue();
-        renderRunQueue();
-      } catch (e) { toast(e.message, true); }
-    };
-  });
-  host.querySelectorAll('[data-queue-move]').forEach(btn => {
-    btn.onclick = async () => {
-      try {
-        await api('/api/queue/reorder', { method: 'POST',
-          body: JSON.stringify({ id: btn.dataset.queueMove, direction: btn.dataset.dir }) });
-        await loadRunQueue();
-        renderRunQueue();
-        refreshBusy();
-      } catch (e) { toast(e.message, true); }
-    };
-  });
   const hint = $('#queue-hint');
   if (hint) {
     hint.textContent = 'Queue is stored on the server (survives a page refresh). '
@@ -785,19 +909,61 @@ async function refreshDiskLog(runName) {
   } catch { /* run dir not created yet */ }
 }
 
+const LIVE_CURVES_KEY = 'qb.live.curves';
+
+function readLiveCurveMap() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LIVE_CURVES_KEY) || '{}');
+    return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  } catch { return {}; }
+}
+
+function ensureLiveDashHidden(runName) {
+  if (runName && state.liveDashRun !== runName) {
+    const saved = readLiveCurveMap()[runName];
+    state.liveDashRun = runName;
+    state.liveDashHidden = new Set(Array.isArray(saved) ? saved : []);
+  }
+  if (!state.liveDashHidden) state.liveDashHidden = new Set();
+  return state.liveDashHidden;
+}
+
+function saveLiveDashHidden() {
+  const runName = state.liveDashRun || state.liveDashSeries?.runName;
+  if (!runName) return;
+  const map = readLiveCurveMap();
+  map[runName] = [...(state.liveDashHidden || new Set())];
+  try { localStorage.setItem(LIVE_CURVES_KEY, JSON.stringify(map)); } catch { /* storage blocked */ }
+}
+
 function liveDashHtml() {
   return `<div id="live-dash-panel" hidden>
-      <div class="card-head" style="margin:14px 0 0"><h3 style="margin:0">Live cumulative accuracy</h3>
-        <span class="muted" id="live-dash-note"></span></div>
+      <div class="card-head" style="margin:14px 0 0;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">Live cumulative accuracy</h3>
+        <label class="muted" for="live-dash-mode" style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:6px">Y values
+          <select id="live-dash-mode" style="width:auto;min-width:155px;min-height:34px;padding:4px 8px;font-size:15px">
+            <option value="percent">Percent (%)</option><option value="correct">Correct answers</option><option value="time">Time spent</option>
+          </select></label>
+        <span class="muted" id="live-dash-note"></span>
+      </div>
+      <div class="chips" id="live-dash-models" style="margin:8px 0 10px"></div>
       <div class="chart-wrap" id="live-dash-chart"></div>
       <div class="chart-legend" id="live-dash-legend"></div>
     </div>`;
+}
+
+function bindLiveDashMode() {
+  const sel = $('#live-dash-mode');
+  if (!sel) return;
+  sel.value = state.chartMode;
+  sel.onchange = () => { setChartMode(sel.value); paintLiveDash(); };
 }
 
 // cumulative curves recomputed from the recorded answers as they arrive; a queue
 // draws one curve per run (finished runs keep their colour, the running one grows)
 async function refreshLiveDash(runName) {
   if (!state.liveDash || !runName) return;
+  bindLiveDashMode();
   const host = $('#live-dash-chart');
   if (!host) return;
   try {
@@ -810,22 +976,21 @@ async function refreshLiveDash(runName) {
     const history = [...persistedDone, ...state.queueRuns,
       ...((queue && queue.total > 1) ? (queue.done || []) : [])];
     const names = [...new Set([...history, runName])].slice(-12);
-    const [curves, progresses] = await Promise.all([
+    const [curves, progresses, metas] = await Promise.all([
       Promise.all(names.map(n =>
         api(`/api/runs/${encodeURIComponent(n)}/curve`).catch(() => null))),
       Promise.all(names.map(n =>
         api(`/api/runs/${encodeURIComponent(n)}/progress`).catch(() => null))),
+      Promise.all(names.map(n => getRunTiming(n).catch(() => null))),
     ]);
     if (!state.liveDash) return;
+    ensureLiveDashHidden(runName);
     const keys = state.selectedBenches || (state.benches || []).map(b => b.key);
     const planned = (state.benches || [])
       .filter(b => b.key !== 'humaneval' && keys.includes(b.key))
       .reduce((sum, b) => sum + (b.questions || 0), 0);
     const humanevalQ = (state.benches || []).find(b => b.key === 'humaneval')?.questions || 30;
     const series = [];
-    let xMax = planned || 1;
-    let longest = null;
-    let longestInfo = null;
     names.forEach((name, i) => {
       const curve = curves[i];
       if (!curve) return;
@@ -844,44 +1009,100 @@ async function refreshLiveDash(runName) {
           answered = target;
         }
       }
-      const info = { name, curve, points, answered, pending };
+      const meta = metas[i];
       series.push({ name, runName: name, color: PALETTE[i % PALETTE.length],
-        points });
-      xMax = Math.max(xMax, answered);
-      if (!longest || answered >= longestInfo.answered) {
-        longest = curve;
-        longestInfo = info;
-      }
+        points, curve, answered, pending,
+        timeAt: curve && meta ? x => curveTimeAt(curve, meta, x) : null });
     });
-    const segments = [];
-    let start = 0;
-    for (const b of (longest?.benches || [])) {
-      const bi = benchInfo(b.bench) || {};
-      segments.push({ start, end: b.end, label: b.short, bench: b.bench,
-        full: bi.full || b.label || b.short, desc: bi.desc || '',
-        total: b.total || (b.end - start) });
-      start = b.end;
-    }
-    host.innerHTML = lineChartSvg({ series, segments, xMax });
-    attachLineHover(host, { series, xMax, segments });
-    const legend = $('#live-dash-legend');
-    if (legend) {
-      legend.innerHTML = series.map(se =>
-        `<span class="chart-legend-item" title="${esc(se.name)}"><span class="chart-swatch" style="background:${se.color}"></span>${esc(se.name)}</span>`).join('');
-    }
-    const note = $('#live-dash-note');
-    if (note && longestInfo) {
-      const extra = series.length > 1 ? ` · ${series.length} runs in queue` : '';
-      const pending = longestInfo.pending || 0;
-      const graded = longest?.graded_answered;
-      const acc = longest?.overall_acc;
-      note.textContent = `${longestInfo.name}: ${longestInfo.answered} answered`
-        + (pending ? ` · ${pending} pending grading` : '')
-        + ` · overall ${acc == null ? '—' : acc + '%'}`
-        + (graded != null ? ` (${graded} graded)` : '')
-        + `${extra} · HumanEval excluded`;
-    }
+    state.liveDashSeries = { runName, series, planned: planned || 1 };
+    renderLiveDashModels(series);
+    paintLiveDash();
   } catch { /* run dir not created yet */ }
+}
+
+function renderLiveDashModels(series) {
+  const host = $('#live-dash-models');
+  if (!host) return;
+  const hidden = ensureLiveDashHidden(state.liveDashRun);
+  const key = series.map(se => `${se.runName}:${se.color}`).join('|');
+  if (host.dataset.liveModelsKey !== key) {
+    host.dataset.liveModelsKey = key;
+    host.innerHTML = series.map(se => {
+      const checked = hidden.has(se.runName) ? '' : 'checked';
+      return `<label class="chip" title="${esc(se.runName)}"><input type="checkbox" data-live-curve="${esc(se.runName)}" ${checked}> <span class="chart-swatch" style="background:${se.color}"></span> ${esc(se.name)}</label>`;
+    }).join('');
+    host.querySelectorAll('[data-live-curve]').forEach(cb => {
+      cb.onchange = () => {
+        const name = cb.dataset.liveCurve;
+        if (cb.checked) hidden.delete(name);
+        else hidden.add(name);
+        saveLiveDashHidden();
+        paintLiveDash();
+      };
+    });
+  } else {
+    host.querySelectorAll('[data-live-curve]').forEach(cb => {
+      cb.checked = !hidden.has(cb.dataset.liveCurve);
+    });
+  }
+}
+
+function paintLiveDash() {
+  const host = $('#live-dash-chart');
+  const data = state.liveDashSeries;
+  if (!host || !data) return;
+  const legend = $('#live-dash-legend');
+  const note = $('#live-dash-note');
+  const hidden = ensureLiveDashHidden(data.runName);
+  const visible = data.series.filter(se => !hidden.has(se.runName));
+  if (!data.series.length) {
+    host.innerHTML = '<p class="muted">Waiting for curve data…</p>';
+    if (legend) legend.innerHTML = '';
+    return;
+  }
+  if (!visible.length) {
+    host.innerHTML = '<p class="muted">All curves are hidden — tick a model above to show it.</p>';
+    if (legend) legend.innerHTML = '';
+    if (note) note.textContent = `${data.series.length} runs available`;
+    return;
+  }
+  let xMax = data.planned || 1;
+  let longest = null;
+  let longestInfo = null;
+  visible.forEach(se => {
+    xMax = Math.max(xMax, se.answered || 0);
+    if (!longest || (se.answered || 0) >= (longestInfo?.answered || 0)) {
+      longest = se.curve;
+      longestInfo = se;
+    }
+  });
+  const segments = [];
+  let start = 0;
+  for (const b of (longest?.benches || [])) {
+    const bi = benchInfo(b.bench) || {};
+    segments.push({ start, end: b.end, label: b.short, bench: b.bench,
+      full: bi.full || b.label || b.short, desc: bi.desc || '',
+      total: b.total || (b.end - start) });
+    start = b.end;
+  }
+  host.innerHTML = lineChartSvg({ series: visible, segments, xMax, mode: state.chartMode });
+  attachLineHover(host, { series: visible, xMax, segments, mode: state.chartMode });
+  if (legend) {
+    legend.innerHTML = visible.map(se =>
+      `<span class="chart-legend-item" title="${esc(se.name)}"><span class="chart-swatch" style="background:${se.color}"></span>${esc(se.name)}</span>`).join('');
+  }
+  if (note && longestInfo) {
+    const extra = data.series.length > 1
+      ? ` · ${visible.length} of ${data.series.length} curves shown` : '';
+    const pending = longestInfo.pending || 0;
+    const graded = longest?.graded_answered;
+    const acc = longest?.overall_acc;
+    note.textContent = `${longestInfo.name}: ${longestInfo.answered} answered`
+      + (pending ? ` · ${pending} pending grading` : '')
+      + ` · overall ${acc == null ? '—' : acc + '%'}`
+      + (graded != null ? ` (${graded} graded)` : '')
+      + `${extra} · HumanEval excluded`;
+  }
 }
 
 // the Live Dashboard open state belongs to a run and survives navigation and a
@@ -894,14 +1115,6 @@ function queueItemLabel(item) {
   if (benches && benches.length < 10) bits.push(benches.join(','));
   if (item.seed) bits.push(`seed ${item.seed}`);
   return bits.join(' · ');
-}
-
-function queueItemState(item) {
-  if (item.state === 'done') {
-    return `done${item.overall_acc == null ? '' : ` · ${Number(item.overall_acc).toFixed(1)}%`}`;
-  }
-  if (item.state === 'failed') return `failed${item.error ? ` · ${item.error}` : ''}`;
-  return item.state || 'queued';
 }
 
 // earlier builds kept the queue only in localStorage: move those entries to the
@@ -921,9 +1134,32 @@ async function migrateLegacyQueue() {
   try { localStorage.removeItem('qb.run.queue'); } catch { /* storage blocked */ }
 }
 
+let queueCompactionCache = { at: 0, map: new Map() };
+
+async function enrichQueueCompactions(data) {
+  const items = data.items || [];
+  if (!items.some(i => i.compactions === undefined && i.run_exists)) return;
+  if (Date.now() - queueCompactionCache.at > 15000) {
+    try {
+      const runs = (await api('/api/runs')).runs || [];
+      queueCompactionCache = {
+        at: Date.now(),
+        map: new Map(runs.map(r => [r.run_name, r.compactions ?? null])),
+      };
+    } catch { return; }
+  }
+  for (const item of items) {
+    if (item.compactions === undefined) {
+      item.compactions = queueCompactionCache.map.has(item.run_name)
+        ? queueCompactionCache.map.get(item.run_name) : null;
+    }
+  }
+}
+
 async function loadRunQueue() {
   try {
     const data = await api('/api/queue');
+    await enrichQueueCompactions(data);
     const next = { active: Boolean(data.active), items: data.items || [] };
     const changed = JSON.stringify(next) !== JSON.stringify(state.runQueue);
     state.runQueue = next;
@@ -996,6 +1232,7 @@ function mountLive(job) {
   }
   applyQuestions(job.questions || null);
   refreshBusy();
+  if (currentPage() === 'run') loadRunQueue();
   if (job.mode === 'run') startProgressPolling(job.run_name);
   state.liveT0 = Date.parse(job.created_at) || Date.now();
   clearInterval(state.liveTicker);
@@ -1422,6 +1659,10 @@ async function detailView(parts) {
     acc: (entry.results?.per_benchmark?.[BENCH_SCORE_KEY[key]] || {}).acc,
     time_s: entry.times?.[key],
   }));
+  const benchTimes = Object.values(entry.times || {}).map(Number).filter(Number.isFinite);
+  const totalTime = entry.time_s != null ? Number(entry.time_s)
+    : (benchTimes.length ? benchTimes.reduce((a, b) => a + b, 0) : null);
+  rememberRunTiming(entry);
   $('#main').innerHTML = `<div class="page-head"><div><h1>${esc(entry.run_name)}</h1>
       <p>${esc(entry.config)} · ${esc(entry.model)} · ${esc(formatWhen(entry.created))}</p></div>
       <div class="row" style="flex:0 0 auto">
@@ -1433,6 +1674,7 @@ async function detailView(parts) {
       ${metric('Status', entry.status)}
       ${metric('Overall', entry.overall_acc == null ? '—' : `${num(entry.overall_acc)}%`)}
       ${metric('Answers', `${entry.answered} / ${entry.total}`)}
+      ${metric('Total time', totalTime == null ? '—' : formatDuration(totalTime))}
       ${metric('Context', formatContext(entry.params?.ctx ?? entry.context_size ?? entry.meta?.context_size))}
       ${metric('KV cache', entry.params?.kv || '—')}
       ${metric('Spec / MTP', specLabel(entry.params))}
@@ -1448,6 +1690,7 @@ async function detailView(parts) {
     <div class="card"><div class="card-head"><h2 style="margin:0">Benchmarks</h2>
       <span class="muted">pick a bench to see its questions and answers</span></div>
       <div id="bench-table"></div>
+      <p class="muted" id="bench-total" style="margin:8px 0 0">Total time: ${totalTime == null ? '—' : esc(formatDuration(totalTime))}</p>
       <p class="muted" id="bench-note">${esc(entry.notes || '')}</p></div>
     <div class="card hidden" id="bench-card">
       <div class="card-head"><h2 style="margin:0" id="bench-title"></h2>
@@ -1584,6 +1827,66 @@ function benchInfo(key) {
   return byLabel ? BENCH_INFO[byLabel] : { full: BENCH_FULL[key] || String(key), desc: '' };
 }
 
+function rememberRunTiming(entry) {
+  if (!entry?.run_name) return null;
+  const meta = {
+    times: entry.times || {},
+    created: entry.manifest?.created || '',
+    active: Boolean(entry.active),
+    status: entry.status || '',
+    at: Date.now(),
+  };
+  if (!state.runTiming) state.runTiming = new Map();
+  state.runTiming.set(entry.run_name, meta);
+  return meta;
+}
+
+async function getRunTiming(runName) {
+  if (!runName) return null;
+  if (!state.runTiming) state.runTiming = new Map();
+  const hit = state.runTiming.get(runName);
+  const ttl = hit?.active ? 10000 : (hit?.status === 'complete' ? 300000 : 60000);
+  if (hit && Date.now() - hit.at < ttl) return hit;
+  try {
+    const entry = await api(`/api/runs/${encodeURIComponent(runName)}`);
+    return rememberRunTiming(entry) || hit || null;
+  } catch { return hit || null; }
+}
+
+function curveTimeAt(curve, meta, x) {
+  if (!curve || !meta) return null;
+  const benches = curve.benches || [];
+  const times = meta.times || {};
+  const startMs = Date.parse(meta.created || '');
+  const wall = Number.isFinite(startMs) ? Math.max(0, (Date.now() - startMs) / 1000) : null;
+  const active = Boolean(meta.active);
+  let cumulative = 0;
+  let answeredBefore = 0;
+  for (let i = 0; i < benches.length; i++) {
+    const b = benches[i];
+    if (!(b.end > b.start)) continue;
+    if (x < b.start) break;
+    const count = Math.max(1, b.end - b.start + 1);
+    const known = Number(times[b.bench]);
+    let total = Number.isFinite(known) ? known : null;
+    const isLast = i === benches.length - 1;
+    if (total == null && active && isLast && wall != null) {
+      total = Math.max(0, wall - cumulative);
+    }
+    if (total == null) {
+      const avg = answeredBefore > 0 ? cumulative / answeredBefore : 0;
+      total = avg * count;
+    }
+    if (x <= b.end) {
+      const within = Math.max(0, Math.min(count, x - b.start + 1));
+      return cumulative + total * (within / count);
+    }
+    cumulative += total;
+    answeredBefore += count;
+  }
+  return null;
+}
+
 function dashboardHtml() {
   return `<div class="card" id="dashboard-card">
     <div class="card-head"><h2 style="margin:0">Dashboard</h2>
@@ -1593,6 +1896,12 @@ function dashboardHtml() {
             <option value="benchmarks">Benchmark bars</option>
             <option value="overall">Overall score bars</option>
             <option value="curve">Cumulative accuracy</option>
+          </select></div>
+        <div class="field" style="margin:0" id="chart-mode-field" hidden><label for="chart-mode">Y values</label>
+          <select id="chart-mode">
+            <option value="percent">Percent (%)</option>
+            <option value="correct">Correct answers</option>
+            <option value="time">Time spent</option>
           </select></div>
         <div class="field" style="margin:0"><label>&nbsp;</label>
           <button class="btn btn-sm" id="chart-only-current" type="button">Only current run</button></div>
@@ -1613,29 +1922,56 @@ async function mountDashboard(baseRun, opts = {}) {
     state.dashFor = baseRun;
   }
   const dash = state.dash;
+  const baseCandidate = { run_name: baseRun, config: baseRun, status: '', scored: false,
+    answered: 0, overall_acc: null, created: '' };
   if (opts.candidates) {
     dash.candidates = opts.candidates;
+    if (!dash.candidates.some(c => c.run_name === baseRun)) {
+      dash.candidates = [baseCandidate, ...dash.candidates];
+    }
   } else {
-    const data = await api('/api/dashboard');
-    dash.candidates = data.candidates || [];
+    // draw the selected run first; the list of comparison candidates loads after it
+    if (!dash.candidates.some(c => c.run_name === baseRun)) {
+      dash.candidates = [baseCandidate, ...dash.candidates];
+    }
+    const fast = await api(`/api/dashboard?runs=${encodeURIComponent(baseRun)}&candidates=0`);
+    for (const run of fast.runs || []) dash.runs[run.run_name] = run;
+    api('/api/dashboard').then(data => {
+      if (state.dash !== dash) return;
+      const incoming = data.candidates || [];
+      const by = new Map(incoming.map(c => [c.run_name, c]));
+      if (!by.has(baseRun)) {
+        by.set(baseRun, dash.candidates.find(c => c.run_name === baseRun) || baseCandidate);
+      }
+      dash.candidates = [...by.values()];
+      dash.selected = new Set([...dash.selected].filter(n =>
+        n === baseRun || dash.candidates.some(c => c.run_name === n)));
+      renderDashModels();
+    }).catch(() => {});
   }
   if (!dash.candidates.some(c => c.run_name === baseRun)) {
-    dash.candidates = [{ run_name: baseRun, config: baseRun, status: '', scored: false,
-      answered: 0, overall_acc: null, created: '' }, ...dash.candidates];
+    dash.candidates = [baseCandidate, ...dash.candidates];
   }
-  for (const c of dash.candidates.slice(0, 3)) dash.selected.add(c.run_name);
   dash.selected = new Set([...dash.selected].filter(n =>
     n === baseRun || dash.candidates.some(c => c.run_name === n)));
   selectedOrder(dash);
   renderDashModels();
   $('#chart-kind').value = dash.kind;
   $('#chart-kind').onchange = (e) => { dash.kind = e.target.value; renderDashboard(); };
+  const modeSel = $('#chart-mode');
+  if (modeSel) {
+    modeSel.value = state.chartMode;
+    modeSel.onchange = () => { setChartMode(modeSel.value); renderDashboard(); };
+  }
   $('#chart-only-current').onclick = () => {
     dash.selected = new Set([baseRun]);
     renderDashModels();
     renderDashboard();
   };
   await renderDashboard();
+  if (!dash.curves[baseRun]) {
+    fetchCurve(baseRun).catch(() => {});
+  }
 }
 
 function selectedOrder(dash) {
@@ -1669,7 +2005,7 @@ async function fetchDashRuns(order) {
   const dash = state.dash;
   const missing = order.filter(n => !(n in dash.runs));
   if (missing.length) {
-    const data = await api(`/api/dashboard?runs=${missing.map(encodeURIComponent).join(',')}`);
+    const data = await api(`/api/dashboard?runs=${missing.map(encodeURIComponent).join(',')}&candidates=0`);
     for (const run of data.runs || []) dash.runs[run.run_name] = run;
   }
   return order.map(n => dash.runs[n]).filter(Boolean);
@@ -1678,7 +2014,12 @@ async function fetchDashRuns(order) {
 async function fetchCurve(runName) {
   const dash = state.dash;
   if (!dash.curves[runName]) {
-    dash.curves[runName] = await api(`/api/runs/${encodeURIComponent(runName)}/curve`);
+    const [curve, meta] = await Promise.all([
+      api(`/api/runs/${encodeURIComponent(runName)}/curve`),
+      getRunTiming(runName).catch(() => null),
+    ]);
+    curve._meta = meta;
+    dash.curves[runName] = curve;
   }
   return dash.curves[runName];
 }
@@ -1687,6 +2028,9 @@ async function renderDashboard() {
   const dash = state.dash;
   const area = $('#chart-area');
   if (!dash || !area) return;
+  const modeField = $('#chart-mode-field');
+  if (modeField) modeField.hidden = dash.kind !== 'curve';
+  syncChartModeControls();
   const seq = ++dash.seq;
   const order = selectedOrder(dash);
   const legend = $('#chart-legend');
@@ -1705,6 +2049,7 @@ async function renderDashboard() {
         name: dash.candidates.find(c => c.run_name === name)?.config || name,
         runName: name, color: PALETTE[i % PALETTE.length],
         points: curves[i]?.points || [],
+        timeAt: curves[i] ? x => curveTimeAt(curves[i], curves[i]._meta, x) : null,
       })).filter(s => s.points.length);
       const longest = curves.reduce((a, b) =>
         ((b?.answered || 0) > (a?.answered || 0) ? b : a), null);
@@ -1718,10 +2063,15 @@ async function renderDashboard() {
           total: b.total || (b.end - segStart) });
         segStart = b.end;
       }
-      area.innerHTML = lineChartSvg({ series, segments, xMax });
-      attachLineHover(area, { series, xMax, segments });
+      const mode = state.chartMode;
+      area.innerHTML = lineChartSvg({ series, segments, xMax, mode });
+      attachLineHover(area, { series, xMax, segments, mode });
       renderDashLegend(series);
-      if (note) note.textContent = 'Cumulative accuracy after every answered question, in sample order; '
+      if (note) note.textContent = (mode === 'correct'
+        ? 'Cumulative number of correct answers after every answered question, in sample order; '
+        : mode === 'time'
+          ? 'Cumulative elapsed time from the start of the run after every answered question, in sample order; '
+          : 'Cumulative accuracy after every answered question, in sample order; ')
         + 'vertical lines mark the benchmark boundaries. HumanEval is left out of the curve '
         + '(its per-question result needs running the code) — its score shows in the bar charts.';
       return;

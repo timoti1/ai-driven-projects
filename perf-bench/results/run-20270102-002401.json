@@ -1,0 +1,105 @@
+{
+ "schema_version": 2,
+ "run_id": "20270102-002401",
+ "tag": "muse-iq3xxs-valinor-auto-150k",
+ "status": "completed",
+ "started_at": "2027-01-02T00:24:01+03:00",
+ "finished_at": "2027-01-02T00:24:29+03:00",
+ "meta": {
+  "client": "cli",
+  "plan": {
+   "config": "perf-bench.json",
+   "mode": "bench",
+   "targets": [
+    {
+     "host": "192.168.1.104",
+     "port": 5812,
+     "model": "/media/timoti/Storage/lmstudio/models/Muse-Glimmer-1.5-30B/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf",
+     "scheme": "http",
+     "path_prefix": "",
+     "api_key_env": "",
+     "base": "http://192.168.1.104:5812"
+    }
+   ],
+   "suites": [
+    "engine-update"
+   ],
+   "suite_paths": [
+    "/mnt/d/lmstudio/ai-driven-projects/perf-bench/tests/engine-update.json"
+   ],
+   "tag": "muse-iq3xxs-valinor-auto-150k",
+   "depths": [
+    1024,
+    8192,
+    32768
+   ],
+   "pp_sizes": [
+    512,
+    2048,
+    8192
+   ],
+   "prompt_tokens": 8000,
+   "repeat": 2,
+   "timeout": 900,
+   "gpu": "off",
+   "out": "/mnt/d/lmstudio/ai-driven-projects/perf-bench/results",
+   "out_display": "results",
+   "llama_bench": "",
+   "gguf": "",
+   "bench_args": ""
+  }
+ },
+ "rows": [
+  {
+   "test": "engine-update/spec",
+   "depth": 5294,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=0.1% cache_bust=True",
+   "phase": "prefill-cold",
+   "metric": "prefill_tps",
+   "value": 1386.64,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Storage/lmstudio/models/Muse-Glimmer-1.5-30B/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:24:01+03:00",
+   "finished_at": "2027-01-02T00:24:29+03:00",
+   "tag": "muse-iq3xxs-valinor-auto-150k",
+   "run_id": "20270102-002401",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5294,
+   "detail": "reps=2 gen=512 src=server-timings calibrated=tokenize spread=7.5%",
+   "phase": "decode-warm",
+   "metric": "decode_tps",
+   "value": 98.66,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Storage/lmstudio/models/Muse-Glimmer-1.5-30B/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:24:01+03:00",
+   "finished_at": "2027-01-02T00:24:29+03:00",
+   "tag": "muse-iq3xxs-valinor-auto-150k",
+   "run_id": "20270102-002401",
+   "gpu_after": {}
+  },
+  {
+   "test": "engine-update/spec",
+   "depth": 5294,
+   "detail": "draft_tokens=4181 draft_per_out=4.083 acc_per_out=0.723",
+   "phase": "decode-warm",
+   "metric": "mtp_acc",
+   "value": 0.177,
+   "target": "http://192.168.1.104:5812",
+   "model": "/media/timoti/Storage/lmstudio/models/Muse-Glimmer-1.5-30B/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf",
+   "gpu": {},
+   "repeat": 1,
+   "started_at": "2027-01-02T00:24:01+03:00",
+   "finished_at": "2027-01-02T00:24:29+03:00",
+   "tag": "muse-iq3xxs-valinor-auto-150k",
+   "run_id": "20270102-002401",
+   "gpu_after": {}
+  }
+ ]
+}

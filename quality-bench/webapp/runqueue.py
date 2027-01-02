@@ -92,6 +92,73 @@ def add(request):
     return _public(item)
 
 
+
+def begin_run(request, run_name, run_id=""):
+    """Track a directly started run in the queue and mark a matching item running."""
+    req = dict(request or {})
+    model = str(req.get("model") or "").strip()
+    if not model:
+        raise ValueError("model is required")
+    if run_id and not req.get("run_id"):
+        req["run_id"] = str(run_id)
+    benches = req.get("benches") if isinstance(req.get("benches"), list) else []
+    with _lock:
+        data = _load()
+        items = data["items"]
+        idx = None
+        for n in range(len(items) - 1, -1, -1):
+            it = items[n]
+            if run_name and it.get("run_name") == run_name:
+                idx = n
+                break
+        if idx is None:
+            rid = str(req.get("run_id") or run_id or "")
+            for n in range(len(items) - 1, -1, -1):
+                it = items[n]
+                if it.get("model") == model and str(it.get("run_id") or "") == rid \
+                        and it.get("state") in ("queued", "failed"):
+                    idx = n
+                    break
+        started = now()
+        if idx is not None:
+            item = items[idx]
+            req_merged = dict(item.get("request") or {})
+            req_merged.update(req)
+            item.update({
+                "request": req_merged,
+                "model": model,
+                "note": str(req.get("note") or item.get("note") or ""),
+                "run_id": str(req.get("run_id") or item.get("run_id") or run_id or ""),
+                "benches": [str(b) for b in benches] if benches else list(item.get("benches") or []),
+                "seed": "" if req.get("seed") in (None, "") else str(req.get("seed")),
+                "state": "running",
+                "run_name": run_name,
+                "overall_acc": None,
+                "error": "",
+                "started": started,
+                "finished": "",
+            })
+        else:
+            item = {
+                "id": _new_id(),
+                "request": req,
+                "model": model,
+                "note": str(req.get("note") or ""),
+                "run_id": str(req.get("run_id") or run_id or ""),
+                "benches": [str(b) for b in benches],
+                "seed": "" if req.get("seed") in (None, "") else str(req.get("seed")),
+                "state": "running",
+                "run_name": run_name,
+                "overall_acc": None,
+                "error": "",
+                "created": started,
+                "started": started,
+                "finished": "",
+            }
+            items.append(item)
+        _save(data)
+    return _public(item)
+
 def remove(item_id):
     removed = False
     with _lock:

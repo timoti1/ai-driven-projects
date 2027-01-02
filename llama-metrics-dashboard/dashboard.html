@@ -1,125 +1,1474 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>llama-metrics</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Llama Metrics · Live Monitor</title>
+<script>try{var t=localStorage.getItem('llama-metrics-theme');if(t==='light')t='soft-light';if(t==='dark')t='classic';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
-:root{color-scheme:dark;--bg:#11151c;--card:#1a202b;--line:#2a3342;--sep:#3b485c;--fg:#e6edf3;--mut:#8b98a8;--ok:#3fb950;--warn:#d29922;--err:#f85149;--acc:#58a6ff;--chart-bg:#0d1117;--chart-grid:#2a3342;--chart-tg:#3fb950;--chart-pp:#58a6ff;--chart-cpu:#d29922;--chart-ram:#58a6ff;--fill-tg:rgba(63,185,80,.14);--fill-pp:rgba(88,166,255,.12);--fill-cpu:rgba(210,153,34,.14);--fill-ram:rgba(88,166,255,.12);--gauge-seg:#11151c;--shadow:0 1px 2px rgba(0,0,0,.25);--header-bg:transparent;--btn-bg:#222a36;--btn-bg-hover:#2c3746;--table-head:transparent;--row-hover:rgba(255,255,255,.025)}
-:root[data-theme="light"]{color-scheme:light;--bg:#f6f7f9;--card:#ffffff;--line:#e4e4e7;--sep:#d4d4d8;--fg:#18181b;--mut:#71717a;--ok:#15803d;--warn:#b45309;--err:#b91c1c;--acc:#2563eb;--chart-bg:#fafafa;--chart-grid:#e4e4e7;--chart-tg:#15803d;--chart-pp:#2563eb;--chart-cpu:#b45309;--chart-ram:#2563eb;--fill-tg:rgba(21,128,61,.10);--fill-pp:rgba(37,99,235,.08);--fill-cpu:rgba(180,83,9,.10);--fill-ram:rgba(37,99,235,.08);--gauge-seg:#ffffff;--shadow:0 1px 2px rgba(16,24,40,.04);--header-bg:#ffffff;--btn-bg:#ffffff;--btn-bg-hover:#fafafa;--table-head:#fafafa;--row-hover:#fafafa}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:clamp(13px,1.6vw,15px)/1.5 Inter,"Segoe UI",system-ui,-apple-system,sans-serif}
-header{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--header-bg)}
-h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-main{padding:16px 20px;display:grid;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow);container-type:inline-size}
-.theme-toggle{margin-left:auto;background:var(--btn-bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;cursor:pointer}
-.theme-toggle:hover{background:var(--btn-bg-hover)}
-.theme-toggle:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
-@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.grid{grid-template-columns:1fr}}
-.lane{display:flex;flex-direction:column;gap:12px;min-width:0;min-height:0}
-.lane>.card:last-child{flex:1 1 auto}
-@supports(grid-template-rows:subgrid){
- .grid{grid-template-rows:auto auto}
- .lane{display:grid;grid-template-rows:subgrid;grid-row:span 2;gap:12px}
- .lane>.card:last-child{flex:none}
+:root,
+:root[data-theme="classic"]{
+  color-scheme:dark;
+  --bg:#030805;
+  --bg-top:#060e09;
+  --bg-glow-1:rgba(16,185,129,.12);
+  --bg-glow-2:rgba(217,174,78,.07);
+  --bg-glow-3:rgba(5,150,105,.08);
+  --panel:#08120c;
+  --panel-hi:#0b1a12;
+  --panel-bg:linear-gradient(180deg,rgba(9,20,14,.96) 0%,rgba(6,13,9,.98) 100%);
+  --panel-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(134,239,172,.05);
+  --sunk:#040b07;
+  --line:rgba(134,239,172,.15);
+  --line-soft:rgba(134,239,172,.09);
+  --line-gold:rgba(217,174,78,.36);
+  --featured-line:rgba(52,211,153,.38);
+  --top-line:rgba(217,174,78,.16);
+  --ink:#ecf6ef;
+  --ink-hi:#f6fbf7;
+  --mute:#8ca997;
+  --dec:#34d399;
+  --dec-hi:#6ee7b7;
+  --dec-g:linear-gradient(90deg,#047857 0%,#10b981 50%,#6ee7b7 100%);
+  --pre:#f3d27a;
+  --pre-lo:#d9a441;
+  --pre-g:linear-gradient(90deg,#a16918 0%,#d9a441 50%,#fde68a 100%);
+  --aqua:#5eead4;
+  --aqua-ink:#5eead4;
+  --aqua-g:linear-gradient(90deg,#0d9488 0%,#5eead4 100%);
+  --reuse:#24382d;
+  --reuse-hi:#4d705c;
+  --hot:#f43f5e;
+  --warm:#f59e0b;
+  --ok:#10b981;
+  --brand-shadow:drop-shadow(0 0 12px rgba(52,211,153,.3));
+  --brand-word-g:linear-gradient(180deg,#fef08a 0%,#f3d27a 52%,#c98a22 100%);
+  --mark-bg:#060d09;
+  --mark-ring-1:#fef08a;
+  --mark-ring-2:#d9a441;
+  --mark-ring-3:#855814;
+  --mark-star-1:#059669;
+  --mark-star-2:#34d399;
+  --mark-star-3:#f3d27a;
+  --mark-core-stroke:#f3d27a;
+  --mark-core-dot:#fef08a;
+  --tab-active-bg:linear-gradient(180deg,rgba(16,185,129,.18),rgba(10,26,18,.94));
+  --tab-active-ink:#f6fbf8;
+  --tab-active-ring:rgba(52,211,153,.42);
+  --pill-bg:rgba(10,26,18,.88);
+  --pill-shadow:0 0 16px rgba(217,174,78,.10);
+  --seg-active-bg:rgba(16,185,129,.14);
+  --hover-bg:rgba(134,239,172,.06);
+  --on-primary:#04170e;
+  --on-gold:#1a1204;
+  --danger-ink:#fda4af;
+  --danger-line:rgba(244,63,94,.45);
+  --danger-bg:rgba(244,63,94,.14);
+  --tag-dec-line:rgba(52,211,153,.38);
+  --tag-warn-line:rgba(244,63,94,.42);
+  --tag-gold-bg:rgba(217,174,78,.1);
+  --switch-knob-on:#ecf6ef;
+  --backdrop-bg:rgba(4,9,6,.82);
+  --modal-shadow:0 20px 50px rgba(0,0,0,.6);
+  --tip-shadow:0 8px 24px rgba(0,0,0,.5);
+  --chrome-bg:rgba(7,17,11,.65);
+  --drawer-bg:rgba(6,13,9,.85);
+  --composer-bg:rgba(7,17,11,.85);
+  --user-bubble-bg:linear-gradient(180deg,rgba(24,33,20,.95),rgba(14,22,15,.98));
+  --assistant-bubble-bg:#040b07;
+  --code-inline-bg:rgba(134,239,172,.1);
+  --code-inline-ink:#6ee7b7;
+  --code-bg:#040a06;
+  --code-hdr-bg:rgba(134,239,172,.06);
+  --think-line:rgba(217,174,78,.28);
+  --think-div:rgba(217,174,78,.18);
+  --think-bg:rgba(217,174,78,.05);
+  --serif:Georgia,"Palatino Linotype","Book Antiqua",Palatino,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"Cascadia Code",Consolas,monospace;
+  --pad-x:clamp(16px,2.4vw,44px);
+  --gap:clamp(14px,1.2vw,22px);
 }
-.chart-card{padding:12px 14px}
-.chart-head{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;min-width:0;margin-bottom:2px}
-.chart-head h2{margin:0;flex:0 0 auto;white-space:nowrap}
-.chart-model{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chart-legend{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:14px;line-height:1.35;margin:6px 0 9px;color:var(--mut)}
-.chart-legend b{font-size:clamp(13px,2.6cqw,16px);font-variant-numeric:tabular-nums;color:var(--fg)}
-.legend-group{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
-.legend-group+.legend-group{border-left:0;padding-left:0}
-.legend-sub{border-left:1px solid var(--sep);padding-left:9px;margin-left:2px}
+:root[data-theme="soft-dark"]{
+  color-scheme:dark;
+  --bg:#18231d;
+  --bg-top:#1f2e25;
+  --bg-glow-1:rgba(115,138,110,.18);
+  --bg-glow-2:rgba(142,165,140,.11);
+  --bg-glow-3:rgba(52,76,61,.26);
+  --panel:#223229;
+  --panel-hi:#2a3d32;
+  --panel-bg:linear-gradient(180deg,rgba(38,56,45,.95) 0%,rgba(29,43,35,.98) 100%);
+  --panel-shadow:0 12px 28px rgba(10,16,13,.38),inset 0 1px 0 rgba(217,229,215,.07);
+  --sunk:#19261f;
+  --line:rgba(191,207,187,.16);
+  --line-soft:rgba(191,207,187,.09);
+  --line-gold:rgba(142,165,140,.38);
+  --featured-line:rgba(191,207,187,.34);
+  --top-line:rgba(142,165,140,.22);
+  --ink:#dce7da;
+  --ink-hi:#ebf3e9;
+  --mute:#9ab099;
+  --dec:#bfcfbb;
+  --dec-hi:#d9e5d7;
+  --dec-g:linear-gradient(90deg,#738a6e 0%,#9fb69c 50%,#d9e5d7 100%);
+  --pre:#8ea58c;
+  --pre-lo:#738a6e;
+  --pre-g:linear-gradient(90deg,#526a51 0%,#738a6e 50%,#9fb59c 100%);
+  --aqua:#93b3a2;
+  --aqua-ink:#b4cfc0;
+  --aqua-g:linear-gradient(90deg,#4c6b5c 0%,#7b9c8b 55%,#b7d0c2 100%);
+  --reuse:#344c3d;
+  --reuse-hi:#5d7863;
+  --hot:#d97b84;
+  --warm:#d4b170;
+  --ok:#8fb896;
+  --brand-shadow:drop-shadow(0 0 10px rgba(191,207,187,.18));
+  --brand-word-g:linear-gradient(180deg,#e9f1e7 0%,#bfcfbb 56%,#8ea58c 100%);
+  --mark-bg:#24362b;
+  --mark-ring-1:#d9e5d7;
+  --mark-ring-2:#8ea58c;
+  --mark-ring-3:#5a7058;
+  --mark-star-1:#738a6e;
+  --mark-star-2:#bfcfbb;
+  --mark-star-3:#e6efe4;
+  --mark-core-stroke:#bfcfbb;
+  --mark-core-dot:#e6efe4;
+  --tab-active-bg:linear-gradient(180deg,rgba(115,138,110,.30),rgba(52,76,61,.68));
+  --tab-active-ink:#ecf3ea;
+  --tab-active-ring:rgba(191,207,187,.36);
+  --pill-bg:rgba(36,54,43,.92);
+  --pill-shadow:0 4px 16px rgba(10,16,13,.24);
+  --seg-active-bg:rgba(115,138,110,.28);
+  --hover-bg:rgba(191,207,187,.09);
+  --on-primary:#18241d;
+  --on-gold:#18241d;
+  --danger-ink:#e8a1a8;
+  --danger-line:rgba(217,123,132,.42);
+  --danger-bg:rgba(217,123,132,.14);
+  --tag-dec-line:rgba(191,207,187,.36);
+  --tag-warn-line:rgba(217,123,132,.42);
+  --tag-gold-bg:rgba(115,138,110,.22);
+  --switch-knob-on:#ebf3e9;
+  --backdrop-bg:rgba(15,23,19,.78);
+  --modal-shadow:0 20px 48px rgba(8,14,11,.55);
+  --tip-shadow:0 8px 24px rgba(8,14,11,.46);
+  --chrome-bg:rgba(28,42,34,.78);
+  --drawer-bg:rgba(24,36,29,.90);
+  --composer-bg:rgba(28,42,34,.88);
+  --user-bubble-bg:linear-gradient(180deg,#334b3c 0%,#2a3e32 100%);
+  --assistant-bubble-bg:#1a2720;
+  --code-inline-bg:rgba(191,207,187,.14);
+  --code-inline-ink:#d9e5d7;
+  --code-bg:#141f19;
+  --code-hdr-bg:rgba(191,207,187,.08);
+  --think-line:rgba(142,165,140,.34);
+  --think-div:rgba(142,165,140,.20);
+  --think-bg:rgba(115,138,110,.12);
+}
+:root[data-theme="soft-light"],
+:root[data-theme="soft"]{
+  color-scheme:light;
+  --bg:#e8f0e6;
+  --bg-top:#f3f7f2;
+  --bg-glow-1:rgba(142,165,140,.22);
+  --bg-glow-2:rgba(191,207,187,.30);
+  --bg-glow-3:rgba(115,138,110,.15);
+  --panel:#f7faf6;
+  --panel-hi:#fbfdfb;
+  --panel-bg:linear-gradient(180deg,rgba(251,253,250,.96) 0%,rgba(244,248,243,.98) 100%);
+  --panel-shadow:0 8px 24px rgba(52,76,61,.07),inset 0 1px 0 rgba(255,255,255,.88);
+  --sunk:#e3ece1;
+  --line:rgba(52,76,61,.16);
+  --line-soft:rgba(52,76,61,.09);
+  --line-gold:rgba(115,138,110,.44);
+  --featured-line:rgba(52,76,61,.34);
+  --top-line:rgba(115,138,110,.26);
+  --ink:#2a3e32;
+  --ink-hi:#1f3126;
+  --mute:#526a57;
+  --dec:#344c3d;
+  --dec-hi:#22352a;
+  --dec-g:linear-gradient(90deg,#293f32 0%,#344c3d 52%,#54705d 100%);
+  --pre:#667f61;
+  --pre-lo:#738a6e;
+  --pre-g:linear-gradient(90deg,#647b5f 0%,#738a6e 50%,#8ea58c 100%);
+  --aqua:#8ea58c;
+  --aqua-ink:#4a6650;
+  --aqua-g:linear-gradient(90deg,#7a9477 0%,#8ea58c 55%,#bfcfbb 100%);
+  --reuse:#c9d7c6;
+  --reuse-hi:#8ea58c;
+  --hot:#b5444e;
+  --warm:#9f6f23;
+  --ok:#4d7a5b;
+  --brand-shadow:drop-shadow(0 2px 8px rgba(52,76,61,.16));
+  --brand-word-g:linear-gradient(180deg,#24382c 0%,#344c3d 55%,#5f7860 100%);
+  --mark-bg:#344c3d;
+  --mark-ring-1:#d9e5d7;
+  --mark-ring-2:#8ea58c;
+  --mark-ring-3:#738a6e;
+  --mark-star-1:#8ea58c;
+  --mark-star-2:#bfcfbb;
+  --mark-star-3:#eef4ed;
+  --mark-core-stroke:#bfcfbb;
+  --mark-core-dot:#eef4ed;
+  --tab-active-bg:linear-gradient(180deg,#e4ede2,#d9e5d7);
+  --tab-active-ink:#1f3126;
+  --tab-active-ring:rgba(52,76,61,.28);
+  --pill-bg:rgba(247,250,246,.94);
+  --pill-shadow:0 4px 14px rgba(52,76,61,.08);
+  --seg-active-bg:#d9e5d7;
+  --hover-bg:rgba(115,138,110,.12);
+  --on-primary:#f5f9f4;
+  --on-gold:#f7faf6;
+  --danger-ink:#9d323c;
+  --danger-line:rgba(181,68,78,.38);
+  --danger-bg:rgba(181,68,78,.10);
+  --tag-dec-line:rgba(52,76,61,.34);
+  --tag-warn-line:rgba(181,68,78,.38);
+  --tag-gold-bg:rgba(191,207,187,.36);
+  --switch-knob-on:#f7faf6;
+  --backdrop-bg:rgba(36,56,44,.42);
+  --modal-shadow:0 18px 44px rgba(52,76,61,.20);
+  --tip-shadow:0 8px 22px rgba(52,76,61,.14);
+  --chrome-bg:rgba(232,240,230,.78);
+  --drawer-bg:rgba(227,236,225,.92);
+  --composer-bg:rgba(232,240,230,.86);
+  --user-bubble-bg:linear-gradient(180deg,#dce7da 0%,#d3e0d0 100%);
+  --assistant-bubble-bg:#fbfdfb;
+  --code-inline-bg:rgba(115,138,110,.15);
+  --code-inline-ink:#263c2f;
+  --code-bg:#ebf2e9;
+  --code-hdr-bg:rgba(115,138,110,.12);
+  --think-line:rgba(115,138,110,.36);
+  --think-div:rgba(115,138,110,.22);
+  --think-bg:rgba(217,229,215,.46);
+}
+:root[data-theme="soft-blue-dark"]{
+  color-scheme:dark;
+  --bg:#102033;
+  --bg-top:#162b45;
+  --bg-glow-1:rgba(82,138,174,.20);
+  --bg-glow-2:rgba(115,165,198,.12);
+  --bg-glow-3:rgba(30,63,102,.34);
+  --panel:#182e49;
+  --panel-hi:#1f3b5d;
+  --panel-bg:linear-gradient(180deg,rgba(28,55,87,.95) 0%,rgba(20,41,66,.98) 100%);
+  --panel-shadow:0 12px 28px rgba(7,15,26,.44),inset 0 1px 0 rgba(188,210,232,.08);
+  --sunk:#12243a;
+  --line:rgba(145,186,214,.18);
+  --line-soft:rgba(145,186,214,.10);
+  --line-gold:rgba(115,165,198,.42);
+  --featured-line:rgba(145,186,214,.38);
+  --top-line:rgba(115,165,198,.24);
+  --ink:#dce8f4;
+  --ink-hi:#edf4fb;
+  --mute:#8fb2ce;
+  --dec:#91bad6;
+  --dec-hi:#bcd2e8;
+  --dec-g:linear-gradient(90deg,#528aae 0%,#91bad6 52%,#bcd2e8 100%);
+  --pre:#73a5c6;
+  --pre-lo:#528aae;
+  --pre-g:linear-gradient(90deg,#2e5984 0%,#528aae 52%,#73a5c6 100%);
+  --aqua:#78b4c4;
+  --aqua-ink:#a6d3df;
+  --aqua-g:linear-gradient(90deg,#2b627a 0%,#5896ae 55%,#9bc8d8 100%);
+  --reuse:#24486e;
+  --reuse-hi:#4a7ba5;
+  --hot:#e0828d;
+  --warm:#dec07d;
+  --ok:#78b9a4;
+  --brand-shadow:drop-shadow(0 0 10px rgba(145,186,214,.22));
+  --brand-word-g:linear-gradient(180deg,#eaf3fc 0%,#bcd2e8 56%,#73a5c6 100%);
+  --mark-bg:#1e3f66;
+  --mark-ring-1:#bcd2e8;
+  --mark-ring-2:#73a5c6;
+  --mark-ring-3:#2e5984;
+  --mark-star-1:#528aae;
+  --mark-star-2:#91bad6;
+  --mark-star-3:#e6f0fa;
+  --mark-core-stroke:#bcd2e8;
+  --mark-core-dot:#ebf4fc;
+  --tab-active-bg:linear-gradient(180deg,rgba(82,138,174,.30),rgba(30,63,102,.72));
+  --tab-active-ink:#eef5fc;
+  --tab-active-ring:rgba(145,186,214,.42);
+  --pill-bg:rgba(24,48,77,.92);
+  --pill-shadow:0 4px 16px rgba(7,15,26,.28);
+  --seg-active-bg:rgba(82,138,174,.28);
+  --hover-bg:rgba(145,186,214,.10);
+  --on-primary:#102033;
+  --on-gold:#102033;
+  --danger-ink:#eba2ab;
+  --danger-line:rgba(224,130,141,.42);
+  --danger-bg:rgba(224,130,141,.14);
+  --tag-dec-line:rgba(145,186,214,.40);
+  --tag-warn-line:rgba(224,130,141,.42);
+  --tag-gold-bg:rgba(82,138,174,.22);
+  --switch-knob-on:#edf4fb;
+  --backdrop-bg:rgba(10,22,38,.78);
+  --modal-shadow:0 20px 48px rgba(5,12,22,.58);
+  --tip-shadow:0 8px 24px rgba(5,12,22,.48);
+  --chrome-bg:rgba(20,41,66,.80);
+  --drawer-bg:rgba(17,35,57,.92);
+  --composer-bg:rgba(20,41,66,.88);
+  --user-bubble-bg:linear-gradient(180deg,#284e77 0%,#1f4066 100%);
+  --assistant-bubble-bg:#13253b;
+  --code-inline-bg:rgba(145,186,214,.16);
+  --code-inline-ink:#bcd2e8;
+  --code-bg:#0e1c2e;
+  --code-hdr-bg:rgba(145,186,214,.09);
+  --think-line:rgba(115,165,198,.36);
+  --think-div:rgba(115,165,198,.22);
+  --think-bg:rgba(82,138,174,.14);
+}
+:root[data-theme="soft-blue-light"]{
+  color-scheme:light;
+  --bg:#e5eff8;
+  --bg-top:#f2f7fc;
+  --bg-glow-1:rgba(145,186,214,.24);
+  --bg-glow-2:rgba(188,210,232,.34);
+  --bg-glow-3:rgba(115,165,198,.16);
+  --panel:#f6fafd;
+  --panel-hi:#fbfdff;
+  --panel-bg:linear-gradient(180deg,rgba(251,253,255,.96) 0%,rgba(242,247,252,.98) 100%);
+  --panel-shadow:0 8px 24px rgba(30,63,102,.08),inset 0 1px 0 rgba(255,255,255,.90);
+  --sunk:#dce8f4;
+  --line:rgba(30,63,102,.15);
+  --line-soft:rgba(30,63,102,.09);
+  --line-gold:rgba(82,138,174,.44);
+  --featured-line:rgba(46,89,132,.36);
+  --top-line:rgba(82,138,174,.25);
+  --ink:#1e3f66;
+  --ink-hi:#142d4c;
+  --mute:#45688a;
+  --dec:#1e3f66;
+  --dec-hi:#142d4c;
+  --dec-g:linear-gradient(90deg,#1e3f66 0%,#2e5984 52%,#528aae 100%);
+  --pre:#3b7299;
+  --pre-lo:#528aae;
+  --pre-g:linear-gradient(90deg,#3d749b 0%,#528aae 50%,#73a5c6 100%);
+  --aqua:#73a5c6;
+  --aqua-ink:#346b8c;
+  --aqua-g:linear-gradient(90deg,#5a91b5 0%,#73a5c6 55%,#91bad6 100%);
+  --reuse:#bcd2e8;
+  --reuse-hi:#73a5c6;
+  --hot:#ba4352;
+  --warm:#a67221;
+  --ok:#3b7c6b;
+  --brand-shadow:drop-shadow(0 2px 8px rgba(30,63,102,.18));
+  --brand-word-g:linear-gradient(180deg,#173354 0%,#1e3f66 55%,#528aae 100%);
+  --mark-bg:#1e3f66;
+  --mark-ring-1:#bcd2e8;
+  --mark-ring-2:#73a5c6;
+  --mark-ring-3:#2e5984;
+  --mark-star-1:#528aae;
+  --mark-star-2:#91bad6;
+  --mark-star-3:#ebf3fa;
+  --mark-core-stroke:#bcd2e8;
+  --mark-core-dot:#f2f7fc;
+  --tab-active-bg:linear-gradient(180deg,#dfecf8,#cfe1f2);
+  --tab-active-ink:#142d4c;
+  --tab-active-ring:rgba(30,63,102,.28);
+  --pill-bg:rgba(246,250,253,.94);
+  --pill-shadow:0 4px 14px rgba(30,63,102,.08);
+  --seg-active-bg:#d4e4f4;
+  --hover-bg:rgba(82,138,174,.12);
+  --on-primary:#f4f8fc;
+  --on-gold:#f6fafd;
+  --danger-ink:#9d3240;
+  --danger-line:rgba(186,67,82,.38);
+  --danger-bg:rgba(186,67,82,.10);
+  --tag-dec-line:rgba(30,63,102,.34);
+  --tag-warn-line:rgba(186,67,82,.38);
+  --tag-gold-bg:rgba(188,210,232,.44);
+  --switch-knob-on:#f6fafd;
+  --backdrop-bg:rgba(20,45,76,.42);
+  --modal-shadow:0 18px 44px rgba(30,63,102,.20);
+  --tip-shadow:0 8px 22px rgba(30,63,102,.14);
+  --chrome-bg:rgba(226,237,248,.80);
+  --drawer-bg:rgba(220,232,244,.92);
+  --composer-bg:rgba(226,237,248,.86);
+  --user-bubble-bg:linear-gradient(180deg,#d5e4f4 0%,#c7dbf0 100%);
+  --assistant-bubble-bg:#fbfdff;
+  --code-inline-bg:rgba(82,138,174,.14);
+  --code-inline-ink:#1e3f66;
+  --code-bg:#e8f1fa;
+  --code-hdr-bg:rgba(82,138,174,.12);
+  --think-line:rgba(82,138,174,.36);
+  --think-div:rgba(82,138,174,.22);
+  --think-bg:rgba(188,210,232,.42);
+}
+:root[data-theme="dark-purple"]{
+  color-scheme:dark;
+  --bg:#061429;
+  --bg-top:#0c1e3c;
+  --bg-glow-1:rgba(184,166,227,.14);
+  --bg-glow-2:rgba(76,92,138,.22);
+  --bg-glow-3:rgba(24,47,85,.36);
+  --panel:#102240;
+  --panel-hi:#182f55;
+  --panel-bg:linear-gradient(180deg,rgba(24,47,85,.92) 0%,rgba(12,28,54,.97) 100%);
+  --panel-shadow:0 12px 30px rgba(3,10,22,.52),inset 0 1px 0 rgba(246,243,255,.08);
+  --sunk:#0a1a34;
+  --line:rgba(184,166,227,.18);
+  --line-soft:rgba(184,166,227,.10);
+  --line-gold:rgba(184,166,227,.38);
+  --featured-line:rgba(184,166,227,.44);
+  --top-line:rgba(184,166,227,.20);
+  --ink:#eae4fa;
+  --ink-hi:#f6f3ff;
+  --mute:#9ba6c9;
+  --dec:#b8a6e3;
+  --dec-hi:#d8ccfa;
+  --dec-g:linear-gradient(90deg,#6e62a6 0%,#b8a6e3 56%,#e8e0ff 100%);
+  --pre:#8696c8;
+  --pre-lo:#4c5c8a;
+  --pre-g:linear-gradient(90deg,#354776 0%,#5b6ea3 52%,#94a4d4 100%);
+  --aqua:#95b4de;
+  --aqua-ink:#b7d0f0;
+  --aqua-g:linear-gradient(90deg,#3c6394 0%,#7298c8 55%,#bdd5f2 100%);
+  --reuse:#1f3863;
+  --reuse-hi:#4c5c8a;
+  --hot:#e5859b;
+  --warm:#e3c482;
+  --ok:#83c4ad;
+  --brand-shadow:drop-shadow(0 0 12px rgba(184,166,227,.30));
+  --brand-word-g:linear-gradient(180deg,#f6f3ff 0%,#c9baf0 56%,#8c82bf 100%);
+  --mark-bg:#061429;
+  --mark-ring-1:#f6f3ff;
+  --mark-ring-2:#b8a6e3;
+  --mark-ring-3:#4c5c8a;
+  --mark-star-1:#4c5c8a;
+  --mark-star-2:#b8a6e3;
+  --mark-star-3:#f6f3ff;
+  --mark-core-stroke:#b8a6e3;
+  --mark-core-dot:#f6f3ff;
+  --tab-active-bg:linear-gradient(180deg,rgba(184,166,227,.22),rgba(24,47,85,.90));
+  --tab-active-ink:#f6f3ff;
+  --tab-active-ring:rgba(184,166,227,.44);
+  --pill-bg:rgba(18,36,66,.92);
+  --pill-shadow:0 4px 18px rgba(3,10,22,.36);
+  --seg-active-bg:rgba(184,166,227,.20);
+  --hover-bg:rgba(184,166,227,.10);
+  --on-primary:#061429;
+  --on-gold:#061429;
+  --danger-ink:#f0a3b5;
+  --danger-line:rgba(229,133,155,.44);
+  --danger-bg:rgba(229,133,155,.14);
+  --tag-dec-line:rgba(184,166,227,.42);
+  --tag-warn-line:rgba(229,133,155,.44);
+  --tag-gold-bg:rgba(76,92,138,.28);
+  --switch-knob-on:#f6f3ff;
+  --backdrop-bg:rgba(4,12,26,.80);
+  --modal-shadow:0 20px 50px rgba(2,8,18,.62);
+  --tip-shadow:0 8px 24px rgba(2,8,18,.52);
+  --chrome-bg:rgba(12,28,54,.82);
+  --drawer-bg:rgba(8,22,44,.92);
+  --composer-bg:rgba(12,28,54,.88);
+  --user-bubble-bg:linear-gradient(180deg,#253a68 0%,#192e54 100%);
+  --assistant-bubble-bg:#0b1b36;
+  --code-inline-bg:rgba(184,166,227,.16);
+  --code-inline-ink:#d8ccfa;
+  --code-bg:#061326;
+  --code-hdr-bg:rgba(184,166,227,.09);
+  --think-line:rgba(184,166,227,.34);
+  --think-div:rgba(184,166,227,.20);
+  --think-bg:rgba(76,92,138,.18);
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+html{background:var(--bg);font-size:clamp(16px,.35vw + 13.5px,19.5px)}
+body{
+  background:
+    radial-gradient(1400px 560px at 50% -140px,var(--bg-glow-1),transparent 70%),
+    radial-gradient(860px 520px at 88% 18%,var(--bg-glow-2),transparent 70%),
+    radial-gradient(960px 620px at 8% 92%,var(--bg-glow-3),transparent 70%),
+    linear-gradient(180deg,var(--bg-top) 0%,var(--bg) 100%);
+  background-attachment:fixed;
+  min-height:100vh;
+  color:var(--ink);
+  font:400 1rem/1.5 var(--sans);
+  overflow-x:clip;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+.band{padding:clamp(16px,1.2vw,24px) var(--pad-x);width:100%;max-width:2400px;margin:0 auto}
+h1,h2,.kpi b{letter-spacing:-.015em}
+.brand{
+  display:inline-flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);white-space:nowrap;
+}
+.brand svg{width:clamp(30px,2vw,38px);height:clamp(30px,2vw,38px);flex-shrink:0;filter:var(--brand-shadow)}
+.brand .word{
+  font-family:var(--serif);font-size:clamp(22px,.6vw + 16px,30px);font-weight:700;letter-spacing:.11em;text-transform:uppercase;
+  background:var(--brand-word-g);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.brand .submark{
+  font:600 clamp(12px,.25vw + 10px,14px) var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--dec);
+  border-left:1px solid var(--line-gold);padding-left:11px;line-height:1.1;
+}
+h2{font-size:clamp(18px,.4vw + 14px,23px);margin:0 0 14px;font-weight:650;color:var(--ink-hi)}
+h2 small{font:400 .85rem var(--sans);color:var(--mute);margin-left:10px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding-bottom:14px;border-bottom:1px solid var(--top-line)}
+.top-right{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:4px}
+.tabs a{
+  color:var(--mute);text-decoration:none;font-size:.94rem;font-weight:600;
+  padding:0 clamp(14px,1.2vw,22px);border-radius:10px;min-height:42px;display:flex;align-items:center;gap:6px;
+  transition:color .12s,background .12s;
+}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current="page"]{
+  background:var(--tab-active-bg);
+  color:var(--tab-active-ink);
+  box-shadow:inset 0 0 0 1px var(--tab-active-ring);
+}
+.tabs a:focus-visible{outline:2px solid var(--dec);outline-offset:2px}
+.meta{color:var(--mute);font-size:.92rem;flex:1 1 260px}
+.meta b{color:var(--ink);font-weight:650}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:99px;
+  background:var(--pill-bg);border:1px solid var(--line-gold);
+  font-size:.92rem;font-weight:650;white-space:nowrap;
+  box-shadow:var(--pill-shadow);
+}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.pill.prefill i{background:var(--pre);box-shadow:0 0 0 4px color-mix(in srgb,var(--pre) 24%,transparent)}
+.pill.decode i{background:var(--dec);box-shadow:0 0 0 4px color-mix(in srgb,var(--dec) 26%,transparent)}
+.pill.idle i{background:var(--ok)}
+.pill.offline i,.pill.stale i,.pill.auth i{background:var(--hot)}
+.pill.loading i{background:var(--aqua);box-shadow:0 0 0 4px color-mix(in srgb,var(--aqua) 24%,transparent)}
+.theme-picker{position:relative}
+.theme-btn{
+  display:inline-flex;align-items:center;gap:9px;
+  min-height:38px;padding:5px 13px;border-radius:99px;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  font:600 .86rem var(--sans);white-space:nowrap;cursor:pointer;
+  transition:border-color .14s,background .14s,box-shadow .14s;
+}
+.theme-btn:hover{border-color:var(--line-gold);background:var(--panel-hi)}
+.theme-btn[aria-expanded="true"]{border-color:var(--dec);box-shadow:0 0 0 2px color-mix(in srgb,var(--dec) 20%,transparent)}
+.theme-btn .chev{width:13px;height:13px;opacity:.7;transition:transform .16s}
+.theme-btn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.swatches{display:inline-flex;align-items:center}
+.swatches i{
+  display:block;width:11px;height:11px;border-radius:50%;
+  border:1.5px solid var(--panel);margin-left:-3px;
+}
+.swatches i:first-child{margin-left:0}
+.theme-menu{
+  position:absolute;top:calc(100% + 8px);right:0;z-index:80;
+  width:min(310px,90vw);max-height:min(76vh,540px);overflow-y:auto;padding:8px;border-radius:14px;
+  background:var(--panel);border:1px solid var(--line-gold);
+  box-shadow:var(--modal-shadow);
+  display:none;flex-direction:column;gap:4px;
+}
+.theme-menu.open{display:flex}
+.theme-menu.align-left{left:0;right:auto}
+.theme-menu-hdr{
+  font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--mute);padding:4px 8px 6px;
+}
+.theme-opt{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;
+  width:100%;min-height:auto;padding:10px 11px;border-radius:10px;
+  border:1px solid transparent;background:transparent;color:var(--ink);
+  text-align:left;cursor:pointer;transition:background .12s,border-color .12s;
+}
+.theme-opt:hover{background:var(--hover-bg);border-color:var(--line)}
+.theme-opt[aria-checked="true"]{
+  background:var(--tab-active-bg);border-color:var(--featured-line);
+}
+.theme-opt-name{font-size:.92rem;font-weight:650;color:var(--ink-hi)}
+.theme-opt-desc{grid-column:1;font-size:.78rem;font-weight:400;color:var(--mute)}
+.theme-opt-check{
+  grid-column:2;grid-row:1 / span 2;width:20px;height:20px;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;border:1px solid var(--line);color:transparent;
+}
+.theme-opt[aria-checked="true"] .theme-opt-check{
+  background:var(--dec);border-color:var(--dec);color:var(--on-primary);
+}
+.theme-bar{
+  grid-column:1 / -1;display:flex;height:7px;border-radius:99px;overflow:hidden;
+  margin-top:5px;border:1px solid var(--line);
+}
+.theme-bar span{flex:1;height:100%}
+.theme-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin-top:12px}
+.theme-card{
+  display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;
+  background:var(--sunk);border:1.5px solid var(--line);color:var(--ink);
+  text-align:left;cursor:pointer;min-height:auto;transition:border-color .14s,transform .12s,background .14s;
+}
+.theme-card:hover{border-color:var(--line-gold)}
+.theme-card[aria-pressed="true"]{
+  border-color:var(--dec);background:var(--tab-active-bg);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--dec) 28%,transparent);
+}
+.theme-card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%}
+.theme-card-top b{font-size:.98rem;font-weight:700;color:var(--ink-hi)}
+.theme-card-desc{font-size:.82rem;color:var(--mute);line-height:1.4;font-weight:400}
+.theme-card-pills{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:5px;width:100%}
+.theme-card-pill{display:flex;flex-direction:column;align-items:center;gap:4px}
+.theme-card-pill i{
+  display:block;width:100%;height:26px;border-radius:99px;
+  border:1px solid color-mix(in srgb,var(--ink) 14%,transparent);
+}
+.theme-card-pill span{font-size:.64rem;font-weight:600;color:var(--mute);text-align:center;line-height:1.15;white-space:normal}
+.banner{display:none;margin:12px auto 0;width:100%;max-width:2400px;padding:0 var(--pad-x)}
+.banner div{
+  background:color-mix(in srgb,var(--hot) 13%,var(--panel));
+  border:1px solid color-mix(in srgb,var(--hot) 45%,var(--line));
+  border-radius:12px;padding:12px 18px;font-size:.95rem;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+}
+.banner.info div{
+  background:color-mix(in srgb,var(--pre) 12%,var(--panel));
+  border-color:var(--line-gold);
+}
+.panel{
+  background:var(--panel-bg);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:clamp(18px,1.4vw,26px);
+  box-shadow:var(--panel-shadow);
+}
+.panel.featured{border-color:var(--featured-line)}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--sunk);border:1px solid var(--line)}
+.bar span{display:block;height:100%;transition:width .25s linear}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.88rem;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend b{color:var(--ink);font-weight:650}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(200px,14vw,260px),1fr));gap:var(--gap)}
+.kpi{padding:clamp(16px,1.2vw,22px)}
+.kpi div{font-size:.88rem;color:var(--mute)}
+.kpi b{font-size:clamp(26px,1.5vw + 12px,38px);line-height:1.16;font-weight:750;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis;color:var(--ink-hi);margin-top:4px}
+.kpi b small{font:500 .86rem var(--sans);color:var(--mute);margin-left:5px}
+.kpi p{margin:4px 0 0;font-size:.86rem;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th{font-weight:650;color:var(--mute);text-align:right;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+td{text-align:right;padding:11px 12px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.tag{display:inline-block;padding:2px 9px;border-radius:7px;font-size:.82rem;font-weight:650;background:var(--sunk);border:1px solid var(--line)}
+.tag.prefill{color:var(--pre);border-color:var(--line-gold)}
+.tag.decode{color:var(--dec);border-color:var(--tag-dec-line)}
+.tag.warn{color:var(--hot);border-color:var(--tag-warn-line);background:var(--danger-bg)}
+.tag.via{padding:1px 6px;font-size:.76rem;color:var(--aqua-ink);vertical-align:1px}
+.tag.gold{color:var(--pre);border-color:var(--line-gold);background:var(--tag-gold-bg)}
+.tag.vision{display:inline-flex;align-items:center;gap:4px;color:var(--aqua-ink);border-color:color-mix(in oklab,var(--aqua) 42%,var(--line));background:color-mix(in oklab,var(--aqua) 12%,var(--sunk));vertical-align:middle}
+.tag.vision svg{width:12px;height:12px;flex-shrink:0;display:block}
+.tag-row{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap}
+td .m,.m{color:var(--mute)}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;color:var(--mute);font-size:.9rem;margin-top:14px}
+button{
+  font:600 .92rem var(--sans);color:var(--ink);background:var(--sunk);
+  border:1px solid var(--line);border-radius:10px;padding:0 16px;min-height:42px;cursor:pointer;
+  transition:border-color .12s,filter .12s,background .12s;
+}
+button:hover{border-color:var(--dec)}
+button.primary{background:var(--dec-g);color:var(--on-primary);border-color:transparent;font-weight:700}
+button.primary:hover{filter:brightness(1.08)}
+button.gold{background:var(--pre-g);color:var(--on-gold);border-color:transparent;font-weight:700}
+button.danger{border-color:var(--danger-line);color:var(--danger-ink)}
+button.danger:hover{border-color:var(--hot);background:var(--danger-bg)}
+button:focus-visible{outline:2px solid var(--dec);outline-offset:2px}
+button[disabled]{opacity:.48;cursor:default}
+button[disabled]:hover{border-color:var(--line);filter:none}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap}
+.seg button{min-width:60px;padding:0 15px}
+.seg button[aria-pressed="true"]{border-color:var(--dec);color:var(--dec-hi);background:var(--seg-active-bg)}
+.rows{display:grid;gap:14px}
+.row .lab{display:flex;justify-content:space-between;gap:10px;font-size:.92rem;color:var(--mute);margin-bottom:6px}
+.row .lab b{color:var(--ink);font-weight:650;white-space:nowrap}
+.row .bar{height:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem;color:var(--mute);margin-top:8px}
+.chips b{color:var(--ink);font-weight:650}
+.note{font-size:.88rem;color:var(--mute)}
+.empty{color:var(--mute);text-align:center}
+svg text{font:500 14.5px var(--sans);fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.hot{color:var(--hot)!important}
+.warm{color:var(--warm)!important}
+.wear-alert{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;
+  font-size:.76rem;font-weight:700;color:var(--danger-ink);background:var(--danger-bg);
+  border:1px solid var(--danger-line);margin-left:6px;vertical-align:middle;
+}
+@media(forced-colors:active){
+  .wear-alert{color:CanvasText;border-color:CanvasText;background:Canvas}
+}
+
+.live{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(0,1.6fr);gap:var(--gap)}
+.now{display:flex;flex-direction:column;gap:18px;justify-content:space-between}
+.phase{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--mute);font-size:.95rem;flex-wrap:wrap}
+.phase b{color:var(--ink);font-weight:650}
+#task{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+#task span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.big{font-size:clamp(54px,4.5vw + 16px,98px);font-weight:800;line-height:1;letter-spacing:-.03em;white-space:nowrap}
+.big small{font-size:clamp(16px,.5vw + 13px,22px);font-weight:500;color:var(--mute);letter-spacing:0;margin-left:8px}
+.big.pre{color:var(--pre)}.big.dec{color:var(--dec-hi)}.big.off{color:var(--mute)}
+.sub{color:var(--mute);font-size:.94rem;margin-top:8px;min-height:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border-top:1px solid var(--line);padding-top:14px}
+.kv div{font-size:.86rem;color:var(--mute);min-width:0}
+.kv b{display:block;font-size:clamp(19px,.7vw + 13px,27px);color:var(--ink);font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.bar span.dec{background:var(--dec-g)}.bar span.pre{background:var(--pre-g)}
+.strips{display:flex;flex-direction:column}
+.strips .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.strips .head h2{margin:0}
+.strips .head span{color:var(--mute);font-size:.86rem}
+.fig{position:relative;flex:1;min-height:clamp(220px,25vh,300px);margin-top:8px}
+.sys-svg{position:absolute;inset:0}
+.sys-svg svg{display:block;width:100%;height:100%}
+.sys-svg text{font:500 11px var(--sans);fill:var(--mute);stroke:none}
+.sys-foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;color:var(--mute);font-size:.86rem}
+.sys-foot b{color:var(--ink);font-weight:650}
+.kpis:empty{display:none}
+.kpi div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.section-head h2{margin:0}
+.section-head span{color:var(--mute);font-size:.88rem}
+.devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:var(--gap);align-items:stretch}
+.card{background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,1.2vw,20px);display:flex;flex-direction:column;gap:11px;min-width:0;container-type:inline-size}
+.device{border-color:var(--line);transition:border-color .14s}
+.device.is-active{border-color:var(--featured-line)}
+.dev-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.dev-title{min-width:0;display:flex;flex-direction:column;gap:2px}
+.dev-title h3{margin:0;font-size:1.05rem;font-weight:700;color:var(--ink-hi);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev-model{display:block;color:var(--mute);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dev-legend{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:.82rem;color:var(--mute);min-height:20px}
+.dev-legend b{color:var(--ink);font-weight:650}
+.dev-legend small{font-size:.78rem}
+.dev-legend .legend-mtp{margin-left:auto}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
-.dot.tg{background:var(--chart-tg)}.dot.pp{background:var(--chart-pp)}.dot.cpu{background:var(--chart-cpu)}.dot.ram{background:var(--chart-ram)}
-.chart-box{position:relative;height:150px;background:var(--chart-bg);border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.chart-box canvas{display:block;width:100%;height:100%}
-.chart-times{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--mut)}
-.big{font-size:clamp(20px,5cqw,30px);font-weight:650;line-height:1.2}.big .v{font-size:clamp(20px,5cqw,30px);font-weight:650}.big small{font-size:clamp(13px,2.6cqw,16px);font-weight:500;color:var(--mut)}
-.mut{color:var(--mut)}.green{color:var(--ok)}.yellow{color:var(--warn)}.red{color:var(--err)}.acc{color:var(--acc)}
-.v{font-size:clamp(13px,2.6cqw,16px);font-weight:600;font-variant-numeric:tabular-nums}
-.num{font-size:clamp(13px,2.6cqw,16px);font-weight:600;font-variant-numeric:tabular-nums}
-.k{color:var(--mut)}
-.metrics{display:grid;grid-template-columns:1fr;gap:12px;margin-top:4px}
-.metric-row{min-width:0;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
-.metric-row:first-of-type{border-top:0;padding-top:0;margin-top:0}
-@container (min-width:560px){
- .metrics{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:12px}
- .metric-row{margin-top:0;padding-top:0;border-top:0}
- .metric-row+.metric-row{border-left:1px solid var(--sep);padding-left:12px}
-}
-.speedline{display:flex;align-items:center;gap:3px;flex-wrap:nowrap;min-width:0}
-.speedline .k,.speedline .big,.mtpline,.pp-prog{flex:0 0 auto;white-space:nowrap}
-.speedline .k{font-size:clamp(11px,1.8cqw,13px)}
-.speedline .mtpline{margin-left:auto;padding-left:7px;border-left:1px solid var(--sep)}
-.speedline .big{font-size:clamp(16px,4cqw,23px)}
-.speedline .big small{font-size:clamp(11px,2cqw,12px)}
-.pp-prog{font-size:clamp(13px,2.4cqw,16px);font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;border-left:1px solid var(--sep);padding-left:7px;margin-left:1px}
-.pp-prog .mut{font-size:clamp(12px,2cqw,15px);font-weight:400}
-.pp-prog .v{color:var(--fg)}
-.gauge{position:relative;display:inline-block;width:68px;height:16px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--chart-bg);vertical-align:middle;flex:0 1 68px;min-width:44px}
-.gauge-fill{display:block;height:100%;background:currentColor;border-radius:3px 0 0 3px;transition:width .25s ease}
-.gauge-seg{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,transparent calc(100% - 1px),var(--gauge-seg) 0);background-size:11.1111% 100%}
+.dot.dec{background:var(--dec)}.dot.pre{background:var(--pre)}.dot.aqua{background:var(--aqua)}.dot.ram{background:var(--aqua)}
+.chart-box{position:relative;height:clamp(150px,17vh,184px);background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chart-canvas{display:block;width:100%;height:100%}
+.metrics{display:flex;flex-direction:column;gap:10px}
+.metric-row{min-width:0;padding-top:10px;border-top:1px solid var(--line-soft)}
+.metric-row:first-child{padding-top:0;border-top:0}
+.metric-top{display:flex;align-items:baseline;gap:8px;min-width:0}
+.metric-name{display:inline-flex;align-items:center;font-size:.8rem;font-weight:650;color:var(--mute);letter-spacing:.02em;white-space:nowrap}
+.metric-value{font-size:clamp(20px,2.2cqw,27px);font-weight:750;line-height:1.1;white-space:nowrap;letter-spacing:-.02em}
+.metric-value small{font-size:.68rem;font-weight:500;color:var(--mute);letter-spacing:0;margin-left:3px}
+.metric-tags{margin-left:auto;display:inline-flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.meter{height:10px;border-radius:99px;background:var(--sunk);border:1px solid var(--line);overflow:hidden;margin:7px 0 8px}
+.meter span{display:block;height:100%;border-radius:99px;transition:width .25s linear}
+.meter.dec span{background:var(--dec-g)}
+.meter.pre span{background:var(--pre-g)}
+.meter.tiny{height:6px;margin:5px 0 0;background:color-mix(in srgb,var(--panel) 60%,var(--sunk));border-color:var(--line-soft)}
+.meter.tiny span{background:var(--dec-g)}
+.meter.tiny span.warn{background:var(--pre-g)}
+.meter.tiny span.hot{background:var(--hot)}
+.agg-row{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap;font-size:.76rem;color:var(--mute)}
+.agg-stat{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
+.agg-stat b{color:var(--ink);font-weight:650}
 .histwrap{display:inline-flex;align-items:center;gap:4px}
-.hist{display:inline-flex;align-items:flex-end;gap:2px;width:96px;height:24px}
-.hbar{display:block;flex:1 1 0;min-width:3px;background:currentColor;border-radius:2px 2px 0 0;transition:height .25s ease,background-color .25s ease}
-.hw{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-.hw .cell{min-width:0;padding:0 10px;border-left:1px solid var(--sep)}
-.hw .cell:first-child{border-left:0;padding-left:0}
-.hw .cell .k,.hw .cell .v{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hw .cell .k{font-size:clamp(11px,1.8cqw,13px);margin-bottom:1px}
-.hw .cell .v{font-size:clamp(12px,2.2cqw,16px)}
-@container (max-width:560px){.hw{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}.hw .cell:nth-child(3n+1){border-left:0;padding-left:0}}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
-th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3),th:last-child,td:last-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:14px;background:var(--table-head)}tbody tr:hover{background:var(--row-hover)}
-.scroll{overflow:auto;max-height:clamp(240px,55vh,460px)}code{color:var(--acc)}
-.req-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.hist{display:inline-flex;align-items:flex-end;gap:2px;width:84px;height:22px}
+.hbar{display:block;flex:1 1 0;min-width:2px;background:currentColor;border-radius:2px 2px 0 0;transition:height .25s ease,background-color .25s ease}
+.hw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;padding-top:12px;border-top:1px solid var(--line);margin-top:1px}
+.hw .cell{min-width:0}
+.hw .k{display:block;font-size:.69rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.hw .v{display:block;font-size:.95rem;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.device .chips{padding-top:12px;border-top:1px solid var(--line);margin-top:1px}
+.device .chips b{overflow-wrap:anywhere}
+
+.req-head{display:flex;align-items:center;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;margin-bottom:12px}
 .req-head h2{margin:0}
 .req-filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
-.filter-field{display:inline-flex;align-items:center;gap:6px;min-width:0;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.filter-field{display:inline-flex;align-items:center;gap:7px;min-width:0;color:var(--mute);font-size:.73rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase}
 .select-wrap{position:relative;display:inline-flex;min-width:0}
-.select-wrap::after{content:"";position:absolute;right:10px;top:50%;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:translateY(-65%) rotate(45deg);pointer-events:none}
-.filter-select{appearance:none;-webkit-appearance:none;background:var(--btn-bg);color:var(--fg);border:1px solid var(--sep);border-radius:7px;padding:5px 30px 5px 10px;font:600 13px/1.2 Inter,"Segoe UI",system-ui,sans-serif;height:32px;cursor:pointer;text-overflow:ellipsis;min-width:0}
-#gpu-filter{width:clamp(135px,18vw,230px)}
-#model-filter{width:clamp(170px,26vw,320px)}
-.filter-select:hover{background:var(--btn-bg-hover);border-color:var(--mut)}
-.filter-select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
-.filter-select option{background:var(--card);color:var(--fg)}
-#reqs{table-layout:fixed;width:auto;min-width:100%}
-#reqs th,#reqs td{overflow:hidden;text-overflow:ellipsis;padding:6px 6px}
+.select-wrap::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border-right:1.7px solid var(--mute);border-bottom:1.7px solid var(--mute);transform:translateY(-68%) rotate(45deg);pointer-events:none}
+.filter-select{appearance:none;-webkit-appearance:none;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 34px 0 12px;font:600 .86rem/1.2 var(--sans);height:38px;cursor:pointer;text-overflow:ellipsis;min-width:0;transition:border-color .12s,background .12s}
+#gpu-filter{width:clamp(135px,18vw,215px)}
+#model-filter{width:clamp(180px,27vw,310px)}
+.filter-select:hover{background:var(--panel-hi);border-color:var(--line-gold)}
+.filter-select:focus-visible{outline:2px solid var(--dec);outline-offset:2px}
+.filter-select option{background:var(--panel);color:var(--ink)}
+#req-scroll{overflow:auto;max-height:clamp(260px,55vh,560px)}
+#reqs{table-layout:fixed;width:auto;min-width:100%;border-collapse:collapse;font-size:.84rem}
+#reqs th,#reqs td{padding:8px 9px;border-bottom:1px solid var(--line-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+#reqs th{font-size:.68rem;font-weight:650;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--line);background:transparent}
+#reqs th:first-child,#reqs td:first-child,#reqs th:nth-child(2),#reqs td:nth-child(2),#reqs th:nth-child(3),#reqs td:nth-child(3),#reqs th:last-child,#reqs td:last-child{text-align:left}
+#reqs tbody tr:hover td{background:var(--hover-bg)}
 #reqs th{position:relative}
 #reqs .col-resize{position:absolute;top:0;right:-3px;width:6px;height:100%;cursor:col-resize;z-index:3}
-#reqs .col-resize:hover,#reqs th.resizing .col-resize{background:var(--acc);opacity:.55}
-.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--mut)}
-.pager .spacer{flex:1 1 auto}
-.pager button{background:var(--btn-bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:600 12px/1.2 inherit;cursor:pointer}
-.pager button:hover:not(:disabled){background:var(--btn-bg-hover)}
-.pager button:disabled{opacity:.45;cursor:default}
-.pager select{background:var(--card);color:var(--fg);border:1px solid var(--sep);border-radius:6px;padding:3px 5px;font:500 12px/1.2 inherit}
-.pager .page-now{color:var(--fg);font-variant-numeric:tabular-nums}
-.agg-inline{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap;margin-top:8px;font-size:clamp(12px,1.9cqw,13px);color:var(--mut)}
-.agg-inline .hist{width:60px;height:20px;flex:0 0 auto}
-.agg-inline .v{font-size:clamp(12px,2.2cqw,14px)}
-.agg-stat{display:inline-flex;align-items:baseline;gap:4px;padding-left:9px;border-left:1px solid var(--sep);white-space:nowrap}
-.sys-stats{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 0;margin-top:12px;color:var(--mut);font-size:14px}
-.sys-stat{display:inline-flex;align-items:baseline;gap:5px;padding:0 12px;border-left:1px solid var(--sep);white-space:nowrap}
-.sys-stat:first-child{border-left:0;padding-left:0}
-@media(max-width:1100px){table{font-size:13px}th{font-size:12px}}
-@media(max-width:800px){header{padding:12px 14px}main{padding:12px 14px}.card{padding:12px}.req-head{align-items:stretch}.req-filters{width:100%}.filter-field{flex:1 1 180px}.select-wrap{flex:1 1 auto}.filter-select{width:100%!important;max-width:none}}
-</style></head><body>
-<header><h1>llama-metrics</h1><span class="mut">loaded:</span><span id="model" class="acc"></span><span id="source" class="mut"></span><span id="upd" class="mut"></span><button class="theme-toggle" id="theme-toggle" type="button">Light theme</button></header>
-<main>
-<section><div class="grid" id="gpus"></div></section>
-<section class="card"><div class="req-head"><h2>Recent requests</h2><div class="req-filters"><label class="filter-field" for="gpu-filter"><span>GPU</span><span class="select-wrap"><select id="gpu-filter" class="filter-select" aria-label="Filter by GPU"><option value="">All GPUs</option></select></span></label><label class="filter-field" for="model-filter"><span>Model</span><span class="select-wrap"><select id="model-filter" class="filter-select" aria-label="Filter by model"><option value="">All models</option></select></span></label></div></div><div class="scroll"><table id="reqs"><thead><tr><th>Time</th><th>GPU</th><th>Model</th><th>#</th><th>PP tok</th><th>PP tok/s</th><th>TG tok</th><th>TG tok/s</th><th>VRAM hit %</th><th>MTP %</th><th>Finish</th></tr></thead><tbody></tbody></table></div>
-<div class="pager" id="req-pager"><span id="req-info">0 requests</span><span class="spacer"></span><label>Rows <select id="req-page-size" aria-label="Rows per page"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option></select></label><button id="req-prev" type="button" disabled>‹ Prev</button><span class="page-now" id="req-page">Page 1 / 1</span><button id="req-next" type="button" disabled>Next ›</button></div></section>
-</main>
+#reqs .col-resize:hover,#reqs th.resizing .col-resize{background:var(--dec);opacity:.55}
+#reqs .num{font-variant-numeric:tabular-nums}
+.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pager button{min-height:34px;padding:0 12px;font-size:.82rem;border-radius:9px}
+.pager select{background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:0 8px;height:34px;font:600 .82rem var(--sans)}
+.pager .page-now{color:var(--ink);font-variant-numeric:tabular-nums}
+.pager label{display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:.82rem}
+#req-pager .pager button{min-width:74px}
+
+.green{color:var(--dec)!important}
+.yellow{color:var(--warm)!important}
+.red{color:var(--hot)!important}
+.mut{color:var(--mute)!important}
+.metric-row.pp .green{color:var(--pre)!important}
+.metric-row.pp .hbar.green{color:var(--pre)!important}
+.hbar.green{color:var(--dec)}
+.hbar.yellow{color:var(--warm)}
+.hbar.red{color:var(--hot)}
+.hbar.mut{color:var(--mute)}
+.metric-row.pp .metric-value.green{color:var(--pre)!important}
+
+
+.stats-ctl{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 20px}
+.stats-ctl .note{flex:1 1 320px}
+.split{height:26px;border-radius:9px}
+.split span{position:relative}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px 20px;margin-top:16px}
+.types div{font-size:.88rem;color:var(--mute);border-left:3px solid var(--c);padding-left:12px;min-width:0}
+.types b{display:block;font-size:clamp(22px,1.2vw + 12px,32px);font-weight:750;color:var(--ink);margin:2px 0;white-space:nowrap}
+.types small{font-size:.86rem;display:block}
+.fig.stat-fig{height:clamp(360px,40vh,500px);flex:none;min-height:0}
+.fig.stat-fig.short{height:clamp(240px,26vh,340px)}
+.fig.stat-fig > svg{position:absolute;inset:0;width:100%;height:100%}
+.fig .tip{position:absolute;pointer-events:none;background:var(--sunk);border:1px solid var(--line-gold);border-radius:10px;padding:9px 13px;font-size:.88rem;white-space:nowrap;display:none;z-index:2;box-shadow:var(--tip-shadow)}
+.fig .tip b{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap)}
+.share{display:inline-block;width:84px;height:10px;border-radius:5px;background:var(--sunk);border:1px solid var(--line);vertical-align:middle;margin-left:10px;overflow:hidden}
+.share i{display:block;height:100%;background:var(--dec-g)}
+.perf td:first-child{color:var(--ink)}
+#models td:first-child{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+#models,#stats-perf{font-size:.78rem}
+#models th,#models td,#stats-perf th,#stats-perf td{padding:8px 9px}
+#stats-kpis .kpi p{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+#stats-kpis .kpi{display:flex;flex-direction:column}
+#stats-kpis .kpi p{margin-top:auto}
+@media(max-width:1100px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1201px){
+  .top{flex-wrap:nowrap}
+  .brand,.tabs,.top-right{flex-shrink:0}
+  .meta{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-right{flex-wrap:nowrap}
+}
+@media(max-width:980px){.live{grid-template-columns:minmax(0,1fr)}.fig{min-height:230px}}
+@media(max-width:760px){
+  .band{padding-left:14px;padding-right:14px}
+  .top{gap:10px 14px}
+  .tabs{order:3;width:100%;overflow-x:auto}
+  .meta{flex-basis:100%;order:4}
+  .top-right{margin-left:auto}
+  .req-head{align-items:stretch}
+  .req-filters{width:100%}
+  .filter-field{flex:1 1 170px}
+  .select-wrap{flex:1 1 auto}
+  .filter-select{width:100%!important;max-width:none}
+  .big{font-size:clamp(46px,14vw,78px)}
+  .kv b{font-size:20px}
+  .pager button{min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="band top">
+  <a class="brand" href="#live" aria-label="Llama Metrics">
+    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="17" stroke="var(--mark-ring-1)" stroke-width="1.3" opacity=".75"/>
+      <circle cx="20" cy="20" r="12" stroke="var(--mark-ring-2)" stroke-width="1.2" opacity=".8"/>
+      <path d="M20 4l3 12 12 4-12 4-3 12-3-12L5 20l12-4 3-12Z" fill="var(--mark-star-2)" opacity=".88"/>
+      <circle cx="20" cy="20" r="3.2" fill="var(--mark-core-dot)"/>
+    </svg>
+    <span class="word">Llama Metrics</span><span class="submark">Live telemetry</span>
+  </a>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#live" data-view="live" aria-current="page">Live</a>
+    <a href="#stats" data-view="stats">Statistics</a>
+  </nav>
+  <div class="meta" id="meta">Connecting…</div>
+  <div class="top-right">
+    <div class="theme-picker" id="theme-picker"></div>
+    <span class="pill loading" id="pill"><i></i><span id="pillt">Connecting</span></span>
+  </div>
+</div>
+<div class="banner" id="banner"><div id="bannert"></div></div>
+
+<div id="view-live">
+<div class="band" id="live" style="padding-top:12px">
+  <div class="live">
+    <section class="panel featured now" aria-live="polite">
+      <div class="phase"><span id="ph">Waiting for data</span><span id="task"></span></div>
+      <div>
+        <div class="big off" id="big">–</div>
+        <div class="sub" id="bigsub"></div>
+      </div>
+      <div>
+        <div class="bar" id="ratebar"><span id="ratefill" style="width:0"></span></div>
+        <div class="legend" id="ratelegend"></div>
+      </div>
+      <div class="kv">
+        <div>Prefill tok/s<b id="kvpp">–</b></div>
+        <div>MTP acceptance<b id="kvmtp">–</b></div>
+        <div>Session samples<b id="kvsamples">–</b></div>
+      </div>
+    </section>
+    <section class="panel strips">
+      <div class="head"><h2>System · last 30 seconds</h2><span>1 s samples · CPU &amp; RAM</span></div>
+      <div class="fig" id="sys-fig"><div class="sys-svg" id="sys-svg"></div></div>
+      <div class="sys-foot" id="sys-foot"></div>
+    </section>
+  </div>
+  <div class="kpis" id="kpis" style="margin-top:var(--gap)"></div>
+</div>
+
+<div class="band" id="devices" style="padding-top:0">
+  <section class="panel">
+    <div class="section-head"><h2>Devices</h2><span id="devices-note">Per-GPU and CPU-only inference lanes</span></div>
+    <div class="devices" id="devices-grid"></div>
+    <div class="note" id="devices-empty" hidden>No device telemetry yet.</div>
+  </section>
+</div>
+
+<div class="band" id="requests" style="padding-top:0">
+  <section class="panel">
+    <div class="req-head">
+      <h2>Recent requests</h2>
+      <div class="req-filters">
+        <label class="filter-field" for="gpu-filter"><span>GPU</span><span class="select-wrap"><select id="gpu-filter" class="filter-select" aria-label="Filter by GPU"><option value="">All GPUs</option></select></span></label>
+        <label class="filter-field" for="model-filter"><span>Model</span><span class="select-wrap"><select id="model-filter" class="filter-select" aria-label="Filter by model"><option value="">All models</option></select></span></label>
+      </div>
+    </div>
+    <div class="scroll" id="req-scroll">
+      <table id="reqs">
+        <thead><tr><th>Time</th><th>GPU</th><th>Model</th><th>#</th><th>PP tok</th><th>PP tok/s</th><th>TG tok</th><th>TG tok/s</th><th>VRAM hit %</th><th>MTP %</th><th>Finish</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="foot" id="req-pager">
+      <span id="req-info">0 requests</span>
+      <div class="pager">
+        <label>Rows <select id="req-page-size" aria-label="Rows per page"><option value="25" selected>25</option><option value="50">50</option><option value="100">100</option></select></label>
+        <button id="req-prev" type="button" disabled>‹ Prev</button>
+        <span class="page-now" id="req-page">Page 1 / 1</span>
+        <button id="req-next" type="button" disabled>Next ›</button>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<div id="view-stats" hidden>
+<div class="band" style="padding-top:12px">
+  <div class="stats-ctl">
+    <div class="seg" id="stats-ranges" role="group" aria-label="Time range"></div>
+    <div class="note" id="stats-kept"></div>
+  </div>
+</div>
+<div class="band" style="padding-top:0">
+  <div class="kpis" id="stats-kpis"></div>
+</div>
+<div class="band" style="padding-top:0">
+  <section class="panel">
+    <h2>Tokens by type<small id="stats-tokcap"></small></h2>
+    <div class="bar split" id="stats-split"></div>
+    <div class="types" id="stats-types"></div>
+  </section>
+</div>
+<div class="band" style="padding-top:0">
+  <section class="panel">
+    <h2>Over time<small id="stats-sercap"></small></h2>
+    <div class="fig stat-fig" id="stats-serfig"><svg id="stats-series" role="img" aria-label="Requests and tokens over time"></svg><div class="tip" id="stats-tip"></div></div>
+  </section>
+</div>
+<div class="band" style="padding-top:0">
+  <section class="panel">
+    <h2>By model<small>grouped by model and GPU</small></h2>
+    <div class="scroll"><table id="models"><thead><tr><th>Model / GPU</th><th>Requests</th><th>Share of tokens</th><th>Prefilled</th><th>Generated</th><th>Decode tok/s</th><th>Prefill tok/s</th><th>MTP acc.</th><th>VRAM hit</th><th>Last seen</th></tr></thead><tbody></tbody></table></div>
+    <div class="note" id="models-note" style="margin-top:10px"></div>
+  </section>
+</div>
+<div class="band two" style="padding-top:0">
+  <section class="panel">
+    <h2>Performance<small>per request</small></h2>
+    <div class="scroll"><table class="perf" id="stats-perf"><thead><tr><th>Measure</th><th>Average</th><th>p10</th><th>Median</th><th>p90</th><th>Requests</th></tr></thead><tbody></tbody></table></div>
+    <div class="rows" id="stats-ratios" style="margin-top:16px"></div>
+  </section>
+  <section class="panel">
+    <h2>Speed over time<small id="stats-spdcap"></small></h2>
+    <div class="fig stat-fig short" id="stats-spdfig"><svg id="stats-speed" role="img" aria-label="Average decode and prefill speed per period"></svg></div>
+  </section>
+</div>
+<div class="band" style="padding-top:0">
+  <section class="panel">
+    <h2>Time of day<small>requests by hour, local time</small></h2>
+    <div class="fig stat-fig short" id="stats-hourfig"><svg id="stats-hours" role="img" aria-label="Requests by hour of day"></svg></div>
+  </section>
+</div>
+</div>
+
 <script>
-const $=id=>document.getElementById(id), fmt=(v,d=1)=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=1)=>Number(v||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const pad2=n=>String(n).padStart(2,'0');
 const fmtTs=ts=>{const d=new Date(ts);if(!Number.isFinite(d.getTime()))return '—';return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`};
+const csv=s=>getComputedStyle(document.documentElement).getPropertyValue(s).trim();
+const gbShort=b=>(Number(b||0)/1073741824).toFixed(1)+'G';
+
+const THEME_KEY='llama-metrics-theme';
+const THEMES=[
+ {id:'classic',name:'Classic',desc:'Obsidian forest · emerald · antique gold',swatches:[['Obsidian','#060d09'],['Forest','#0b1a12'],['Emerald','#34d399'],['Mithril','#5eead4'],['Gold','#f3d27a']]},
+ {id:'soft-dark',name:'Soft Dark',desc:'Velvet evergreen · moss · soft sage',swatches:[['Evergreen','#344c3d'],['Moss','#738a6e'],['Sage','#8ea58c'],['Mint','#bfcfbb'],['Sage Hint','#d9e5d7']]},
+ {id:'soft-light',name:'Soft Light',desc:'Sage mist · mint · deep evergreen',swatches:[['Sage Hint','#d9e5d7'],['Mint','#bfcfbb'],['Sage','#8ea58c'],['Moss','#738a6e'],['Evergreen','#344c3d']]},
+ {id:'soft-blue-dark',name:'Soft Blue Dark',desc:'Deep marine · harbor · soft sky',swatches:[['Marine','#1e3f66'],['Harbor','#2e5984'],['Slate','#528aae'],['Steel','#73a5c6'],['Sky','#91bad6'],['Powder','#bcd2e8']]},
+ {id:'soft-blue-light',name:'Soft Blue Light',desc:'Powder mist · sky · deep marine',swatches:[['Powder','#bcd2e8'],['Sky','#91bad6'],['Steel','#73a5c6'],['Slate','#528aae'],['Harbor','#2e5984'],['Marine','#1e3f66']]},
+ {id:'dark-purple',name:'Dark Purple',desc:'Midnight indigo · twilight · lavender',swatches:[['Midnight','#061429'],['Astral','#182f55'],['Twilight','#4c5c8a'],['Lavender','#b8a6e3'],['Lilac','#f6f3ff']]}
+];
+function normalizeTheme(id){
+ if(id==='light'||id==='soft')return 'soft-light';
+ if(id==='dark')return 'classic';
+ return THEMES.some(t=>t.id===id)?id:'classic';
+}
+function getThemeId(){
+ const q=new URLSearchParams(location.search).get('theme');
+ if(q)return normalizeTheme(q);
+ let saved='';try{saved=localStorage.getItem(THEME_KEY)||''}catch{}
+ return normalizeTheme(saved);
+}
+function getThemeDef(id){const n=normalizeTheme(id);return THEMES.find(t=>t.id===n)||THEMES[0]}
+function applyTheme(id,persist=true){
+ const def=getThemeDef(id);
+ document.documentElement.dataset.theme=def.id;
+ if(persist){try{localStorage.setItem(THEME_KEY,def.id)}catch{}}
+ syncThemePicker();
+ requestAnimationFrame(repaintAllCanvases);
+}
+function syncThemePicker(){
+ const el=$('theme-picker');if(!el)return;
+ const cur=getThemeDef(getThemeId());
+ const ss=cur.swatches,n=ss.length,picks=[ss[0],ss[Math.floor(n/2)],ss[n-1]];
+ const sw=el.querySelector('.swatches');
+ if(sw)sw.innerHTML=picks.map(s=>`<i style="background:${s[1]}"></i>`).join('');
+ const nm=el.querySelector('.theme-btn-name');if(nm)nm.textContent=cur.name;
+ el.querySelectorAll('.theme-opt').forEach(o=>o.setAttribute('aria-checked',String(o.dataset.theme===cur.id)));
+}
+function initThemePicker(){
+ const el=$('theme-picker');if(!el)return;
+ const cur=getThemeDef(getThemeId());
+ const ss=cur.swatches,n=ss.length,picks=[ss[0],ss[Math.floor(n/2)],ss[n-1]];
+ el.innerHTML=
+  `<button type="button" class="theme-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Choose dashboard theme">
+   <span class="swatches">${picks.map(s=>`<i style="background:${s[1]}"></i>`).join('')}</span>
+   <span class="theme-btn-name">${esc(cur.name)}</span>
+   <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+  </button>
+  <div class="theme-menu" role="menu" aria-label="Color theme">
+   <div class="theme-menu-hdr">Color Theme</div>
+   ${THEMES.map(t=>`<button type="button" class="theme-opt" role="menuitemradio" data-theme="${esc(t.id)}" aria-checked="${String(t.id===cur.id)}">
+     <span class="theme-opt-name">${esc(t.name)}</span>
+     <span class="theme-opt-desc">${esc(t.desc)}</span>
+     <span class="theme-opt-check" aria-hidden="true">✓</span>
+     <span class="theme-bar" aria-hidden="true">${t.swatches.map(s=>`<span style="background:${s[1]}"></span>`).join('')}</span>
+   </button>`).join('')}
+  </div>`;
+ const btn=el.querySelector('.theme-btn'),menu=el.querySelector('.theme-menu');
+ const setOpen=open=>{
+  if(open){const r=btn.getBoundingClientRect();menu.classList.toggle('align-left',r.right<330)}
+  menu.classList.toggle('open',open);btn.setAttribute('aria-expanded',String(open));
+ };
+ btn.addEventListener('click',e=>{e.stopPropagation();setOpen(!menu.classList.contains('open'))});
+ menu.addEventListener('click',e=>{
+  const opt=e.target.closest('.theme-opt');if(!opt)return;
+  applyTheme(opt.dataset.theme,true);setOpen(false);btn.focus();
+ });
+ document.addEventListener('click',e=>{if(!el.contains(e.target))setOpen(false)});
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&menu.classList.contains('open')){setOpen(false);btn.focus()}
+ });
+}
+
 const REQ_MAX=500;
 const reqState={items:[],model:'',gpu:'',page:1,size:25,modelKey:'',gpuKey:''};
+const state={perf:null,stats:null,gpu:null,sys:null,req:null,lastOk:0,startedAt:Date.now(),lanes:[]};
+const CHART_N=30;
+const chartHist=new Map();
+const sysHist={cpu:Array(CHART_N).fill(0),ram:Array(CHART_N).fill(0)};
+const GAUGE_FLOOR=40;
+
+const bandCls=(v,mid,high)=>v>=high?'red':v>=mid?'yellow':'green';
+const perfCls=(v,low,high)=>v<low?'red':v<high?'yellow':'green';
+const speedCls=t=>!t||t<=0?'mut':(t>=50?'green':t>=20?'yellow':'red');
+const ppCls=t=>!t||t<=0?'mut':perfCls(t,300,500);
+const mtpCls=(v,ok)=>ok&&v>0?perfCls(v,50,75):'mut';
+const hitCls=v=>v==null?'mut':perfCls(v,50,80);
+const ago=ts=>{if(!ts)return '';const s=Math.max(0,(Date.now()-ts)/1000);return s<1?'now':s<60?Math.round(s)+'s ago':Math.round(s/60)+'m ago'};
+
+async function get(p){try{const r=await fetch(p,{cache:'no-store'});return r.ok?await r.json():null}catch{return null}}
+
+function emptyAgg(w){return {hist:[0,0,0,0,0,0,0,0,0],hist_w:w,n:0,mu:0,p95:0,display:0,session_max:1,progress:0,eta_s:null}}
+function normAgg(a,w){
+ const x=a||{};
+ return {hist:Array.isArray(x.hist)?x.hist:[0,0,0,0,0,0,0,0,0],hist_w:x.hist_w||w,n:Number(x.n)||0,mu:Number(x.mu)||0,p95:Number(x.p95)||0,display:Number(x.display)||0,session_max:Number(x.session_max)||1,progress:Number(x.progress)||0,eta_s:x.eta_s??null};
+}
+function getLanes(){
+ const gs=state.gpu?.gpus||[],gss=state.stats?.gpus||[],cpus=state.stats?.cpus||[];
+ const out=[];
+ gs.forEach((g,i)=>{
+  const st=gss.find(x=>x.gpu===i)||gss[i]||{};
+  out.push({key:`gpu:${i}`,kind:'gpu',label:g.alias||g.name||`GPU ${i}`,model:st.model||'',hw:g,tg:normAgg(st.tg,10),pp:normAgg(st.pp,100),mtp:Number(st.mtp)||0,mtp_valid:!!st.mtp_valid});
+ });
+ cpus.forEach(c=>{
+  out.push({key:`cpu:${c.model}`,kind:'cpu',label:'CPU',model:c.model||'',hw:null,tg:normAgg(c.tg,10),pp:normAgg(c.pp,100),mtp:Number(c.mtp)||0,mtp_valid:!!c.mtp_valid});
+ });
+ return out;
+}
+function updateHistories(lanes){
+ lanes.forEach(l=>{
+  let h=chartHist.get(l.key);
+  if(!h){h={tg:Array(CHART_N).fill(0),pp:Array(CHART_N).fill(0)};chartHist.set(l.key,h)}
+  h.tg.push(l.tg.display);h.tg.shift();
+  h.pp.push(l.pp.display);h.pp.shift();
+ });
+}
+function isOffline(){const now=Date.now();return state.lastOk?now-state.lastOk>7000:now-state.startedAt>7000}
+
+function gaugePct(v,maxV,floor){
+ const scale=Math.max(Number(maxV)||0,floor||1);
+ return Math.max(0,Math.min(100,(Number(v)||0)/scale*100));
+}
+function histHtml(agg,clsFn){
+ const bins=agg.hist||[],w=agg.hist_w||10,nb=bins.length||9,right=`${nb*w}+`;
+ if(!agg.n||!bins.length){
+  const empty=Array.from({length:nb},()=>'<span class="hbar mut" style="height:2px"></span>').join('');
+  return `<span class="histwrap"><span class="hist">${empty}</span><span class="m">${right}</span></span>`;
+ }
+ const max=Math.max(...bins,1);
+ const bars=bins.map((count,i)=>{
+  const center=(i+0.5)*w,cls=clsFn(center),hpct=Math.max(3,Math.round((count/max)*100));
+  return `<span class="hbar ${cls}" style="height:${hpct}%" title="${Math.round(center)} tok/s: ${count}"></span>`;
+ }).join('');
+ return `<span class="histwrap"><span class="hist">${bars}</span><span class="m">${right}</span></span>`;
+}
+function aggStatsHtml(agg,clsFn){
+ return `<span class="agg-stat"><span class="m">n</span> <b>${agg.n||0}</b></span>
+  <span class="agg-stat"><span class="m">mean</span> <b class="${clsFn(agg.mu)}">${fmt(agg.mu)}</b></span>
+  <span class="agg-stat"><span class="m">p95</span> <b class="${clsFn(agg.p95)}">${fmt(agg.p95)}</b></span>`;
+}
+
+function colorAlpha(c,a){
+ const s=String(c||'').trim();
+ if(/^#[0-9a-f]{6}$/i.test(s)){const n=parseInt(s.slice(1),16);return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`}
+ if(/^#[0-9a-f]{3}$/i.test(s)){const r=parseInt(s[1]+s[1],16),g=parseInt(s[2]+s[2],16),b=parseInt(s[3]+s[3],16);return `rgba(${r},${g},${b},${a})`}
+ return s||`rgba(128,128,128,${a})`;
+}
+function niceScale(v,min){
+ const raw=Math.max(Number(v)||0,min||1);
+ const step=raw<=10?1:raw<=50?5:raw<=200?10:raw<=1000?50:raw<=5000?100:500;
+ return Math.ceil(raw/step)*step;
+}
+function canvasBox(canvas){
+ const box=canvas.parentElement,rect=box.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+ const W=Math.max(160,Math.round(rect.width)),H=Math.max(100,Math.round(rect.height));
+ if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ return {ctx,W,H};
+}
+function paintDeviceChart(canvas,hist){
+ if(!canvas)return;
+ if(!hist)hist={tg:Array(CHART_N).fill(0),pp:Array(CHART_N).fill(0)};
+ const {ctx,W,H}=canvasBox(canvas);
+ if(!ctx)return;
+ const pal={pre:csv('--pre'),dec:csv('--dec'),decHi:csv('--dec-hi'),mute:csv('--mute'),line:csv('--line'),soft:csv('--line-soft'),ink:csv('--ink')};
+ const font='var(--sans)';
+ const ml=7,mr=46,mt=18,mb=18,gap=12;
+ const lh=Math.max(20,(H-mt-mb-gap)/2);
+ const drawLane=(vals,color,y0,name,unit,min)=>{
+  const max=niceScale(Math.max(...vals),min);
+  const iw=W-ml-mr;
+  const x=i=>ml+(i/Math.max(1,CHART_N-1))*iw;
+  const y=v=>y0+lh-Math.min(1,Math.max(0,Number(v)||0)/max)*lh;
+  const pts=vals.map((v,i)=>[x(i),y(v)]);
+  ctx.save();
+  ctx.strokeStyle=pal.ink;ctx.globalAlpha=.45;ctx.lineWidth=1;ctx.setLineDash([2,4]);
+  ctx.beginPath();ctx.moveTo(ml,y0);ctx.lineTo(ml+iw,y0);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle=pal.line;ctx.globalAlpha=1;
+  ctx.beginPath();ctx.moveTo(ml,y0+lh);ctx.lineTo(ml+iw,y0+lh);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pts[0][0],y0+lh);pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.lineTo(pts[pts.length-1][0],y0+lh);ctx.closePath();
+  const grad=ctx.createLinearGradient(0,y0,0,y0+lh);
+  grad.addColorStop(0,colorAlpha(color,.30));grad.addColorStop(1,colorAlpha(color,.02));
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));
+  ctx.strokeStyle=color;ctx.lineWidth=1.8;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  const last=pts[pts.length-1];ctx.beginPath();ctx.arc(last[0],last[1],2.4,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  const cur=vals[vals.length-1]||0;
+  ctx.fillStyle=pal.ink;ctx.font=`600 11px ${font}`;ctx.textAlign='left';ctx.textBaseline='alphabetic';
+  ctx.fillText(name+(cur>0?`  ${fmt(cur)} ${unit}`:''),ml,Math.max(10,y0-6));
+  ctx.fillStyle=pal.mute;ctx.font=`500 10px ${font}`;ctx.textAlign='right';
+  ctx.fillText(fmt(max,0),W-2,y0+4);
+  ctx.fillText('0',W-2,y0+lh);
+  ctx.restore();
+ };
+ drawLane(hist.pp,pal.pre,mt,'Prefill','tok/s',100);
+ drawLane(hist.tg,pal.dec,mt+lh+gap,'Decode','tok/s',20);
+ ctx.fillStyle=pal.mute;ctx.font=`500 10px ${font}`;ctx.textBaseline='alphabetic';
+ const iw=W-ml-mr;
+ ctx.textAlign='left';ctx.fillText('-30 s',ml,H-3);
+ ctx.textAlign='center';ctx.fillText('-15 s',ml+iw/2,H-3);
+ ctx.textAlign='right';ctx.fillText('now',ml+iw,H-3);
+}
+function repaintAllCanvases(){
+ const lanes=state.lanes||[];
+ lanes.forEach((l,i)=>{const cv=$(`chart-${i}`);if(cv)paintDeviceChart(cv,chartHist.get(l.key))});
+ drawSystemStrip();
+}
+
+function renderMeta(lanes){
+ const perf=state.perf,models=new Set();
+ (perf?.instances||[]).forEach(x=>x.model&&models.add(x.model));
+ lanes.forEach(l=>l.model&&models.add(l.model));
+ if(perf?.model)models.add(perf.model);
+ const list=[...models];
+ const mh=list.length?`<b title="${esc(list.join(' · '))}">${esc(list.slice(0,2).join(' · '))}${list.length>2?` +${list.length-2}`:''}</b>`:'<b>no model loaded</b>';
+ const bits=[mh];
+ if(perf?.source)bits.push('source '+esc(perf.source));
+ if(perf?.updated_at)bits.push('updated '+esc(ago(perf.updated_at)));
+ bits.push(esc(location.host));
+ $('meta').innerHTML=bits.join(' · ');
+}
+function renderPill(lanes){
+ const offline=isOffline();
+ const now=Date.now();
+ let cls='loading',txt='Connecting';
+ if(offline){cls='offline';txt='Disconnected'}
+ else if(!state.lastOk){cls='loading';txt='Connecting'}
+ else if(!state.gpu&&!state.stats){cls='loading';txt='Loading'}
+ else {
+  const anyPP=lanes.some(l=>l.pp.display>0),anyTG=lanes.some(l=>l.tg.display>0);
+  if(anyPP&&anyTG){cls='prefill';txt='Active'}
+  else if(anyPP){cls='prefill';txt='Prefilling'}
+  else if(anyTG){cls='decode';txt='Decoding'}
+  else {cls='idle';txt='Idle'}
+ }
+ const p=$('pill');if(p)p.className='pill '+cls;
+ const pt=$('pillt');if(pt)pt.textContent=txt;
+}
+function setBanner(msg,info=false){
+ const b=$('banner'),t=$('bannert');if(!b||!t)return;
+ if(!msg){b.style.display='none';return}
+ b.style.display='block';b.className='banner'+(info?' info':'');t.textContent=msg;
+}
+function renderBanner(){
+ if(isOffline()){setBanner('Lost connection to llama-metrics. Retrying…');return}
+ const unatt=state.stats?.unattributed||[];
+ if(unatt.length){
+  const items=unatt.map(u=>{const v=(u.gen>0?u.gen:u.pp);return `${u.model} ${fmt(v)} t/s`}).join(' · ');
+  setBanner('Unattributed live rates: '+items,true);return;
+ }
+ setBanner('');
+}
+
+function renderHero(lanes){
+ const offline=isOffline();
+ const ph=$('ph'),task=$('task'),big=$('big'),sub=$('bigsub'),bar=$('ratefill'),legend=$('ratelegend');
+ if(!ph)return;
+ if(offline){
+  ph.textContent='Disconnected';task.innerHTML='';big.className='big off';big.textContent='–';
+  sub.textContent='Waiting for llama-metrics to come back';bar.style.width='0%';legend.innerHTML='';
+  ['kvpp','kvmtp','kvsamples'].forEach(id=>{const e=$(id);if(e)e.textContent='–'});return;
+ }
+ if(!lanes.length){
+  ph.textContent='Waiting for data';task.innerHTML='';big.className='big off';big.textContent='–';
+  sub.textContent='No telemetry yet';bar.style.width='0%';legend.innerHTML='';
+  ['kvpp','kvmtp','kvsamples'].forEach(id=>{const e=$(id);if(e)e.textContent='–'});return;
+ }
+ const score=l=>Math.max(l.tg.display||0,l.pp.display||0);
+ const active=lanes.filter(l=>score(l)>0);
+ const pool=active.length?active.slice():lanes.slice();
+ pool.sort((a,b)=>score(b)-score(a));
+ const f=pool[0];
+ const pp=f.pp.display||0,tg=f.tg.display||0;
+ const prefill=pp>0&&pp>=tg;
+ const isActive=prefill||tg>0;
+ if(!isActive){
+  ph.innerHTML='Idle · waiting for a request';
+  task.innerHTML=`<span class="tag">${esc(f.label)}</span><span><b>${esc(f.model||'not loaded')}</b></span>`;
+  big.className='big off';big.textContent='–';
+  sub.textContent=`No live inference · ${lanes.length} lane${lanes.length===1?'':'s'} monitored`;
+  bar.style.width='0%';bar.className='';
+  const agg=f.tg;
+  legend.innerHTML=`<span><i style="background:var(--dec)"></i>Decode <b>${fmt(tg)} tok/s</b></span>
+   <span><i style="background:var(--pre)"></i>Prefill <b>${fmt(pp)} tok/s</b></span>
+   <span>Mean <b>${fmt(agg.mu)}</b></span>
+   <span>p95 <b>${fmt(agg.p95)}</b></span>`;
+  $('kvpp').textContent=fmt(pp);
+  $('kvmtp').textContent=(f.mtp_valid&&f.mtp>0)?fmt(f.mtp)+'%':'–';
+  $('kvsamples').textContent=String(f.tg.n||0);
+  return;
+ }
+ const agg=prefill?f.pp:f.tg;
+ const val=prefill?pp:tg;
+ const fill=gaugePct(val,agg.session_max,prefill?100:GAUGE_FLOOR);
+ bar.className=prefill?'pre':'dec';bar.style.width=fill.toFixed(1)+'%';
+ ph.innerHTML=prefill?'<b>Prefill</b> · reading the prompt':'<b>Decode</b> · generating';
+ const bits=[];
+ if(active.length>1)bits.push(`<span class="tag gold">${active.length} active</span>`);
+ bits.push(`<span>device <b>${esc(f.label)}</b></span>`);
+ bits.push(`<span title="${esc(f.model||'')}">model <b>${esc(f.model||'not loaded')}</b></span>`);
+ task.innerHTML=bits.join(' ');
+ big.className=prefill?'big pre':'big dec';
+ big.innerHTML=`${fmt(val)}<small>tok/s ${prefill?'prefill':'decode'}</small>`;
+ let subText=`${f.model?f.model+' · ':''}${f.label}`;
+ if(prefill&&f.pp.progress>0)subText+=` · ${Math.round(f.pp.progress*100)}% prefilled`;
+ if(active.length>1)subText+=` · ${active.length} active lanes`;
+ sub.textContent=subText;
+ legend.innerHTML=`<span><i style="background:var(--${prefill?'pre':'dec'})"></i>${prefill?'Prefill':'Decode'} live <b>${fmt(val)} tok/s</b></span>
+  <span><i style="background:var(--aqua)"></i>Mean <b>${fmt(agg.mu)}</b></span>
+  <span><i style="background:var(--warm)"></i>p95 <b>${fmt(agg.p95)}</b></span>
+  <span>Peak <b>${fmt(agg.session_max||0)}</b></span>`;
+ $('kvpp').textContent=fmt(pp);
+ $('kvmtp').textContent=(f.mtp_valid&&f.mtp>0)?fmt(f.mtp)+'%':'–';
+ $('kvsamples').textContent=String(agg.n||0);
+}
+
+function renderKpis(lanes){
+ const box=$('kpis');if(!box)return;
+ const parts=[];
+ lanes.forEach(l=>{
+  const tg=l.tg.display||0,pp=l.pp.display||0;
+  let extra='';
+  if(l.hw)extra=` · VRAM ${gbShort(l.hw.vram_used)}/${gbShort(l.hw.vram_total)}`;
+  const mtp=(l.mtp_valid&&l.mtp>0)?` · MTP ${fmt(l.mtp)}%`:'';
+  parts.push(`<div class="panel kpi">
+    <div title="${esc(l.label+' · '+(l.model||'not loaded'))}">${esc(l.label)}${l.model?` <span class="m">· ${esc(l.model)}</span>`:''}</div>
+    <b>${fmt(tg)}<small>tok/s decode</small></b>
+    <p>PP ${fmt(pp)} tok/s${mtp}${extra}</p>
+  </div>`);
+ });
+ if(state.sys){
+  const s=state.sys,ramPct=s.ram_total>0?100*s.ram_used/s.ram_total:0;
+  parts.push(`<div class="panel kpi">
+    <div>Host <span class="m">· CPU &amp; RAM</span></div>
+    <b>${fmt(s.cpu||0,0)}%<small>CPU</small></b>
+    <p>RAM ${gbShort(s.ram_used)}/${gbShort(s.ram_total)}${s.cpu_temp!=null?` · ${fmt(s.cpu_temp,0)}°C`:''}${s.cpu_power!=null?` · ${fmt(s.cpu_power,0)}W`:''}</p>
+  </div>`);
+ }
+ box.innerHTML=parts.join('');
+}
+
+function renderHw(l){
+ const g=l.hw;if(!g)return '';
+ const vp=`${gbShort(g.vram_used)}/${gbShort(g.vram_total)}`;
+ const vramPct=g.vram_total>0?100*g.vram_used/g.vram_total:0;
+ const util=Math.max(0,Math.min(100,Number(g.util)||0));
+ const pwr=Number(g.power)||0;
+ const fan=Math.max(0,Math.min(100,Number(g.fan)||0));
+ const pwrPct=Math.max(0,Math.min(100,pwr/300*100));
+ const tiny=(cls,v)=>`<div class="meter tiny"><span class="${cls}" style="width:${Math.max(0,Math.min(100,v)).toFixed(1)}%"></span></div>`;
+ const barCls=v=>v>=80?'hot':v>=50?'warn':'';
+ return `<div class="hw">
+  <div class="cell"><span class="k">Load</span><span class="v ${bandCls(util,50,80)}">${fmt(util,0)}%</span>${tiny(barCls(util),util)}</div>
+  <div class="cell"><span class="k">Temp</span><span class="v ${bandCls(g.temp||0,60,80)}">${fmt(g.temp||0,0)}°C</span></div>
+  <div class="cell"><span class="k">Hotspot</span><span class="v ${bandCls(g.temp_hotspot||g.temp_max||0,60,80)}">${fmt(g.temp_hotspot||g.temp_max||0,0)}°C</span></div>
+  <div class="cell"><span class="k">VRAM</span><span class="v ${bandCls(vramPct,50,80)}">${vp}</span>${tiny(barCls(vramPct),vramPct)}</div>
+  <div class="cell"><span class="k">Power</span><span class="v ${bandCls(pwr,100,200)}">${fmt(pwr,0)}W</span>${tiny(barCls(pwrPct),pwrPct)}</div>
+  <div class="cell"><span class="k">Fan</span><span class="v ${bandCls(fan,50,80)}">${fmt(fan,0)}%</span></div>
+ </div>`;
+}
+
+function renderDevices(lanes){
+ const box=$('devices-grid'),empty=$('devices-empty');
+ if(!box)return;
+ if(!lanes.length){box.innerHTML='';if(empty)empty.hidden=false;return}
+ if(empty)empty.hidden=true;
+ box.innerHTML=lanes.map((l,idx)=>{
+  const tg=l.tg,pp=l.pp;
+  const tgD=tg.display||0,ppD=pp.display||0;
+  const phase=ppD>0&&ppD>=tgD?'prefill':(tgD>0?'decode':'');
+  const active=!!phase;
+  const mtpTag=(l.mtp_valid&&l.mtp>0)?`<span class="tag ${l.mtp>=75?'decode':l.mtp>=50?'gold':'warn'}">MTP ${fmt(l.mtp)}%</span>`:'';
+  let ppTag='';
+  if(pp.progress>0&&(pp.progress<1||ppD>0)){
+   const pct=Math.round(pp.progress*100);
+   let txt=`${pct}%`;
+   if(pp.eta_s!=null){const e=Math.max(0,Math.round(pp.eta_s));txt+=` · ETA ${e>=60?`${Math.round(e/60)}m`:`${e}s`}`}
+   ppTag=`<span class="tag gold">${txt}</span>`;
+  }
+  const tgMax=Math.max(tg.session_max||0,GAUGE_FLOOR);
+  const ppMax=Math.max(pp.session_max||0,100);
+  const tgPct=Math.min(100,Math.max(0,tgD/tgMax*100));
+  const ppPct=Math.min(100,Math.max(0,ppD/ppMax*100));
+  const hw=l.hw?renderHw(l):`<div class="chips"><span>Model <b title="${esc(l.model||'')}">${esc(l.model||'—')}</b></span><span>Device <b>CPU-only lane</b></span></div>`;
+  return `<section class="card device ${active?'is-active':''}" data-key="${esc(l.key)}">
+   <div class="dev-head">
+    <div class="dev-title"><h3 title="${esc(l.label)}">${esc(l.label)}</h3><span class="dev-model" title="${esc(l.model||'')}">${esc(l.model||'not loaded')}</span></div>
+    <span class="tag ${phase||''}">${phase==='prefill'?'Prefilling':phase==='decode'?'Decoding':'Idle'}</span>
+   </div>
+   <div class="dev-legend">
+    <span><i class="dot dec"></i>Decode <b>${fmt(tgD)}</b> <small>tok/s</small></span>
+    <span><i class="dot pre"></i>Prefill <b>${fmt(ppD)}</b> <small>tok/s</small></span>
+    ${l.mtp_valid&&l.mtp>0?`<span class="legend-mtp">MTP <b>${fmt(l.mtp)}%</b></span>`:''}
+   </div>
+   <div class="chart-box"><canvas class="chart-canvas" id="chart-${idx}"></canvas></div>
+   <div class="metrics">
+    <div class="metric-row tg">
+     <div class="metric-top"><span class="metric-name"><i class="dot dec"></i>Decode</span><span class="metric-value ${speedCls(tgD)}">${fmt(tgD)}<small>tok/s</small></span>${mtpTag?`<span class="metric-tags">${mtpTag}</span>`:''}</div>
+     <div class="meter dec"><span style="width:${tgPct.toFixed(1)}%"></span></div>
+     <div class="agg-row">${histHtml(tg,speedCls)}${aggStatsHtml(tg,speedCls)}</div>
+    </div>
+    <div class="metric-row pp">
+     <div class="metric-top"><span class="metric-name"><i class="dot pre"></i>Prefill</span><span class="metric-value ${ppCls(ppD)}">${fmt(ppD)}<small>tok/s</small></span>${ppTag?`<span class="metric-tags">${ppTag}</span>`:''}</div>
+     <div class="meter pre"><span style="width:${ppPct.toFixed(1)}%"></span></div>
+     <div class="agg-row">${histHtml(pp,ppCls)}${aggStatsHtml(pp,ppCls)}</div>
+    </div>
+   </div>
+   ${hw}
+  </section>`;
+ }).join('');
+ lanes.forEach((l,i)=>{const cv=$(`chart-${i}`);if(cv)paintDeviceChart(cv,chartHist.get(l.key))});
+}
+
+function renderSysFoot(){
+ const foot=$('sys-foot');if(!foot)return;
+ const s=state.sys;
+ if(!s){foot.innerHTML='';return}
+ const ramPct=s.ram_total>0?100*s.ram_used/s.ram_total:0;
+ const bits=[`CPU util <b class="${bandCls(s.cpu||0,50,80)}">${fmt(s.cpu||0,0)}%</b>`];
+ if(s.cpu_temp!=null)bits.push(`temp <b class="${bandCls(s.cpu_temp||0,60,80)}">${fmt(s.cpu_temp,0)}°C</b>`);
+ bits.push(`RAM <b class="${bandCls(ramPct,50,80)}">${gbShort(s.ram_used)}/${gbShort(s.ram_total)}</b>`);
+ if(s.cpu_power!=null)bits.push(`power <b class="${bandCls(s.cpu_power||0,100,200)}">${fmt(s.cpu_power,0)}W</b>`);
+ foot.innerHTML=bits.map(x=>`<span>${x}</span>`).join('');
+}
+
+function drawSystemStrip(){
+ const box=$('sys-svg'),fig=$('sys-fig');if(!box||!fig)return;
+ if(!state.sys){box.innerHTML='<div class="note" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">Waiting for system telemetry…</div>';return}
+ const W=fig.clientWidth,H=fig.clientHeight;
+ if(!W||!H)return;
+ const ml=7,mr=46,mt=18,mb=20,gap=16;
+ const lh=Math.max(24,(H-mt-mb-gap)/2);
+ const iw=W-ml-mr;
+ const N=CHART_N;
+ const pal={ink:csv('--ink'),mute:csv('--mute'),line:csv('--line'),soft:csv('--line-soft')};
+ const pct=state.sys.ram_total>0?100*state.sys.ram_used/state.sys.ram_total:0;
+ const lane=(vals,y0,color,name,cur,gid)=>{
+  const max=niceScale(Math.max(...vals),10);
+  const x=i=>ml+(i/Math.max(1,N-1))*iw;
+  const y=v=>y0+lh-Math.min(1,Math.max(0,Number(v)||0)/max)*lh;
+  let d='M'+ml+' '+(y0+lh);
+  vals.forEach((v,i)=>{d+='L'+x(i).toFixed(1)+' '+y(v).toFixed(1)});
+  d+='L'+(ml+iw)+' '+(y0+lh)+'Z';
+  return `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".30"/><stop offset="1" stop-color="${color}" stop-opacity=".02"/></linearGradient></defs>
+   <line x1="${ml}" x2="${ml+iw}" y1="${y0+lh}" y2="${y0+lh}" stroke="${pal.line}"/>
+   <line x1="${ml}" x2="${ml+iw}" y1="${y0}" y2="${y0}" stroke="${pal.soft}" stroke-dasharray="2 4"/>
+   <path d="${d}" fill="url(#${gid})" stroke="${color}" stroke-width="1.7" stroke-linejoin="round"/>
+   <text x="${ml}" y="${Math.max(10,y0-6)}" style="fill:var(--ink);font-weight:600">${name}${cur>0?'  '+cur.toFixed(1)+'%':''}</text>
+   <text x="${W-2}" y="${y0+4}" text-anchor="end">${fmt(max,0)}</text>
+   <text x="${W-2}" y="${y0+lh}" text-anchor="end">0</text>`;
+ };
+ const svg=`
+  ${lane(sysHist.cpu,mt,'var(--pre)','CPU',state.sys.cpu||0,'sys-g-cpu')}
+  ${lane(sysHist.ram,mt+lh+gap,'var(--aqua)','RAM',pct,'sys-g-ram')}
+  <text x="${ml}" y="${H-4}" text-anchor="start">-30 s</text>
+  <text x="${ml+iw/2}" y="${H-4}" text-anchor="middle">-15 s</text>
+  <text x="${ml+iw}" y="${H-4}" text-anchor="end">now</text>`;
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="System CPU and RAM over the last 30 seconds">${svg}</svg>`;
+}
 
 function updateModelFilter(){
  const models=[...new Set(reqState.items.map(r=>r.model).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
@@ -131,7 +1480,6 @@ function updateModelFilter(){
   if(sel)sel.innerHTML='<option value="">All models</option>'+models.map(m=>`<option value="${esc(m)}"${m===reqState.model?' selected':''}>${esc(m)}</option>`).join('');
  }
 }
-
 function updateGpuFilter(){
  const gpus=[...new Set(reqState.items.map(r=>r.gpu||'—'))].sort((a,b)=>a.localeCompare(b));
  const key=gpus.join('\u0000');
@@ -142,19 +1490,31 @@ function updateGpuFilter(){
   if(sel)sel.innerHTML='<option value="">All GPUs</option>'+gpus.map(g=>`<option value="${esc(g)}"${g===reqState.gpu?' selected':''}>${esc(g)}</option>`).join('');
  }
 }
-
 function renderRequests(){
  const all=reqState.items.slice().reverse();
- let filtered=all; if(reqState.model)filtered=filtered.filter(r=>(r.model||'')===reqState.model); if(reqState.gpu)filtered=filtered.filter(r=>(r.gpu||'—')===reqState.gpu);
+ let filtered=all;
+ if(reqState.model)filtered=filtered.filter(r=>(r.model||'')===reqState.model);
+ if(reqState.gpu)filtered=filtered.filter(r=>(r.gpu||'—')===reqState.gpu);
  const size=Math.max(1,Number(reqState.size)||25);
  const pages=Math.max(1,Math.ceil(filtered.length/size));
  if(reqState.page>pages)reqState.page=pages;
  if(reqState.page<1)reqState.page=1;
  const start=(reqState.page-1)*size;
  const pageRows=filtered.slice(start,start+size);
- const tbody=$('reqs').querySelector('tbody');
- tbody.innerHTML=pageRows.map(x=>`<tr><td>${fmtTs(x.ts)}</td><td>${esc(x.gpu||'—')}</td><td title="${esc(x.model)}">${esc(x.model||'')}</td><td class="num">${esc(x.req)}</td><td class="num">${esc(x.pp_tokens)}</td><td class="num ${ppCls(x.pp_tps)}">${fmt(x.pp_tps)}</td><td class="num">${esc(x.tg_tokens)}</td><td class="num ${speedCls(x.tg_tps)}">${fmt(x.tg_tps)}</td><td class="num ${hitCls(x.hit)}">${x.hit==null?'—':fmt(x.hit)}</td><td class="num ${x.mtp==null?'mut':mtpCls(x.mtp,true)}">${x.mtp==null?'—':fmt(x.mtp)}</td><td>${esc(x.finish||'')}</td></tr>`).join('')
-  ||'<tr><td colspan="11" class="mut">No requests recorded yet</td></tr>';
+ const tbody=$('reqs')?.querySelector('tbody');if(!tbody)return;
+ tbody.innerHTML=pageRows.map(x=>`<tr>
+  <td class="m">${fmtTs(x.ts)}</td>
+  <td>${esc(x.gpu||'—')}</td>
+  <td title="${esc(x.model)}">${esc(x.model||'')}</td>
+  <td class="num m">${esc(x.req)}</td>
+  <td class="num">${esc(x.pp_tokens)}</td>
+  <td class="num ${ppCls(x.pp_tps)}">${fmt(x.pp_tps)}</td>
+  <td class="num">${esc(x.tg_tokens)}</td>
+  <td class="num ${speedCls(x.tg_tps)}">${fmt(x.tg_tps)}</td>
+  <td class="num ${hitCls(x.hit)}">${x.hit==null?'—':fmt(x.hit)}</td>
+  <td class="num ${x.mtp==null?'mut':mtpCls(x.mtp,true)}">${x.mtp==null?'—':fmt(x.mtp)}</td>
+  <td class="m">${esc(x.finish||'')}</td>
+ </tr>`).join('')||'<tr><td colspan="11" class="m" style="text-align:center;padding:24px">No requests recorded yet</td></tr>';
  const info=$('req-info');
  if(info)info.textContent=filtered.length?`${start+1}–${Math.min(start+size,filtered.length)} of ${filtered.length}`+((reqState.model||reqState.gpu)?` (filtered from ${all.length})`:''):'0 requests';
  const pageEl=$('req-page');if(pageEl)pageEl.textContent=`Page ${reqState.page} / ${pages}`;
@@ -163,187 +1523,308 @@ function renderRequests(){
  if(next)next.disabled=reqState.page>=pages;
 }
 
-const GAUGE_FLOOR=40;
-const bandCls=(v,mid,high)=>v>=high?'red':v>=mid?'yellow':'green';
-const perfCls=(v,low,high)=>v<low?'red':v<high?'yellow':'green';
-const speedCls=t=>!t||t<=0?'mut':(t>=50?'green':t>=20?'yellow':'red');
-const ppCls=t=>!t||t<=0?'mut':perfCls(t,300,500);
-const mtpCls=(v,ok)=>ok&&v>0?perfCls(v,50,75):'mut';
-const hitCls=v=>v==null?'mut':perfCls(v,50,80);
-function ago(ts){if(!ts)return '';const s=Math.max(0,(Date.now()-ts)/1000);return s<1?'now':s<60?Math.round(s)+'s ago':Math.round(s/60)+'m ago'}
-async function get(p){const r=await fetch(p,{cache:'no-store'});return r.ok?r.json():null}
-const CHART_N=30, chartHist=new Map(), sysHist={cpu:Array(CHART_N).fill(0),ram:Array(CHART_N).fill(0)};
-const THEME_KEY='llama-metrics-theme';
-const cssVar=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-function chartPalette(){return {grid:cssVar('--chart-grid'),tg:cssVar('--chart-tg'),pp:cssVar('--chart-pp'),cpu:cssVar('--chart-cpu'),ram:cssVar('--chart-ram'),fillTg:cssVar('--fill-tg'),fillPp:cssVar('--fill-pp'),fillCpu:cssVar('--fill-cpu'),fillRam:cssVar('--fill-ram')}}
-function repaintCharts(){chartHist.forEach((h,i)=>{const cv=$(`chart-${i}`);if(cv)paintGpuChart(cv,h)});const sv=$('chart-sys');if(sv)paintSysChart(sv,sysHist)}
-function setTheme(theme,{persist=true}={}){
- const t=theme==='light'?'light':'dark';document.documentElement.dataset.theme=t;
- const btn=$('theme-toggle');if(btn){btn.textContent=t==='light'?'Dark theme':'Light theme';btn.title=t==='light'?'Switch to dark theme':'Switch to light theme';btn.setAttribute('aria-label',btn.title)}
- if(persist){try{localStorage.setItem(THEME_KEY,t)}catch{}}
- repaintCharts();
+
+const STATS_RANGES=[['1h','1 hour'],['6h','6 hours'],['24h','24 h'],['7d','7 days'],['all','All']];
+let statsRange='7d';
+try{const saved=localStorage.getItem('llama-metrics-stats-range');if(STATS_RANGES.some(r=>r[0]===saved))statsRange=saved}catch{}
+let statsData=null,statsKey='',currentView='live';
+
+function bigNum(n,v){
+ n=Number(n)||0;const a=Math.abs(n);
+ if(a>=1e9)return (n/1e9).toFixed(a>=1e10?1:2)+'B';
+ if(a>=1e6)return (n/1e6).toFixed(a>=1e7?1:2)+'M';
+ if(a>=1e4)return (n/1e3).toFixed(a>=1e5?0:1)+'K';
+ return fmt(n,0);
 }
-function initTheme(){
- let saved=null;try{saved=localStorage.getItem(THEME_KEY)}catch{}
- if(saved!=='light'&&saved!=='dark')saved=window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
- setTheme(saved,{persist:false});
- const btn=$('theme-toggle');if(btn)btn.onclick=()=>setTheme(document.documentElement.dataset.theme==='light'?'dark':'light');
+function fmtPct(r){return (Number(r)*100).toFixed(1)+'%'}
+function hm(ts){if(!ts)return '—';const d=new Date(ts);if(!Number.isFinite(d.getTime()))return '—';return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}
+function dayStr(ts){const d=new Date(ts);return Number.isFinite(d.getTime())?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—'}
+function statsRangeMs(r){return {'1h':3600e3,'6h':6*3600e3,'24h':24*3600e3,'7d':7*86400e3,'all':Infinity}[r]||7*86400e3}
+function bucketSize(span){
+ const targets=[60e3,5*60e3,15*60e3,30*60e3,3600e3,2*3600e3,6*3600e3,12*3600e3,86400e3,2*86400e3,7*86400e3,14*86400e3];
+ const ideal=Math.max(60e3,span/18);
+ return targets.find(x=>x>=ideal)||targets[targets.length-1];
 }
-function pushVals(arr,v){arr.push(Math.max(0,Number(v)||0));if(arr.length>CHART_N)arr.shift()}
-function chartState(i,tg,pp){
- let h=chartHist.get(i);
- if(!h){h={tg:Array(CHART_N).fill(0),pp:Array(CHART_N).fill(0)};chartHist.set(i,h)}
- pushVals(h.tg,tg);pushVals(h.pp,pp);
+function bucketLabel(ms){
+ if(ms<3600e3)return Math.round(ms/60e3)+' min';
+ if(ms<86400e3)return (ms/3600e3===Math.round(ms/3600e3)?Math.round(ms/3600e3):(ms/3600e3).toFixed(1))+' h';
+ return (ms/86400e3===Math.round(ms/86400e3)?Math.round(ms/86400e3):(ms/86400e3).toFixed(1))+' d';
 }
-function sysState(cpu,ram){pushVals(sysHist.cpu,cpu);pushVals(sysHist.ram,ram)}
-function drawLine(ctx,W,H,vals,color,fill,maxScale){
- const top=maxScale||Math.max(...vals,1),padT=8,padB=6,padL=4,padR=4,w=W-padL-padR,h=H-padT-padB;
- const pts=vals.map((v,i)=>[padL+(i/(vals.length-1))*w,padT+h-(Math.min(1,v/top)*h)]);
- ctx.beginPath();ctx.moveTo(pts[0][0],padT+h);pts.forEach(q=>ctx.lineTo(q[0],q[1]));ctx.lineTo(pts[pts.length-1][0],padT+h);ctx.closePath();
- ctx.fillStyle=fill;ctx.fill();
- ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.strokeStyle=color;ctx.lineWidth=2;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
- const last=pts[pts.length-1];ctx.beginPath();ctx.arc(last[0],last[1],2.5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+function weightedAvg(list,valueFn,weightFn){
+ let sw=0,sum=0;
+ list.forEach(r=>{
+  const v=valueFn(r);if(v==null||!Number.isFinite(Number(v)))return;
+  const w=Number(weightFn(r));const ww=Number.isFinite(w)&&w>0?w:1;
+  sum+=Number(v)*ww;sw+=ww;
+ });
+ return sw>0?sum/sw:null;
 }
-function canvasSetup(canvas){
- const box=canvas.parentElement,rect=box.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
- const W=Math.max(120,Math.round(rect.width)),H=Math.max(80,Math.round(rect.height));
- if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr)}
- const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
- ctx.strokeStyle=chartPalette().grid;ctx.lineWidth=1;ctx.beginPath();
- for(let j=1;j<4;j++){const y=8+(H-14)*(j/4);ctx.moveTo(4,y);ctx.lineTo(W-4,y)}
- for(let s=0;s<=6;s++){const x=4+(W-8)*(s/6);ctx.moveTo(x,6);ctx.lineTo(x,H-6)}
- ctx.stroke();
- return {ctx,W,H};
+function distStats(vals){
+ const v=vals.map(Number).filter(Number.isFinite).sort((a,b)=>a-b);
+ if(!v.length)return null;
+ const q=p=>{const i=(v.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return v[lo]+(v[hi]-v[lo])*(i-lo)};
+ return {n:v.length,mean:v.reduce((a,b)=>a+b,0)/v.length,p10:q(.1),p50:q(.5),p90:q(.9)};
 }
-function paintGpuChart(canvas,h){
- const {ctx,W,H}=canvasSetup(canvas),pal=chartPalette();
- drawLine(ctx,W,H,h.pp,pal.pp,pal.fillPp);
- drawLine(ctx,W,H,h.tg,pal.tg,pal.fillTg);
+function statsNice(v){
+ if(!(v>0))return 1;
+ const e=Math.pow(10,Math.floor(Math.log10(v))),m=v/e;
+ return [1,1.2,1.5,2,2.5,3,4,5,6,8,10].find(x=>m<=x+1e-9)*e;
 }
-function paintSysChart(canvas,h){
- const {ctx,W,H}=canvasSetup(canvas),pal=chartPalette();
- drawLine(ctx,W,H,h.ram,pal.ram,pal.fillRam,100);
- drawLine(ctx,W,H,h.cpu,pal.cpu,pal.fillCpu,100);
+function statsDateLabel(t,bucketMs){const d=new Date(t);return bucketMs<86400e3?d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function statsKpi(label,val,unit,sub){return `<div class="panel kpi"><div>${esc(label)}</div><b>${val}${unit?`<small>${esc(unit)}</small>`:''}</b>${sub?`<p>${esc(sub)}</p>`:''}</div>`}
+function meterRow(label,val,r,bg){
+ return `<div class="row"><div class="lab"><span>${esc(label)}</span><b>${val}</b></div>${r!=null&&Number.isFinite(r)?`<div class="bar"><span style="width:${Math.max(0,Math.min(100,r*100)).toFixed(1)}%;background:${bg}"></span></div>`:''}</div>`;
 }
-function gaugeHtml(tps,sessionMax,clsFn,floor=GAUGE_FLOOR){
- const scale=Math.max(sessionMax||0,floor),frac=scale>0?Math.min(1,Math.max(0,tps/scale)):0;
- const w=(frac*100).toFixed(1);
- return `<span class="gauge" title="${fmt(tps)} / ${fmt(scale)} tok/s"><span class="gauge-fill ${clsFn(tps)}" style="width:${w}%"></span><span class="gauge-seg"></span></span>`;
+function statsRanges(){
+ const el=$('stats-ranges');if(!el)return;
+ el.innerHTML=STATS_RANGES.map(r=>`<button type="button" data-r="${r[0]}" aria-pressed="${String(r[0]===statsRange)}">${esc(r[1])}</button>`).join('');
 }
-function histHtml(agg,clsFn){
- const bins=agg.hist||[],w=agg.hist_w||10,nb=bins.length||9,right=`${nb*w}+`;
- if(!agg.n||!bins.length){
-  const empty=Array.from({length:nb},()=>'<span class="hbar mut" style="height:2px"></span>').join('');
-  return `<span class="histwrap"><span class="hist">${empty}</span><span class="mut">${right}</span></span>`;
+function statsAxisX(W,H,ml,iw,pts,bucketMs){
+ if(!pts.length)return '';
+ const n=pts.length,want=Math.max(2,Math.floor(iw/90)),step=Math.max(1,Math.ceil(n/want));
+ let out='';
+ for(let i=0;i<n;i+=step){out+=`<text x="${(ml+(i+.5)/n*iw).toFixed(1)}" y="${H-6}" text-anchor="middle">${esc(statsDateLabel(pts[i].t,bucketMs))}</text>`}
+ return out;
+}
+function drawStatsLanes(svg,pts,defs,fmtv,bucketMs){
+ if(!svg)return;
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const ml=8,mr=W<520?48:60,mt=22,mb=24,gap=26,n=Math.max(1,pts.length);
+ const lh=(H-mt-mb-gap*(defs.length-1))/defs.length,iw=W-ml-mr;
+ let out='';
+ defs.forEach((d,li)=>{
+  const y0=mt+li*(lh+gap),vals=pts.map(p=>p[d.key]),mx=statsNice(Math.max(0,...vals.filter(v=>Number.isFinite(v))));
+  const bw=iw/n;
+  out+=`<line x1="${ml}" x2="${ml+iw}" y1="${(y0+lh).toFixed(1)}" y2="${(y0+lh).toFixed(1)}" stroke="var(--line)"/><line x1="${ml}" x2="${ml+iw}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" stroke="var(--line)" stroke-dasharray="2 4"/>`;
+  if(d.line){
+   let path='';
+   pts.forEach((p,i)=>{
+    const v=p[d.key];if(!Number.isFinite(v))return;
+    const x=ml+(i+.5)*bw,y=y0+lh-Math.min(v,mx)/mx*lh;
+    path+=(path&&Number.isFinite(pts[i-1]?.[d.key])?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);
+   });
+   out+=`<path d="${path}" fill="none" stroke="${d.col}" stroke-width="2" stroke-linejoin="round"/>`;
+   if(n<=60)pts.forEach((p,i)=>{
+    const v=p[d.key];if(!Number.isFinite(v))return;
+    out+=`<circle cx="${(ml+(i+.5)*bw).toFixed(1)}" cy="${(y0+lh-Math.min(v,mx)/mx*lh).toFixed(1)}" r="2.5" fill="${d.col}"/>`;
+   });
+  }else{
+   pts.forEach((p,i)=>{
+    const v=Number(p[d.key])||0;if(v<=0)return;
+    const h=Math.max(1,v/mx*lh);
+    out+=`<rect x="${(ml+i*bw+Math.min(1,bw*.15)).toFixed(1)}" y="${(y0+lh-h).toFixed(1)}" width="${Math.max(1,bw-Math.min(2,bw*.3)).toFixed(1)}" height="${h.toFixed(1)}" rx="${bw>6?2:0}" fill="${d.col}"/>`;
+   });
+  }
+  const tot=d.line?null:vals.reduce((a,b)=>a+(Number(b)||0),0);
+  out+=`<text x="${ml}" y="${Math.max(10,y0-7).toFixed(1)}" style="fill:var(--ink);font-weight:600">${esc(d.name)}${tot!=null?'  '+bigNum(tot):''}</text><text x="${W-4}" y="${(y0+4).toFixed(1)}" text-anchor="end">${(fmtv||bigNum)(mx)}</text><text x="${W-4}" y="${(y0+lh).toFixed(1)}" text-anchor="end">0</text>`;
+ });
+ out+=statsAxisX(W,H,ml,iw,pts,bucketMs);
+ svg.innerHTML=out;
+ svg._geo={ml,iw,n:pts.length};
+}
+function drawStatsSeries(){
+ if(!statsData)return;
+ drawStatsLanes($('stats-series'),statsData.series,[
+  {key:'prefilled',name:'Prefilled',col:'var(--pre)'},
+  {key:'generated',name:'Generated',col:'var(--dec)'},
+  {key:'requests',name:'Requests',col:'var(--aqua)'}
+ ],bigNum,statsData.bucketMs);
+}
+function drawStatsSpeed(){
+ if(!statsData)return;
+ drawStatsLanes($('stats-speed'),statsData.series,[
+  {key:'decode_tps',name:'Decode tok/s',col:'var(--dec)',line:true},
+  {key:'prefill_tps',name:'Prefill tok/s',col:'var(--pre)',line:true}
+ ],fmt,statsData.bucketMs);
+}
+function drawStatsHours(){
+ if(!statsData)return;
+ const svg=$('stats-hours');if(!svg)return;
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const ml=8,mr=W<520?48:60,mt=22,mb=24,iw=W-ml-mr,lh=H-mt-mb,hs=statsData.hours;
+ const mx=statsNice(Math.max(1,...hs.map(h=>h.requests))),bw=iw/24;
+ let out=`<line x1="${ml}" x2="${ml+iw}" y1="${mt+lh}" y2="${mt+lh}" stroke="var(--line)"/>`;
+ const tmax=Math.max(1,...hs.map(h=>h.tokens));
+ hs.forEach((h,i)=>{
+  const x=ml+i*bw,hh=h.requests/mx*lh;
+  if(h.requests)out+=`<rect x="${(x+2).toFixed(1)}" y="${(mt+lh-hh).toFixed(1)}" width="${Math.max(1,bw-4).toFixed(1)}" height="${hh.toFixed(1)}" rx="2" fill="var(--dec)" fill-opacity="${(.35+.65*h.tokens/tmax).toFixed(2)}"><title>${String(i).padStart(2,'0')}:00 · ${fmt(h.requests,0)} requests · ${bigNum(h.tokens)} tokens</title></rect>`;
+  if(i%(W<520?6:3)===0)out+=`<text x="${(x+bw/2).toFixed(1)}" y="${H-6}" text-anchor="middle">${String(i).padStart(2,'0')}:00</text>`;
+ });
+ out+=`<text x="${ml}" y="${mt-7}" style="fill:var(--ink);font-weight:600">Requests by hour <tspan style="fill:var(--mute);font-weight:400">· dimmer = fewer tokens</tspan></text><text x="${W-4}" y="${mt+4}" text-anchor="end">${fmt(mx,0)}</text><text x="${W-4}" y="${mt+lh}" text-anchor="end">0</text>`;
+ svg.innerHTML=out;
+}
+function drawStatsCharts(){
+ if(currentView!=='stats'||!statsData)return;
+ drawStatsSeries();drawStatsSpeed();drawStatsHours();
+}
+function renderStats(force=false){
+ if(currentView!=='stats')return;
+ const all=state.req?.requests||[];
+ const now=Date.now(),cut=now-statsRangeMs(statsRange);
+ const reqs=all.filter(r=>Number.isFinite(Number(r.ts))&&Number(r.ts)>=cut).slice().sort((a,b)=>Number(a.ts)-Number(b.ts));
+ const key=[statsRange,all.length,reqs.length,reqs[0]?.ts||0,reqs[reqs.length-1]?.ts||0].join('|');
+ if(!force&&key===statsKey){if(statsData)drawStatsCharts();return}
+ statsKey=key;
+ const minT=reqs.length?Number(reqs[0].ts):now-3600e3,maxT=reqs.length?Number(reqs[reqs.length-1].ts):now;
+ const span=Math.max(maxT-minT,60e3),bucketMs=bucketSize(span),t0=Math.floor(minT/bucketMs)*bucketMs;
+ const n=Math.min(120,Math.max(1,Math.floor((maxT-t0)/bucketMs)+1));
+ const series=Array.from({length:n},(_,i)=>({t:t0+i*bucketMs,requests:0,prefilled:0,generated:0,decode_sum:0,decode_w:0,prefill_sum:0,prefill_w:0,mtp_sum:0,mtp_w:0,hit_sum:0,hit_w:0}));
+ const hours=Array.from({length:24},()=>({requests:0,tokens:0}));
+ const groups=new Map();
+ let sumPp=0,sumTg=0,stopN=0,otherN=0;
+ reqs.forEach(r=>{
+  const ts=Number(r.ts)||0,pp=Number(r.pp_tokens)||0,tg=Number(r.tg_tokens)||0;
+  sumPp+=pp;sumTg+=tg;
+  if((r.finish||'stop')==='stop')stopN++;else otherN++;
+  const bi=Math.max(0,Math.min(n-1,Math.floor((ts-t0)/bucketMs)));
+  const b=series[bi];b.requests++;b.prefilled+=pp;b.generated+=tg;
+  const tps=Number(r.tg_tps);if(tps>0&&tg>0){b.decode_sum+=tps*tg;b.decode_w+=tg}
+  const pps=Number(r.pp_tps);if(pps>0&&pp>0){b.prefill_sum+=pps*pp;b.prefill_w+=pp}
+  if(r.mtp!=null&&Number.isFinite(Number(r.mtp))){const w=Math.max(tg,1);b.mtp_sum+=Number(r.mtp)*w;b.mtp_w+=w}
+  if(r.hit!=null&&Number.isFinite(Number(r.hit))){const w=Math.max(pp,1);b.hit_sum+=Number(r.hit)*w;b.hit_w+=w}
+  const h=new Date(ts).getHours();if(h>=0&&h<24){hours[h].requests++;hours[h].tokens+=pp+tg}
+  const gk=(r.model||'—')+'\u0000'+(r.gpu||'—');
+  let g=groups.get(gk);
+  if(!g){g={model:r.model||'—',gpu:r.gpu||'—',requests:0,prefilled:0,generated:0,last:0};groups.set(gk,g)}
+  g.requests++;g.prefilled+=pp;g.generated+=tg;g.last=Math.max(g.last,ts);
+ });
+ series.forEach(b=>{
+  b.decode_tps=b.decode_w>0?b.decode_sum/b.decode_w:null;
+  b.prefill_tps=b.prefill_w>0?b.prefill_sum/b.prefill_w:null;
+  b.mtp=b.mtp_w>0?b.mtp_sum/b.mtp_w:null;
+  b.hit=b.hit_w>0?b.hit_sum/b.hit_w:null;
+ });
+ const totalTokens=sumPp+sumTg;
+ const avgMtp=weightedAvg(reqs,r=>r.mtp!=null?Number(r.mtp):null,r=>r.tg_tokens||1);
+ const avgDecode=weightedAvg(reqs,r=>Number(r.tg_tps)>0?Number(r.tg_tps):null,r=>r.tg_tokens||1);
+ const avgPrefill=weightedAvg(reqs,r=>Number(r.pp_tps)>0?Number(r.pp_tps):null,r=>r.pp_tokens||1);
+ const avgHit=weightedAvg(reqs,r=>r.hit!=null?Number(r.hit):null,r=>r.pp_tokens||1);
+ $('stats-kept').textContent=reqs.length?`From ${dayStr(minT)} · ${reqs.length===all.length?`${reqs.length} requests in log`:`${reqs.length} of ${all.length} requests in log`} · buckets of ${bucketLabel(bucketMs)}.`:`No requests in this range (${all.length} in log).`;
+ $('stats-kpis').innerHTML=[
+  statsKpi('Requests',fmt(reqs.length,0),'',`${fmt(stopN,0)} stop · ${fmt(otherN,0)} other`),
+  statsKpi('Tokens processed',bigNum(totalTokens),'',`${bigNum(sumPp)} prompt · ${bigNum(sumTg)} out`),
+  statsKpi('Draft acceptance',avgMtp!=null?fmt(avgMtp):'—',avgMtp!=null?'%':'',avgMtp!=null?'weighted by generated tokens':'no MTP data'),
+  statsKpi('Decode',avgDecode!=null?fmt(avgDecode):'—',avgDecode!=null?'tok/s':'','average, weighted by tokens'),
+  statsKpi('Prefill',avgPrefill!=null?fmt(avgPrefill):'—',avgPrefill!=null?'tok/s':'','average, weighted by prompt tokens'),
+  statsKpi('VRAM hit',avgHit!=null?fmt(avgHit):'—',avgHit!=null?'%':'',avgHit!=null?'of prompt tokens from cache':'not reported by engine')
+ ].join('');
+ const parts=[
+  ['Prefilled',sumPp,'var(--pre-g)','var(--pre)','Prompt tokens processed by the model'],
+  ['Generated',sumTg,'var(--dec-g)','var(--dec)','Output tokens generated']
+ ];
+ $('stats-tokcap').textContent=`${bigNum(totalTokens)} tokens total`;
+ $('stats-split').innerHTML=totalTokens?parts.map(p=>`<span title="${esc(p[0])}: ${fmt(p[1],0)}" style="width:${(p[1]/totalTokens*100).toFixed(2)}%;background:${p[2]}"></span>`).join(''):'';
+ $('stats-types').innerHTML=parts.map(p=>`<div style="--c:${p[3]}" title="${esc(p[4])}">${esc(p[0])}<b>${bigNum(p[1])}</b><small>${totalTokens?fmtPct(p[1]/totalTokens):'—'} · ${fmt(p[1],0)}</small></div>`).join('')+
+  `<div style="--c:var(--aqua)" title="Average MTP acceptance across generated tokens">Draft acceptance<b>${avgMtp!=null?fmt(avgMtp)+'%':'—'}</b><small>${avgMtp!=null?'average MTP acceptance':'no MTP data'}</small></div>`+
+  `<div style="--c:var(--aqua)" title="Share of prompt tokens served from VRAM cache">VRAM hit<b>${avgHit!=null?fmt(avgHit)+'%':'—'}</b><small>${avgHit!=null?'of prompt tokens from cache':'not reported by engine'}</small></div>`;
+ const rows=[...groups.values()].sort((a,b)=>(b.prefilled+b.generated)-(a.prefilled+a.generated));
+ document.querySelector('#models tbody').innerHTML=rows.map(g=>{
+  const tok=g.prefilled+g.generated,share=totalTokens?tok/totalTokens:0;
+  const grs=reqs.filter(r=>(r.model||'—')===g.model&&(r.gpu||'—')===g.gpu);
+  const gm=weightedAvg(grs,r=>Number(r.tg_tps)>0?Number(r.tg_tps):null,r=>r.tg_tokens||1);
+  const gp=weightedAvg(grs,r=>Number(r.pp_tps)>0?Number(r.pp_tps):null,r=>r.pp_tokens||1);
+  const gmtp=weightedAvg(grs,r=>r.mtp!=null?Number(r.mtp):null,r=>r.tg_tokens||1);
+  const ghit=weightedAvg(grs,r=>r.hit!=null?Number(r.hit):null,r=>r.pp_tokens||1);
+  return `<tr><td title="${esc(g.model+' · '+g.gpu)}">${esc(g.model)} <span class="m">· ${esc(g.gpu)}</span></td><td>${fmt(g.requests,0)}</td><td>${fmtPct(share)}<span class="share"><i style="width:${(share*100).toFixed(1)}%"></i></span></td><td>${bigNum(g.prefilled)}</td><td>${bigNum(g.generated)}</td><td>${gm!=null?fmt(gm):'—'}</td><td>${gp!=null?fmt(gp):'—'}</td><td>${gmtp!=null?fmt(gmtp)+'%':'—'}</td><td>${ghit!=null?fmt(ghit)+'%':'—'}</td><td>${hm(g.last)}</td></tr>`;
+ }).join('')||'<tr><td colspan="10" class="empty">No requests in this range.</td></tr>';
+ $('models-note').textContent='Grouped from the available request log (up to 500 most recent requests).';
+ $('stats-sercap').textContent=`requests and tokens per ${bucketLabel(bucketMs)}, each row on its own scale`;
+ $('stats-spdcap').textContent=`average per ${bucketLabel(bucketMs)}`;
+ const perfDefs=[
+  ['Decode tok/s',distStats(reqs.map(r=>Number(r.tg_tps)).filter(v=>v>0)),v=>fmt(v)],
+  ['Prefill tok/s',distStats(reqs.map(r=>Number(r.pp_tps)).filter(v=>v>0)),v=>fmt(v)],
+  ['MTP acceptance %',distStats(reqs.map(r=>r.mtp).filter(v=>v!=null).map(Number)),v=>fmt(v)],
+  ['Output tokens',distStats(reqs.map(r=>Number(r.tg_tokens))),v=>fmt(v,0)],
+  ['Prompt tokens',distStats(reqs.map(r=>Number(r.pp_tokens))),v=>fmt(v,0)],
+  ['VRAM hit %',distStats(reqs.map(r=>r.hit).filter(v=>v!=null).map(Number)),v=>fmt(v)]
+ ];
+ document.querySelector('#stats-perf tbody').innerHTML=perfDefs.map(([label,d,f])=>`<tr><td>${label}</td>${d?['mean','p10','p50','p90'].map(k=>`<td>${f(d[k])}</td>`).join('')+`<td class="m">${fmt(d.n,0)}</td>`:'<td colspan="5" class="m">no data</td>'}</tr>`).join('');
+ const genShare=totalTokens?sumTg/totalTokens:null;
+ $('stats-ratios').innerHTML=
+  meterRow('Draft acceptance (average MTP)',avgMtp!=null?fmt(avgMtp)+'%':'—',avgMtp!=null?avgMtp/100:null,'var(--aqua-g)')+
+  meterRow('VRAM hit',avgHit!=null?fmt(avgHit)+'%':'—',avgHit!=null?avgHit/100:null,'var(--pre-g)')+
+  meterRow('Generated share of tokens',genShare!=null?fmtPct(genShare):'—',genShare,'var(--dec-g)');
+ statsData={reqs,series,bucketMs,hours,minT,maxT};
+ drawStatsCharts();
+}
+
+function initStatsControls(){
+ statsRanges();
+ const el=$('stats-ranges');if(el)el.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  statsRange=b.dataset.r;try{localStorage.setItem('llama-metrics-stats-range',statsRange)}catch{}
+  statsRanges();renderStats(true);
+ });
+ const fig=$('stats-serfig');
+ if(fig)fig.addEventListener('mousemove',e=>{
+  const svg=$('stats-series'),tip=$('stats-tip'),g=svg?._geo;
+  if(!g||!statsData||!g.n){if(tip)tip.style.display='none';return}
+  const r=fig.getBoundingClientRect(),x=e.clientX-r.left,i=Math.floor((x-g.ml)/g.iw*g.n);
+  if(i<0||i>=statsData.series.length){tip.style.display='none';return}
+  const p=statsData.series[i];
+  const when=statsData.bucketMs<86400e3?new Date(p.t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):new Date(p.t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+  tip.innerHTML=`<b>${esc(when)}</b><br>${fmt(p.requests,0)} requests<br>Prefilled <b>${bigNum(p.prefilled)}</b> · generated <b>${bigNum(p.generated)}</b>`+
+   (p.decode_tps!=null?`<br>Decode <b>${fmt(p.decode_tps)}</b> tok/s`:'')+
+   (p.prefill_tps!=null?`${p.decode_tps!=null?' · ':'<br>'}Prefill <b>${fmt(p.prefill_tps)}</b> tok/s`:'')+
+   (p.mtp!=null?`<br>MTP <b>${fmt(p.mtp)}%</b>`:'')+
+   (p.hit!=null?` · VRAM hit <b>${fmt(p.hit)}%</b>`:'');
+  tip.style.display='block';
+  const tw=tip.offsetWidth;
+  tip.style.left=Math.max(0,Math.min(r.width-tw,x+14))+'px';tip.style.top='8px';
+ });
+ if(fig)fig.addEventListener('mouseleave',()=>{const tip=$('stats-tip');if(tip)tip.style.display='none'});
+}
+function setView(v,fromHash=false){
+ currentView=v==='stats'?'stats':'live';
+ const lv=$('view-live'),sv=$('view-stats');
+ if(lv)lv.hidden=currentView!=='live';
+ if(sv)sv.hidden=currentView!=='stats';
+ document.querySelectorAll('.tabs a').forEach(a=>{
+  if(a.dataset.view===currentView)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+ });
+ if(!fromHash){try{history.replaceState(null,'',currentView==='stats'?'#stats':'#live')}catch{}}
+ if(currentView==='stats'){
+  requestAnimationFrame(()=>{renderStats(true);window.scrollTo(0,0)});
+ }else{
+  requestAnimationFrame(()=>{repaintAllCanvases();window.scrollTo(0,0)});
  }
- const max=Math.max(...bins,1);
- const bars=bins.map((count,i)=>{
-  const center=(i+0.5)*w,cls=clsFn(center),hpct=Math.max(3,Math.round((count/max)*100));
-  return `<span class="hbar ${cls}" style="height:${hpct}%" title="${Math.round(center)} tok/s: ${count}"></span>`;
- }).join('');
- return `<span class="histwrap"><span class="hist">${bars}</span><span class="mut">${right}</span></span>`;
 }
+
+function renderAll(){
+ const lanes=state.lanes||[];
+ renderMeta(lanes);
+ renderPill(lanes);
+ renderBanner();
+ renderHero(lanes);
+ renderKpis(lanes);
+ renderDevices(lanes);
+ renderSysFoot();
+ drawSystemStrip();
+ renderRequests();
+ if(currentView==='stats')renderStats(false);
+}
+
 async function tick(){
  const [perf,stats,gpu,sys,req]=await Promise.all([get('/perf'),get('/stats'),get('/gpu'),get('/sys'),get('/requests')]);
- if(perf){const loaded=[...new Set((perf.instances||[]).map(x=>x.model).filter(Boolean))];
-  $('model').textContent=loaded.length?loaded.join(' · '):(perf.model||'-');
-  $('source').textContent=perf.source?'source '+perf.source:'';$('upd').textContent='updated '+ago(perf.updated_at)}
- if(gpu&&stats){
-  const gs=gpu.gpus||[],ss=stats.gpus||[];let h='';
-  gs.forEach((g,i)=>{
-   const st=ss.find(x=>x.gpu===i)||ss[i]||{},tg=st.tg||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1},pp=st.pp||{hist:[],n:0,mu:0,p95:0,display:0,session_max:1,progress:0,eta_s:null};
-   chartState(i,tg.display||0,pp.display||0);
-   const vp=(g.vram_used/1073741824).toFixed(1)+'/'+(g.vram_total/1073741824).toFixed(1)+'G',vramPct=g.vram_total>0?100*g.vram_used/g.vram_total:0;
-   const mtpText=(tg.display>0&&st.mtp_valid&&st.mtp>0)?`<span class="mtpline"><span class="mut">MTP</span> <span class="v ${mtpCls(st.mtp,st.mtp_valid)}">${fmt(st.mtp)}%</span></span>`:'';
-   let ppProgLabel='';if(pp.progress>0&&(pp.progress<1||pp.display>0)){const pct=Math.round(pp.progress*100);let label='',val=`${pct}%`;if(pp.eta_s!=null){const e=Math.max(0,Math.round(pp.eta_s));label='<span class="mut">ETA</span> ';val=e>=60?`${Math.round(e/60)}m`:`${e}s`}ppProgLabel=`<span class="pp-prog">${label}<span class="v">${val}</span></span>`}
-   const alias=g.alias||g.name||('GPU '+i);
-   h+=`<div class="lane" data-gpu="${i}">
-    <div class="card chart-card">
-     <div class="chart-head"><h2>${alias}</h2><span class="acc chart-model" title="${esc(st.model||'not loaded')}">${st.model||'not loaded'}</span></div>
-     <div class="chart-legend"><span class="legend-group"><i class="dot tg"></i><span>TG <b id="ctg-${i}">0.0</b> tok/s</span><span class="legend-sub"><span class="mut">peak</span> <span id="ctgm-${i}">-</span></span></span>
-      <span class="legend-group"><i class="dot pp"></i><span>PP <b id="cpp-${i}">0.0</b> tok/s</span><span class="legend-sub"><span class="mut">peak</span> <span id="cppm-${i}">-</span></span></span></div>
-     <div class="chart-box"><canvas id="chart-${i}"></canvas></div>
-     <div class="chart-times"><span>-30 s</span><span>-15 s</span><span>now</span></div>
-    </div>
-    <div class="card">
-     <div class="metrics">
-      <div class="metric-row"><div class="speedline"><span class="k">[TG]</span> ${gaugeHtml(tg.display,tg.session_max,speedCls)} <span class="big"><span class="${speedCls(tg.display)}">${fmt(tg.display)}</span> <small>tok/s</small></span> ${mtpText}</div>
-       <div class="agg-inline">${histHtml(tg,speedCls)}<span class="agg-stat"><span class="mut">n</span> <span class="v">${tg.n||0}</span></span><span class="agg-stat"><span class="mut">mean</span> <span class="v ${speedCls(tg.mu)}">${fmt(tg.mu)}</span></span><span class="agg-stat"><span class="mut">p95</span> <span class="v ${speedCls(tg.p95)}">${fmt(tg.p95)}</span></span></div></div>
-      <div class="metric-row"><div class="speedline"><span class="k">[PP]</span> ${gaugeHtml(pp.display,pp.session_max,ppCls,100)} <span class="big"><span class="${ppCls(pp.display)}">${fmt(pp.display)}</span> <small>tok/s</small></span> ${ppProgLabel}</div>
-       <div class="agg-inline">${histHtml(pp,ppCls)}<span class="agg-stat"><span class="mut">n</span> <span class="v">${pp.n||0}</span></span><span class="agg-stat"><span class="mut">mean</span> <span class="v ${ppCls(pp.mu)}">${fmt(pp.mu)}</span></span><span class="agg-stat"><span class="mut">p95</span> <span class="v ${ppCls(pp.p95)}">${fmt(pp.p95)}</span></span></div></div>
-     </div>
-     <div class="hw mut">
-      <div class="cell"><span class="k">util</span><span class="v ${bandCls(g.util||0,50,80)}">${fmt(g.util,0)}%</span></div>
-      <div class="cell"><span class="k">temp</span><span class="v ${bandCls(g.temp||0,60,80)}">${fmt(g.temp,0)}°C</span></div>
-      <div class="cell"><span class="k">hot</span><span class="v ${bandCls(g.temp_hotspot||g.temp_max||0,60,80)}">${fmt(g.temp_hotspot||g.temp_max||0,0)}°C</span></div>
-      <div class="cell"><span class="k">VRAM</span><span class="v ${bandCls(vramPct,50,80)}">${vp}</span></div>
-      <div class="cell"><span class="k">power</span><span class="v ${bandCls(g.power||0,100,200)}">${fmt(g.power,0)}W</span></div>
-      <div class="cell"><span class="k">fan</span><span class="v ${bandCls(g.fan||0,50,80)}">${fmt(g.fan,0)}%</span></div>
-     </div>
-    </div>
-   </div>`;
-  });
-  if(sys){
-   const ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;
-   sysState(sys.cpu||0,ramPct);
-   h+=`<div class="lane" data-lane="sys">
-    <div class="card chart-card">
-     <div class="chart-head"><h2>System</h2><span class="chart-model mut">CPU &amp; RAM · last 30 s</span></div>
-     <div class="chart-legend"><span class="legend-group"><i class="dot cpu"></i><span>CPU <b id="ccpu">0.0</b>%</span><span class="legend-sub"><span class="mut">peak</span> <span id="ccpum">-</span></span></span>
-      <span class="legend-group"><i class="dot ram"></i><span>RAM <b id="cram">0.0</b>%</span><span class="legend-sub"><span class="mut">peak</span> <span id="cramm">-</span></span></span></div>
-     <div class="chart-box"><canvas id="chart-sys"></canvas></div>
-     <div class="chart-times"><span>-30 s</span><span>-15 s</span><span>now</span></div>
-    </div>
-    <div class="card">
-     <div class="big"><span class="${bandCls(sys.cpu||0,50,80)}">${fmt(sys.cpu,0)}%</span> <small>CPU</small></div>
-     <div class="sys-stats"><span class="sys-stat"><span class="k">RAM</span> <span class="v ${bandCls(ramPct,50,80)}">${fmt((sys.ram_used||0)/1073741824)} / ${fmt((sys.ram_total||0)/1073741824)} GiB</span></span><span class="sys-stat"><span class="k">CPU temp</span> <span class="v ${bandCls(sys.cpu_temp||0,60,80)}">${fmt(sys.cpu_temp)}°C</span></span><span class="sys-stat"><span class="k">power</span> <span class="v ${bandCls(sys.cpu_power||0,100,200)}">${fmt(sys.cpu_power)}W</span></span></div>
-    </div>
-   </div>`;
-  }
-  $('gpus').innerHTML=h;
-  alignChartLegends();
-  gs.forEach((g,i)=>{const hist=chartHist.get(i)||{tg:Array(CHART_N).fill(0),pp:Array(CHART_N).fill(0)};
-   const ctg=$(`ctg-${i}`),cpp=$(`cpp-${i}`),ctgm=$(`ctgm-${i}`),cppm=$(`cppm-${i}`),cv=$(`chart-${i}`);
-   const st=ss.find(x=>x.gpu===i)||ss[i]||{},tg=st.tg||{display:0},pp=st.pp||{display:0};
-   if(ctg)ctg.textContent=fmt(tg.display||0);
-   if(cpp)cpp.textContent=fmt(pp.display||0);
-   if(ctgm)ctgm.textContent=fmt(Math.max(...hist.tg));
-   if(cppm)cppm.textContent=fmt(Math.max(...hist.pp));
-   if(cv)paintGpuChart(cv,hist);
-  });
-  if(sys){
-   const cpu=sys.cpu||0,ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;
-   if($('ccpu'))$('ccpu').textContent=fmt(cpu);
-   if($('cram'))$('cram').textContent=fmt(ramPct);
-   if($('ccpum'))$('ccpum').textContent=fmt(Math.max(...sysHist.cpu));
-   if($('cramm'))$('cramm').textContent=fmt(Math.max(...sysHist.ram));
-   const cv=$('chart-sys');if(cv)paintSysChart(cv,sysHist);
-  }
- }
- if(req){reqState.items=(req.requests||[]).slice(-REQ_MAX);updateModelFilter();updateGpuFilter();renderRequests()}
+ let ok=false;
+ if(perf){state.perf=perf;ok=true}
+ if(stats){state.stats=stats;ok=true}
+ if(gpu){state.gpu=gpu;ok=true}
+ if(sys){state.sys=sys;ok=true;const ramPct=sys.ram_total>0?100*sys.ram_used/sys.ram_total:0;sysHist.cpu.push(Number(sys.cpu)||0);sysHist.cpu.shift();sysHist.ram.push(ramPct);sysHist.ram.shift()}
+ if(req){state.req=req;reqState.items=(req.requests||[]).slice(-REQ_MAX);updateModelFilter();updateGpuFilter();ok=true}
+ if(ok)state.lastOk=Date.now();
+ const lanes=getLanes();
+ updateHistories(lanes);
+ state.lanes=lanes;
+ renderAll();
 }
-function alignChartLegends(){
- const els=[...document.querySelectorAll('.chart-legend')];
- if(!els.length)return;
- els.forEach(el=>{el.style.minHeight=''});
- const rows=[];
- els.forEach(el=>{
-  const r=el.getBoundingClientRect();
-  let row=rows.find(x=>Math.abs(x.top-r.top)<3);
-  if(!row){row={top:r.top,els:[]};rows.push(row)}
-  row.els.push({el,h:r.height});
- });
- rows.forEach(row=>{
-  const max=Math.max(...row.els.map(x=>x.h));
-  row.els.forEach(x=>{if(x.h<max)x.el.style.minHeight=max+'px'});
- });
-}
-window.addEventListener('resize',()=>requestAnimationFrame(alignChartLegends));
+
 $('model-filter').onchange=e=>{reqState.model=e.target.value;reqState.page=1;renderRequests()};
 $('gpu-filter').onchange=e=>{reqState.gpu=e.target.value;reqState.page=1;renderRequests()};
 $('req-prev').onclick=()=>{reqState.page=Math.max(1,reqState.page-1);renderRequests()};
 $('req-next').onclick=()=>{reqState.page=reqState.page+1;renderRequests()};
 $('req-page-size').onchange=e=>{reqState.size=Number(e.target.value)||25;reqState.page=1;renderRequests()};
+
 const REQ_COLS=11, REQ_COL_KEY='llama-metrics-req-cols-v2';
 const REQ_COL_DEFAULTS=[140,100,150,42,55,66,55,66,76,56,54];
 let reqColWidths=(()=>{try{const v=JSON.parse(localStorage.getItem(REQ_COL_KEY)||'null');if(Array.isArray(v)&&v.length===REQ_COLS)return v.map(Number)}catch{}return REQ_COL_DEFAULTS.slice()})();
@@ -372,5 +1853,21 @@ function initReqTable(){
  });
  applyReqColWidths();
 }
-initReqTable();initTheme();tick();setInterval(tick,1000);
-</script></body></html>
+
+document.querySelectorAll('.tabs a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();setView(a.dataset.view)}));
+window.addEventListener('hashchange',()=>setView(location.hash==='#stats'?'stats':'live',true));
+
+const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>requestAnimationFrame(()=>{drawSystemStrip();if(state.lanes)state.lanes.forEach((l,i)=>{const cv=$(`chart-${i}`);if(cv)paintDeviceChart(cv,chartHist.get(l.key))});if(currentView==='stats')drawStatsCharts()})):null;
+if(ro){['sys-fig','stats-serfig','stats-spdfig','stats-hourfig'].forEach(id=>{const el=$(id);if(el)ro.observe(el)})}
+window.addEventListener('resize',()=>requestAnimationFrame(()=>{repaintAllCanvases();if(currentView==='stats')drawStatsCharts()}));
+
+initThemePicker();
+applyTheme(getThemeId(),false);
+initReqTable();
+initStatsControls();
+setView(location.hash==='#stats'?'stats':'live',true);
+tick();
+setInterval(tick,1000);
+</script>
+</body>
+</html>
